@@ -17,6 +17,10 @@ const NEAR_RATIO = 1.34;
 const RIVAL_EAT_RATIO = 1.28;
 const GRACE_SECONDS = 15.0;
 const DROP_TRIGGER_TIME = 25.0; // Comeback high-mass monolith drop at 25s remaining!
+const GOLDEN_TIME_SEC = 15.0;
+const BOMB_TRIGGER_RADIUS = 2.6;
+const BOMB_RESPAWN_DELAY = 12.0;
+const BOMB_COUNT = 3;
 const RANK_LABELS = ['1ST', '2ND', '3RD', '4TH'];
 
 // =========================================================================
@@ -442,6 +446,13 @@ const MATS = {
   particlePaper:new THREE.MeshBasicMaterial({color:0xfff9cc}),
   particleTeal:new THREE.MeshPhongMaterial({color:0x32efff}),
   particleInk:new THREE.MeshBasicMaterial({color:0xff99cf}),
+  particleBomb:new THREE.MeshBasicMaterial({color:0xff3358}),
+  bombBody:new THREE.MeshPhongMaterial({color:0x8c1142,emissive:0x3d051a,shininess:46}),
+  bombSpike:new THREE.MeshPhongMaterial({color:0xff2d55,emissive:0x55061a,flatShading:true}),
+  bombRing:new THREE.MeshBasicMaterial({color:0xff2e54,transparent:true,opacity:0.74,depthWrite:false}),
+  feastBody:new THREE.MeshPhongMaterial({color:0xff9f1c,emissive:0x783500,shininess:72}),
+  feastCap:new THREE.MeshBasicMaterial({color:0xfff3b0}),
+  leaderBeam:new THREE.MeshBasicMaterial({color:0xffd24c,transparent:true,opacity:0.24,depthWrite:false}),
 };
 const spark=new THREE.Shape();
 for(let i=0;i<10;i++){
@@ -543,7 +554,50 @@ scene.add(worldGroup);
 const objects = [];
 const movingObjects = [];
 const dropObjects = []; // High-mass comeback monoliths active on field
+const bombRespawnTimers = [];
 let initialTotalObjects = 1;
+
+const baseFogColor = new THREE.Color(COLORS.bg);
+const baseSunColor = new THREE.Color(0xfff2e1);
+const goldFogTarget = new THREE.Color(0xffe09c);
+const goldSunTarget = new THREE.Color(0xffcf6e);
+
+function isCanalDry(x, z, pad = 0.9) {
+  if (currentStage !== 'canal') return true;
+  if (Math.abs(z) >= 8.0 + pad) return true;
+  if (Math.abs(x) <= 10.6 - pad) return true;
+  if (Math.abs(x + 38) <= 5.6 - pad) return true;
+  if (Math.abs(x - 38) <= 5.6 - pad) return true;
+  return false;
+}
+
+function clampToDryLand(x, z, pad = 1.0, prevX = null, prevZ = null) {
+  const limit = ARENA_HALF - 2.4 - pad;
+  let cx = THREE.MathUtils.clamp(x, -limit, limit);
+  let cz = THREE.MathUtils.clamp(z, -limit, limit);
+  if (currentStage !== 'canal' || isCanalDry(cx, cz, pad)) {
+    return { x: cx, z: cz };
+  }
+  // If pushed laterally while already on a bridge deck, keep on that bridge
+  if (prevX !== null && prevZ !== null && Math.abs(prevZ) < 8.0 + pad) {
+    if (Math.abs(prevX) <= 10.6) {
+      cx = THREE.MathUtils.clamp(cx, -(10.6 - pad), 10.6 - pad);
+      return { x: cx, z: cz };
+    }
+    if (Math.abs(prevX + 38) <= 5.6) {
+      cx = THREE.MathUtils.clamp(cx, -38 - (5.6 - pad), -38 + (5.6 - pad));
+      return { x: cx, z: cz };
+    }
+    if (Math.abs(prevX - 38) <= 5.6) {
+      cx = THREE.MathUtils.clamp(cx, 38 - (5.6 - pad), 38 + (5.6 - pad));
+      return { x: cx, z: cz };
+    }
+  }
+  // Otherwise snap cleanly onto the nearest embankment
+  const bankSign = cz !== 0 ? Math.sign(cz) : (prevZ !== null && prevZ < 0 ? -1 : 1);
+  cz = bankSign * (8.0 + pad + 0.45);
+  return { x: cx, z: THREE.MathUtils.clamp(cz, -limit, limit) };
+}
 
 function buildArchitecturalProp(kind, size) {
   const group = new THREE.Group();
@@ -639,6 +693,45 @@ function buildArchitecturalProp(kind, size) {
     // Glowing Comeback High-Mass Teal Monolith
     add(GEOS.box, 'drop', size * 1.12, size * 1.5, size * 1.12, 0, size * 0.75, 0);
     add(GEOS.box, 'dropcap', size * 1.22, size * 0.16, size * 1.22, 0, size * 1.56, 0);
+  } else if (kind === 'bomb') {
+    // Spiked Bomb: deep crimson-purple core + radiating conical spikes + pulsing red base ring
+    const cy = size * 0.84;
+    const core = add(GEOS.sphere, 'bomb', size * 1.48, size * 1.48, size * 1.48, 0, cy, 0);
+    core.material = MATS.bombBody;
+
+    const up = new THREE.Vector3(0, 1, 0);
+    const spikeDirs = [
+      [0, 1, 0],
+      [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1],
+      [0.62, 0.72, 0.62], [-0.62, 0.72, 0.62], [0.62, 0.72, -0.62], [-0.62, 0.72, -0.62]
+    ];
+    for (let s = 0; s < spikeDirs.length; s++) {
+      const dir = new THREE.Vector3(spikeDirs[s][0], spikeDirs[s][1], spikeDirs[s][2]).normalize();
+      const sp = add(
+        GEOS.cone,
+        'bombSpike',
+        size * 0.34,
+        size * 0.44,
+        size * 0.34,
+        dir.x * size * 0.78,
+        cy + dir.y * size * 0.78,
+        dir.z * size * 0.78
+      );
+      sp.material = MATS.bombSpike;
+      sp.quaternion.setFromUnitVectors(up, dir);
+    }
+
+    const bombRing = new THREE.Mesh(GEOS.itemRing, MATS.bombRing);
+    bombRing.position.y = 0.06;
+    bombRing.scale.setScalar(size * 1.38);
+    group.add(bombRing);
+    return { group, parts, shadeIdx, bombRing };
+  } else if (kind === 'feastorb') {
+    // High-nutrition glowing Feast Orb scattered from a detonated bomb
+    const orb = add(GEOS.sphere, 'drop', size * 1.34, size * 1.34, size * 1.34, 0, size * 0.74, 0);
+    orb.material = MATS.feastBody;
+    const crest = add(GEOS.octa, 'dropcap', size * 0.56, size * 0.56, size * 0.56, 0, size * 1.46, 0, 0, false);
+    crest.material = MATS.feastCap;
   } else {
     // Twin monolith tower
     add(GEOS.box, 'body', size * 1.42, size * 0.65, size * 1.15, 0, size * 0.325, 0);
@@ -647,14 +740,16 @@ function buildArchitecturalProp(kind, size) {
     add(GEOS.box, 'roof', size * 1.24, size * 0.18, size * 0.5, 0, size * 2.15, 0);
   }
 
-  return { group, parts, shadeIdx };
+  return { group, parts, shadeIdx, bombRing: null };
 }
 
 function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null, extra = {}) {
-  const { group, parts, shadeIdx } = buildArchitecturalProp(kind, size);
+  const { group, parts, shadeIdx, bombRing } = buildArchitecturalProp(kind, size);
   group.position.set(x, extra.startY || 0, z);
   group.rotation.y = rotY;
-  decorate(group,parts,kind,size,currentStage,GEOS,objects.length);
+  if (kind !== 'bomb' && kind !== 'feastorb') {
+    decorate(group,parts,kind,size,currentStage,GEOS,objects.length);
+  }
   worldGroup.add(group);
 
   const obj = {
@@ -672,8 +767,18 @@ function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null
     hopTimer: 0,
     dropY: extra.startY || 0,
     dropVel: 0,
+    flyTime: 0,
+    flyDur: extra.flyDur || 0,
+    flyStartX: x,
+    flyStartZ: z,
+    flyEndX: extra.flyEndX ?? x,
+    flyEndZ: extra.flyEndZ ?? z,
+    flyArcH: extra.flyArcH || 0,
     isLandmark: !!extra.isLandmark,
     isDrop: !!extra.isDrop,
+    isBomb: !!extra.isBomb,
+    bombRing: bombRing || null,
+    bombPhase: Math.random() * Math.PI * 2,
     wobbleAngle: 0,
     wobbleVel: 0,
     wobbleAxisX: 0,
@@ -702,6 +807,7 @@ function clearWorld() {
   objects.length = 0;
   movingObjects.length = 0;
   dropObjects.length = 0;
+  bombRespawnTimers.length = 0;
   spatialGrid.clear();
 }
 
@@ -715,6 +821,11 @@ function buildStage(stageId) {
   hemiLight.intensity=night?1.31:1.85;
   sunLight.intensity=night?1.35:2.14;
   sunLight.color.set(night?0xb2bdff:0xfff2e1);
+  baseFogColor.copy(scene.fog.color);
+  baseSunColor.copy(sunLight.color);
+  goldFogTarget.copy(baseFogColor).lerp(new THREE.Color(night ? 0x7a5648 : 0xffe099), night ? 0.34 : 0.30);
+  goldSunTarget.copy(baseSunColor).lerp(new THREE.Color(0xffd268), night ? 0.55 : 0.45);
+  goldenBlend = 0;
   jellyTrails.reset(night);
   groundMat.map = createStageGroundTexture(stageId);
   groundMat.needsUpdate = true;
@@ -1074,20 +1185,136 @@ function spawnFieldItem(forcedKind = null, forcedPos = null) {
   });
 }
 
+function spawnBomb(showPulse = false) {
+  const spots = getStageItemSpots().filter((s) => isCanalDry(s.x, s.z, 1.3));
+  const pool = spots.length ? spots : [{ x: 0, z: 22 }, { x: 0, z: -22 }, { x: 22, z: 0 }];
+  const order = pool.slice().sort(() => Math.random() - 0.5);
+
+  let chosen = order[0];
+  let bestClearance = -1;
+  for (let i = 0; i < order.length; i++) {
+    const cand = order[i];
+    let minBombD = Infinity;
+    for (let o = 0; o < objects.length; o++) {
+      if (objects[o].alive && objects[o].isBomb) {
+        const d = Math.hypot(objects[o].x - cand.x, objects[o].z - cand.z);
+        if (d < minBombD) minBombD = d;
+      }
+    }
+    let minItemD = Infinity;
+    for (let f = 0; f < fieldItems.length; f++) {
+      const d = Math.hypot(fieldItems[f].x - cand.x, fieldItems[f].z - cand.z);
+      if (d < minItemD) minItemD = d;
+    }
+    let minEntD = Infinity;
+    for (let e = 0; e < entities.length; e++) {
+      if (!entities[e].alive) continue;
+      const d = Math.hypot(entities[e].x - cand.x, entities[e].z - cand.z);
+      if (d < minEntD) minEntD = d;
+    }
+    if (minBombD >= 12 && minItemD >= 7 && minEntD >= 10) {
+      chosen = cand;
+      break;
+    }
+    const clearance = Math.min(minBombD, minEntD * 1.1, minItemD * 1.4);
+    if (clearance > bestClearance) {
+      bestClearance = clearance;
+      chosen = cand;
+    }
+  }
+
+  const pos = clampToDryLand(chosen.x, chosen.z, 1.3);
+  const bomb = addCityObject('bomb', 1.15, pos.x, pos.z, Math.random() * Math.PI * 2, 1.0, null, { isBomb: true });
+  bomb.visualState = 99;
+  if (showPulse) {
+    spawnPulse(pos.x, pos.z, 1.9, 0xff2e54, 0.42);
+  }
+  return bomb;
+}
+
+function detonateBomb(obj, ent) {
+  if (!obj.alive) return;
+  const bx = obj.x;
+  const bz = obj.z;
+
+  obj.alive = false;
+  gridRemove(obj);
+  worldGroup.remove(obj.group);
+  const idx = objects.indexOf(obj);
+  if (idx !== -1) objects.splice(idx, 1);
+  bombRespawnTimers.push(BOMB_RESPAWN_DELAY);
+
+  emitParticles(bx, bz, 18, 2.4, MATS.particleBomb, 1.35);
+  spawnPulse(bx, bz, Math.max(2.6, ent.effectiveRadius * 1.15), 0xff2e54, 0.52);
+  camShake = Math.max(camShake, 0.65);
+  sound.playBombPop();
+
+  ent.targetRadius = Math.max(START_RADIUS * 1.15, ent.targetRadius * 0.78);
+  ent.bounceVel = -2.2;
+  if (ent.isPlayer) {
+    comboCount = 0;
+    comboTimer = 0;
+    comboBadge.classList.remove('show', 'fever');
+    showEventToast('!', 'BOMB POP!', true);
+    fxTimer = Math.max(fxTimer, 0.35);
+    screenFx.classList.add('active');
+  }
+
+  const baseAng = Math.random() * Math.PI * 2;
+  for (let i = 0; i < 6; i++) {
+    const a = baseAng + (i / 6) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
+    const spreadDist = 5.4 + Math.random() * 2.8 + ent.effectiveRadius * 0.42;
+    const target = clampToDryLand(bx + Math.cos(a) * spreadDist, bz + Math.sin(a) * spreadDist, 1.1, bx, bz);
+    const orb = addCityObject('feastorb', 0.95, bx, bz, a, 2.6, null, {
+      isDrop: true,
+      startY: 1.25,
+      flyDur: 0.56 + i * 0.04,
+      flyEndX: target.x,
+      flyEndZ: target.z,
+      flyArcH: 6.4 + (i % 2) * 1.8
+    });
+    orb.visualState = 99;
+  }
+}
+
 function triggerComebackDrop() {
   dropTriggered = true;
-  // Pick an open plaza spot depending on stage
-  const dropCenter =
+  // Pick an open plaza spot depending on stage (biased toward underdog player in 3rd/4th!)
+  let dropCenter =
     currentStage === 'canal' ? { x: 0, z: 0 } :
     currentStage === 'ring'  ? { x: 0, z: 25 } :
                                { x: 0, z: 0 };
 
+  const player = entities[0];
+  if (gameMode !== 'solo' && player && rankOf(player, entities) >= 2) {
+    const leader = entities.find((e) => rankOf(e, entities) === 0) || entities[1];
+    const candidates = getStageItemSpots().filter((s) => isCanalDry(s.x, s.z, 1.5));
+    let bestSpot = null;
+    let bestScore = -Infinity;
+    for (let i = 0; i < candidates.length; i++) {
+      const s = candidates[i];
+      const dPlayer = Math.hypot(s.x - player.x, s.z - player.z);
+      const dLeader = leader ? Math.hypot(s.x - leader.x, s.z - leader.z) : 0;
+      const score = dLeader - dPlayer * 1.15;
+      if (score > bestScore) {
+        bestScore = score;
+        bestSpot = s;
+      }
+    }
+    if (bestSpot) dropCenter = bestSpot;
+  }
+
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const dx = dropCenter.x + Math.cos(a) * 4.4;
-    const dz = dropCenter.z + Math.sin(a) * 4.4;
+    const pos = clampToDryLand(
+      dropCenter.x + Math.cos(a) * 4.4,
+      dropCenter.z + Math.sin(a) * 4.4,
+      1.1,
+      dropCenter.x,
+      dropCenter.z
+    );
     // Small edible size (1.12) with 3.4x massive growth value!
-    const obj = addCityObject('dropcube', 1.12, dx, dz, a, 3.4, null, { isDrop: true, startY: 22 + i * 2.2 });
+    const obj = addCityObject('dropcube', 1.12, pos.x, pos.z, a, 3.4, null, { isDrop: true, startY: 22 + i * 2.2 });
     obj.visualState = 99;
     for (let p = 0; p < obj.parts.length; p++) {
       obj.parts[p].mesh.material = obj.parts[p].role === 'dropcap' ? MATS.dropCap : MATS.dropTeal;
@@ -1133,6 +1360,13 @@ function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
   crownRing.visible = false;
   group.add(crownRing);
 
+  // Golden Time tall leader beacon pillar
+  const leaderBeam = new THREE.Mesh(GEOS.cylLow, MATS.leaderBeam);
+  leaderBeam.scale.set(0.22, 9.5, 0.22);
+  leaderBeam.position.y = 4.75;
+  leaderBeam.visible = false;
+  group.add(leaderBeam);
+
   // Fever / Buff aura ring (player)
   let aura = null, auraMat = null;
   if (isPlayer) {
@@ -1159,6 +1393,7 @@ function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
     group,
     animate,cityCount:0,
     crownRing,
+    leaderBeam,
     aura,
     auraMat,
     x: startX,
@@ -1199,7 +1434,7 @@ function initEntities() {
   for(const e of entities){
     entitiesGroup.remove(e.group);
     e.group.traverse(node=>{
-      if(node.material && node.material!==MATS.crownTeal)node.material.dispose();
+      if(node.material && node.material!==MATS.crownTeal && node.material!==MATS.leaderBeam)node.material.dispose();
     });
   }
   entities.length = 0;
@@ -1369,6 +1604,8 @@ let fxTimer = 0;
 let hudSyncTimer = 0;
 let currentTierLevel = 1;
 let eventToastTimer = 0;
+let goldenTimeTriggered = false;
+let goldenBlend = 0;
 
 const TIER_MILESTONES = [
   { r: 2.10, label: 'LV 2' },
@@ -1434,6 +1671,8 @@ function startMatch(){
   eventToastTimer = 0;
   itemSpawnTimer = 4.0; // First field item appears quickly at ~4s
   dropTriggered = false;
+  goldenTimeTriggered = false;
+  goldenBlend = 0;
 
   for (let i = 0; i < pulses.length; i++) {
     entitiesGroup.remove(pulses[i].mesh);
@@ -1453,6 +1692,7 @@ function startMatch(){
   spawnFieldItem('magnet',{x:0,z:-2.8});
   spawnFieldItem('rush');
   spawnFieldItem('surge');
+  for (let b = 0; b < BOMB_COUNT; b++) spawnBomb(false);
   updateObjectVisualStates(START_RADIUS, true);
 
   const p = entities[0];
@@ -1554,7 +1794,7 @@ function updateObjectVisualStates(effectiveRadius, immediate = false) {
 
   for (let i = 0; i < objects.length; i++) {
     const obj = objects[i];
-    if (!obj.alive || obj.swallowing || obj.isDrop) continue;
+    if (!obj.alive || obj.swallowing || obj.isDrop || obj.isBomb) continue;
 
     let nextState = 0;
     if (obj.size < edibleThresh) nextState = obj.size >= primeLower ? 3 : 2;
@@ -1576,7 +1816,8 @@ function applyGrowth(entity, massGain) {
   const earlyBoost = entity.targetRadius < 2.6 ? 1.55 : entity.targetRadius < 4.5 ? 1.18 : 0.92;
   const roleMult = entity.isPlayer ? 1.0 : 0.56;
   const scaleDamp = 1 / (1 + entity.targetRadius * 0.048);
-  const nextR = Math.sqrt(entity.targetRadius * entity.targetRadius + massGain * 0.72 * earlyBoost * roleMult * scaleDamp);
+  const goldenMult = (goldenTimeTriggered && gameMode !== 'solo') ? 1.75 : 1.0;
+  const nextR = Math.sqrt(entity.targetRadius * entity.targetRadius + massGain * 0.72 * earlyBoost * roleMult * scaleDamp * goldenMult);
   entity.targetRadius = Math.min(MAX_RADIUS, nextR);
   if (entity.targetRadius > entity.maxRadius) entity.maxRadius = entity.targetRadius;
   entity.bite=1;
@@ -1709,9 +1950,12 @@ function showCombo() {
 }
 
 function getMoveSpeed(ent, isFever = false) {
-  let base = 9.8 + Math.pow(ent.radius, 0.54) * 2.5;
+  let base = 12.8 - Math.min(3.2, Math.pow(Math.max(0, ent.radius - START_RADIUS), 0.65) * 0.68);
   if (isFever) base *= 1.12;
   if (ent.buffKind === 'rush') base *= 1.38;
+  if (gameMode !== 'solo' && timeLeft <= GOLDEN_TIME_SEC) {
+    base *= ent.isLeader ? 0.90 : 1.08;
+  }
   return base;
 }
 
@@ -1733,6 +1977,48 @@ function resolveEntityObjectPhysics(ent, dt) {
     const dx = ent.x - obj.x;
     const dz = ent.z - obj.z;
     const distSq = dx * dx + dz * dz;
+
+    if (obj.isBomb) {
+      if (effR < BOMB_TRIGGER_RADIUS) {
+        const contactR = effR * 0.94 + obj.colliderR;
+        if (distSq < contactR * contactR) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const nx = -dx / dist;
+          const nz = -dz / dist;
+          const overlap = contactR - dist;
+          const prevX = obj.x;
+          const prevZ = obj.z;
+          const spd = Math.hypot(ent.vx, ent.vz);
+          const carry = Math.min(8.5, spd * 0.55) * dt;
+          const pushX = nx * (overlap * 0.92 + carry) + (spd > 0.5 ? (ent.vx / spd) * carry * 0.45 : 0);
+          const pushZ = nz * (overlap * 0.92 + carry) + (spd > 0.5 ? (ent.vz / spd) * carry * 0.45 : 0);
+          const nextPos = clampToDryLand(obj.x + pushX, obj.z + pushZ, obj.colliderR + 0.35, prevX, prevZ);
+          obj.x = nextPos.x;
+          obj.z = nextPos.z;
+          obj.group.position.x = obj.x;
+          obj.group.position.z = obj.z;
+          gridUpdate(obj);
+
+          const remDx = ent.x - obj.x;
+          const remDz = ent.z - obj.z;
+          const remDist = Math.hypot(remDx, remDz) || 0.001;
+          if (remDist < contactR) {
+            const sep = (contactR - remDist) * 0.65;
+            ent.x += (remDx / remDist) * sep;
+            ent.z += (remDz / remDist) * sep;
+          }
+          obj.wobbleAxisX = nz;
+          obj.wobbleAxisZ = -nx;
+          obj.wobbleVel = Math.max(obj.wobbleVel, 4.2);
+        }
+      } else {
+        const triggerR = effR * 0.78;
+        if (distSq < triggerR * triggerR) {
+          detonateBomb(obj, ent);
+        }
+      }
+      continue;
+    }
 
     if (obj.size >= edibleThresh) {
       // Physical wall collision + smooth sliding
@@ -1898,6 +2184,7 @@ function updateCPU(cpu, dt) {
         !cpu.aiTargetObj ||
         !cpu.aiTargetObj.alive ||
         cpu.aiTargetObj.swallowing ||
+        cpu.aiTargetObj.isBomb ||
         cpu.aiTargetObj.size >= cpu.effectiveRadius * EAT_RATIO
       ) {
         cpu.aiDecisionTimer = cpu.aiProfile.decisionDelay + Math.random() * 0.45;
@@ -1907,7 +2194,7 @@ function updateCPU(cpu, dt) {
 
         for (let i = 0; i < nearby.length; i++) {
           const obj = nearby[i];
-          if (!obj.alive || obj.swallowing || obj.size >= maxEdible) continue;
+          if (!obj.alive || obj.swallowing || obj.isBomb || obj.size >= maxEdible) continue;
           // On canal stage, prefer objects on the same island unless already on a bridge
           if (currentStage === 'canal' && Math.sign(obj.z) !== Math.sign(cpu.z) && Math.abs(cpu.z) > 10 && Math.abs(obj.z) > 10) {
             continue;
@@ -1927,6 +2214,30 @@ function updateCPU(cpu, dt) {
         const d = Math.hypot(cpu.x, cpu.z) || 1;
         steerX = -cpu.x / d; steerZ = -cpu.z / d;
       }
+    }
+  }
+
+  // Weak bomb avoidance for large CPUs (>= 2.6) so players can still bait or push bombs into them
+  if (cpu.effectiveRadius >= BOMB_TRIGGER_RADIUS) {
+    const avoidR = cpu.effectiveRadius + 4.5;
+    const nearbyBombs = queryNearby(cpu.x, cpu.z, avoidR);
+    let avoidX = 0, avoidZ = 0;
+    for (let i = 0; i < nearbyBombs.length; i++) {
+      const b = nearbyBombs[i];
+      if (!b.alive || !b.isBomb) continue;
+      const bdx = cpu.x - b.x;
+      const bdz = cpu.z - b.z;
+      const bd = Math.hypot(bdx, bdz);
+      if (bd > 0.001 && bd < avoidR) {
+        const str = 1 - bd / avoidR;
+        avoidX += (bdx / bd) * str;
+        avoidZ += (bdz / bd) * str;
+      }
+    }
+    if (avoidX !== 0 || avoidZ !== 0) {
+      const avoidWeight = mode === 'forage' ? 0.65 : 0.18;
+      steerX += avoidX * avoidWeight;
+      steerZ += avoidZ * avoidWeight;
     }
   }
 
@@ -2086,11 +2397,15 @@ function updateHUD(force = false) {
     const pct = Math.min(100, Math.round((player.cityCount / Math.max(1, initialTotalObjects)) * 100));
     rankText.textContent = pct + '%';
     rankBadge.classList.add('is-first');
+    player.crownRing.visible = false;
+    player.leaderBeam.visible = false;
   } else {
     const sorted = [...entities].sort((a, b) => b.radius - a.radius);
     for (let i = 0; i < sorted.length; i++) {
       sorted[i].isLeader = rankOf(sorted[i],sorted) === 0;
-      sorted[i].crownRing.visible = (sorted[i].isLeader && sorted[i].alive && elapsedMatch > 3.0);
+      const showCrown = sorted[i].isLeader && sorted[i].alive && (elapsedMatch > 3.0 || goldenTimeTriggered);
+      sorted[i].crownRing.visible = showCrown;
+      sorted[i].leaderBeam.visible = showCrown && goldenTimeTriggered;
     }
     const myRankIdx = rankOf(player, sorted);
     rankText.textContent = RANK_LABELS[myRankIdx] || '4TH';
@@ -2159,13 +2474,30 @@ function advance(dt,clockDt,now){
   const player = entities[0];
 
   if (gameState === 'playing') {
-    // 1. Timer + Comeback Drop Trigger at 25s
+    // 1. Timer + Comeback Drop Trigger at 25s + Golden Time at 15s
     elapsedMatch += clockDt;
     timeLeft = Math.max(0, timeLeft - clockDt);
     const wholeSec = Math.ceil(timeLeft);
 
     if (!dropTriggered && timeLeft <= DROP_TRIGGER_TIME) {
       triggerComebackDrop();
+    }
+
+    if (!goldenTimeTriggered && timeLeft <= GOLDEN_TIME_SEC) {
+      goldenTimeTriggered = true;
+      showEventToast('★', 'GOLDEN TIME', false);
+      sound.playGoldenTime();
+      spawnPulse(player.x, player.z, Math.max(2.2, player.effectiveRadius * 1.6), 0xffc92a, 0.55);
+      camShake = Math.max(camShake, 0.24);
+      updateHUD();
+    }
+
+    if (goldenTimeTriggered) {
+      goldenBlend = Math.min(1, goldenBlend + dt * 1.15);
+      scene.fog.color.copy(baseFogColor).lerp(goldFogTarget, goldenBlend);
+      scene.background.copy(scene.fog.color);
+      skirt.material.color.copy(scene.fog.color);
+      sunLight.color.copy(baseSunColor).lerp(goldSunTarget, goldenBlend);
     }
 
     if (timeLeft <= 10.0) {
@@ -2186,7 +2518,7 @@ function advance(dt,clockDt,now){
       return;
     }
 
-    // 2. Combo, Fever Delay, Toast & Field Item Spawning
+    // 2. Combo, Fever Delay, Toast, Bomb Respawns & Field Item Spawning
     if (comboTimer > 0) {
       comboTimer -= dt;
       if (comboTimer <= 0) {
@@ -2205,6 +2537,14 @@ function advance(dt,clockDt,now){
 
     const isFever = comboCount >= 5;
     sound.setFeverMix(isFever || !!player.buffKind);
+
+    for (let i = bombRespawnTimers.length - 1; i >= 0; i--) {
+      bombRespawnTimers[i] -= dt;
+      if (bombRespawnTimers[i] <= 0) {
+        bombRespawnTimers.splice(i, 1);
+        spawnBomb(true);
+      }
+    }
 
     itemSpawnTimer -= dt;
     if (itemSpawnTimer <= 0) {
@@ -2243,6 +2583,8 @@ function advance(dt,clockDt,now){
       const ent = entities[i];
 
       if (!ent.alive) {
+        ent.crownRing.visible = false;
+        ent.leaderBeam.visible = false;
         if (ent.shrinkAnim > 0) {
           ent.shrinkAnim -= dt;
           const t = Math.max(0, ent.shrinkAnim / 0.34);
@@ -2298,6 +2640,18 @@ function advance(dt,clockDt,now){
       ent.bounceScale = THREE.MathUtils.clamp(ent.bounceScale + ent.bounceVel * dt, 0.9, 1.18);
       ent.group.scale.setScalar(ent.effectiveRadius * ent.bounceScale);
 
+      if (gameMode !== 'solo' && goldenTimeTriggered && ent.isLeader) {
+        const gPulse = 0.5 + 0.5 * Math.sin(now * 0.014);
+        ent.crownRing.visible = true;
+        ent.crownRing.scale.setScalar(1.16 + gPulse * 0.22);
+        ent.leaderBeam.visible = true;
+        const bw = 0.20 + gPulse * 0.08;
+        ent.leaderBeam.scale.set(bw, 9.5, bw);
+      } else {
+        ent.crownRing.scale.setScalar(1.0);
+        ent.leaderBeam.visible = false;
+      }
+
       if (ent.isPlayer) {
         const dir = getPlayerInputDir();
         const speed = getMoveSpeed(ent, isFever);
@@ -2335,10 +2689,29 @@ function advance(dt,clockDt,now){
     const pulling=contacts(entities,dt,elapsedMatch>=GRACE_SECONDS,RIVAL_EAT_RATIO,options.assist?.65:.42,handleEntityEaten);
     screenFx.classList.toggle('active',pulling||fxTimer>0);
     hint.classList.toggle('on',elapsedMatch<3 && !input.joyActive && input.keys.size===0);
-    // 5. Object animations (falling drop monoliths, swallow tip-drop, wobble, unlock hop)
+    // 5. Object animations (parabolic feast orbs, falling drop monoliths, bombs, swallow tip-drop, wobble, unlock hop)
+    MATS.bombRing.opacity = 0.50 + 0.36 * (0.5 + 0.5 * Math.sin(now * 0.008));
     for (let i = objects.length - 1; i >= 0; i--) {
       const obj = objects[i];
       if (!obj.alive) continue;
+
+      if (obj.flyDur > 0 && obj.flyTime < obj.flyDur) {
+        obj.flyTime = Math.min(obj.flyDur, obj.flyTime + dt);
+        const t = obj.flyTime / obj.flyDur;
+        obj.x = obj.flyStartX + (obj.flyEndX - obj.flyStartX) * t;
+        obj.z = obj.flyStartZ + (obj.flyEndZ - obj.flyStartZ) * t;
+        obj.dropY = (1 - t) * 1.25 + Math.sin(t * Math.PI) * obj.flyArcH;
+        obj.group.position.set(obj.x, obj.dropY, obj.z);
+        obj.group.rotation.y += dt * 5.2;
+        if (t >= 1) {
+          obj.dropY = 0;
+          obj.flyDur = 0;
+          obj.group.position.y = 0;
+          gridUpdate(obj);
+          emitParticles(obj.x, obj.z, 5, 1.1, MATS.particlePaper, 0.8);
+        }
+        continue;
+      }
 
       if (obj.dropY > 0) {
         obj.dropVel += 52 * dt;
@@ -2348,6 +2721,14 @@ function advance(dt,clockDt,now){
           emitParticles(obj.x, obj.z, 6, 1.4, MATS.particleTeal, 0.9);
         }
         continue;
+      }
+
+      if (obj.isBomb) {
+        obj.bombPhase += dt * 4.4;
+        obj.group.rotation.y += dt * 0.9;
+        if (obj.bombRing) {
+          obj.bombRing.scale.setScalar(obj.size * (1.28 + Math.sin(obj.bombPhase) * 0.16));
+        }
       }
 
       if (obj.swallowing) {

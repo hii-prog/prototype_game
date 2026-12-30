@@ -334,6 +334,64 @@ class SoundEngine {
     sub.start(t); sub.stop(t + 0.4);
   }
 
+  playBombPop() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // Punchy low-end burst
+    const boom = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    boom.type = 'sawtooth';
+    boom.frequency.setValueAtTime(165, now);
+    boom.frequency.exponentialRampToValueAtTime(34, now + 0.36);
+    const bFilter = this.ctx.createBiquadFilter();
+    bFilter.type = 'lowpass';
+    bFilter.frequency.setValueAtTime(620, now);
+    bFilter.frequency.exponentialRampToValueAtTime(110, now + 0.36);
+    bg.gain.setValueAtTime(0.0001, now);
+    bg.gain.linearRampToValueAtTime(0.24, now + 0.012);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+    boom.connect(bFilter); bFilter.connect(bg);
+    this.connectOut(bg, 0, false);
+    boom.start(now); boom.stop(now + 0.4);
+
+    // Crisp noise crackle burst
+    if (this.noiseBuf) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuf;
+      const nFilter = this.ctx.createBiquadFilter();
+      nFilter.type = 'bandpass';
+      nFilter.frequency.setValueAtTime(1100, now);
+      nFilter.frequency.exponentialRampToValueAtTime(280, now + 0.24);
+      nFilter.Q.value = 1.4;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(0.18, now + 0.008);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      noise.connect(nFilter); nFilter.connect(ng);
+      this.connectOut(ng, 0, true);
+      noise.start(now); noise.stop(now + 0.26);
+    }
+
+    // Playful pop scatter scatter overtone
+    const pop = this.ctx.createOscillator();
+    const pg = this.ctx.createGain();
+    pop.type = 'triangle';
+    pop.frequency.setValueAtTime(480, now + 0.03);
+    pop.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+    pg.gain.setValueAtTime(0.0001, now + 0.03);
+    pg.gain.linearRampToValueAtTime(0.11, now + 0.045);
+    pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    pop.connect(pg);
+    this.connectOut(pg, 0, true);
+    pop.start(now + 0.03); pop.stop(now + 0.26);
+  }
+
+  playGoldenTime() {
+    if (this.muted || !this.ctx) return;
+    this.playChord([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.13);
+  }
+
   playChord(freqs, vol = 0.11) {
     if (this.muted || !this.ctx) return;
     const now = this.ctx.currentTime;

@@ -61,7 +61,7 @@ with sync_playwright() as pw:
             assert abs(ev('trial.info()[5]')-(t-.1))<.001
             ev("trial.frames(3550)")
             if ev("trial.info()[3]")=='playing':
-                assert ev('trial.dropObjects.length')==6
+                assert ev("trial.dropObjects.filter(o=>o.kind==='dropcube').length")==6
                 if mode=='onelife':
                     ev('trial.finalBite()')
             ev("trial.frames(120)")
