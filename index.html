@@ -5,18 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="theme-color" content="#f4f4f1" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2318181b' stroke='%23009e91' stroke-width='4'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#f3f2ee" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2316161a' stroke='%23009e91' stroke-width='4'/%3E%3C/svg%3E" />
   <title>SWALLOW — 3D</title>
   <style>
     :root {
-      --bg: #f4f4f1;
-      --ink: #18181b;
-      --ink-muted: rgba(24, 24, 27, 0.45);
-      --ink-line: rgba(24, 24, 27, 0.12);
+      --bg: #f3f2ee;
+      --paper: #faf9f6;
+      --ink: #16161a;
+      --ink-muted: rgba(22, 22, 26, 0.46);
+      --ink-line: rgba(22, 22, 26, 0.11);
       --accent: #009e91;
+      --accent-dark: #007d72;
       --accent-soft: rgba(0, 158, 145, 0.12);
-      --surface: rgba(244, 244, 241, 0.86);
+      --surface: rgba(250, 249, 246, 0.84);
       --safe-top: max(14px, env(safe-area-inset-top));
       --safe-bottom: max(18px, env(safe-area-inset-bottom));
       --safe-left: max(16px, env(safe-area-inset-left));
@@ -108,6 +110,8 @@
     .hud-sub {
       display: flex;
       justify-content: flex-start;
+      align-items: center;
+      gap: 6px;
     }
 
     .pill {
@@ -117,14 +121,15 @@
       height: 36px;
       padding: 0 12px;
       background: var(--surface);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--ink-line);
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.04em;
       color: var(--ink);
+      box-shadow: 0 4px 14px rgba(22, 22, 26, 0.04);
     }
 
     #rank-badge {
@@ -134,7 +139,7 @@
     #rank-badge.is-first {
       background: var(--accent);
       border-color: var(--accent);
-      color: #f4f4f1;
+      color: #faf9f6;
     }
 
     #rank-badge svg {
@@ -152,10 +157,11 @@
       height: 44px;
       padding: 0 16px;
       background: var(--surface);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--ink-line);
       border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(22, 22, 26, 0.05);
       transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
@@ -169,11 +175,11 @@
     #timer-box.urgent {
       background: var(--accent);
       border-color: var(--accent);
-      color: #f4f4f1;
+      color: #faf9f6;
     }
 
     #timer-box.pulse {
-      transform: scale(1.12);
+      transform: scale(1.13);
     }
 
     #size-pill {
@@ -198,7 +204,7 @@
     }
 
     #sound-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.93);
     }
 
     #sound-btn svg {
@@ -206,16 +212,20 @@
       height: 15px;
     }
 
-    /* Mini standings strip (compact numbers only) */
+    /* Compact standings / solo progress bar */
     #mini-standings {
       display: flex;
       gap: 4px;
       padding: 3px 6px;
       background: var(--surface);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--ink-line);
       border-radius: 999px;
+    }
+
+    #mini-standings.hidden {
+      display: none;
     }
 
     .mini-dot {
@@ -231,32 +241,53 @@
 
     .mini-dot.me {
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-dark);
     }
 
-    /* Combo & Respawn floating indicators */
+    /* Bottom indicators */
     .hud-bottom {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
+    }
+
+    #tier-toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #faf9f6;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #tier-toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
     }
 
     #combo-badge {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 5px 12px;
+      padding: 5px 13px;
       border-radius: 999px;
       background: var(--ink);
-      color: #f4f4f1;
+      color: #faf9f6;
       font-size: 13px;
       font-weight: 800;
       letter-spacing: 0.05em;
       opacity: 0;
       transform: translateY(8px) scale(0.92);
-      transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
     }
 
     #combo-badge.show {
@@ -264,8 +295,17 @@
       transform: translateY(0) scale(1);
     }
 
+    #combo-badge.fever {
+      background: var(--accent);
+      box-shadow: 0 4px 16px rgba(0, 158, 145, 0.35);
+    }
+
     #combo-badge .accent {
       color: var(--accent);
+    }
+
+    #combo-badge.fever .accent {
+      color: #faf9f6;
     }
 
     #respawn-indicator {
@@ -275,7 +315,7 @@
       padding: 8px 16px;
       border-radius: 999px;
       background: var(--ink);
-      color: #f4f4f1;
+      color: #faf9f6;
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.08em;
@@ -289,15 +329,15 @@
       transform: scale(1);
     }
 
-    /* Screen flash for eaten / level-up */
+    /* Pull escape / eaten vignette */
     #screen-fx {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 8;
       opacity: 0;
-      background: radial-gradient(circle at center, transparent 42%, rgba(24, 24, 27, 0.55) 100%);
-      transition: opacity 0.22s ease;
+      background: radial-gradient(circle at center, transparent 44%, rgba(22, 22, 26, 0.52) 100%);
+      transition: opacity 0.18s ease;
     }
 
     #screen-fx.active {
@@ -309,17 +349,19 @@
       position: fixed;
       left: 0;
       top: 0;
-      width: 96px;
-      height: 96px;
-      margin-left: -48px;
-      margin-top: -48px;
+      width: 78px;
+      height: 78px;
+      margin-left: -39px;
+      margin-top: -39px;
       border-radius: 50%;
-      border: 1.5px solid rgba(24, 24, 27, 0.24);
-      background: rgba(244, 244, 241, 0.35);
+      border: 1.5px solid rgba(22, 22, 26, 0.22);
+      background: rgba(250, 249, 246, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       pointer-events: none;
       z-index: 9;
       opacity: 0;
-      transition: opacity 0.12s ease;
+      transition: opacity 0.1s ease;
       will-change: transform, opacity;
     }
 
@@ -331,17 +373,17 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 34px;
-      height: 34px;
-      margin-left: -17px;
-      margin-top: -17px;
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 2px 10px rgba(0, 158, 145, 0.3);
+      box-shadow: 0 2px 10px rgba(0, 158, 145, 0.34);
       will-change: transform;
     }
 
-    /* Edge Threat Indicator */
+    /* Offscreen Threat Arrow */
     #threat-arrow {
       position: fixed;
       left: 50%;
@@ -369,9 +411,9 @@
       align-items: center;
       justify-content: center;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-      background: rgba(244, 244, 241, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(243, 242, 238, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       transition: opacity 0.28s ease;
     }
 
@@ -382,15 +424,15 @@
 
     .card {
       width: 100%;
-      max-width: 340px;
-      background: var(--bg);
+      max-width: 344px;
+      background: var(--paper);
       border: 1px solid var(--ink-line);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 28px 24px 24px;
       display: flex;
       flex-direction: column;
-      gap: 22px;
-      box-shadow: 0 20px 50px rgba(24, 24, 27, 0.08);
+      gap: 20px;
+      box-shadow: 0 24px 60px rgba(22, 22, 26, 0.1);
     }
 
     .brand-row {
@@ -400,11 +442,11 @@
     }
 
     .brand-mark {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      background: var(--ink);
-      box-shadow: inset 0 0 0 3px var(--accent);
+      background: radial-gradient(circle at 38% 36%, #2c2c34 0%, #16161a 60%, #09090b 100%);
+      box-shadow: 0 0 0 3px var(--accent);
     }
 
     .brand-meta {
@@ -417,8 +459,8 @@
     .title-block h1 {
       font-size: 40px;
       font-weight: 900;
-      letter-spacing: -0.04em;
-      line-height: 0.95;
+      letter-spacing: -0.045em;
+      line-height: 0.94;
       color: var(--ink);
     }
 
@@ -428,9 +470,9 @@
       align-items: center;
       gap: 14px;
       color: var(--ink-muted);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
     }
 
     .spec-item {
@@ -451,13 +493,13 @@
       background: var(--ink-line);
     }
 
-    /* Mode segmented control */
+    /* 3-way Mode Segmented Control */
     .mode-switch {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       padding: 3px;
       border-radius: 12px;
-      background: rgba(24, 24, 27, 0.06);
+      background: rgba(22, 22, 26, 0.06);
       gap: 3px;
     }
 
@@ -469,26 +511,27 @@
       height: 36px;
       border-radius: 9px;
       font-family: inherit;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .mode-btn.active {
-      background: var(--bg);
+      background: var(--paper);
       color: var(--ink);
-      box-shadow: 0 1px 4px rgba(24, 24, 27, 0.1);
+      box-shadow: 0 1px 4px rgba(22, 22, 26, 0.1);
     }
 
     .mode-btn svg {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
     }
 
     .mode-btn.active svg {
@@ -501,8 +544,8 @@
       width: 100%;
       height: 52px;
       border-radius: 14px;
-      background: var(--ink);
-      color: #f4f4f1;
+      background: var(--accent);
+      color: #faf9f6;
       font-family: inherit;
       font-size: 14px;
       font-weight: 800;
@@ -512,15 +555,12 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 158, 145, 0.24);
       transition: transform 0.12s ease, background-color 0.15s ease;
     }
 
     .cta-btn:active {
       transform: scale(0.97);
-    }
-
-    .cta-btn.accent {
-      background: var(--accent);
     }
 
     .cta-btn svg {
@@ -536,7 +576,7 @@
     }
 
     .result-rank {
-      font-size: 56px;
+      font-size: 54px;
       font-weight: 900;
       letter-spacing: -0.05em;
       line-height: 0.9;
@@ -578,9 +618,6 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--ink-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
     }
 
     .stat-val {
@@ -594,6 +631,10 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    .board.hidden {
+      display: none;
     }
 
     .board-row {
@@ -621,7 +662,7 @@
 
     .board-row.me .board-pos,
     .board-row.me .board-name {
-      color: var(--accent);
+      color: var(--accent-dark);
     }
 
     .board-score {
@@ -654,7 +695,7 @@
 
   <!-- Offscreen Larger Rival Threat Arrow -->
   <svg id="threat-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <path d="M8 1L14.5 13.5H1.5L8 1Z" fill="#18181b" />
+    <path d="M8 1L14.5 13.5H1.5L8 1Z" fill="#16161a" />
   </svg>
 
   <!-- Minimal Swiss HUD -->
@@ -663,8 +704,12 @@
       <div class="hud-top">
         <div class="hud-left">
           <div id="rank-badge" class="pill is-first">
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <svg id="badge-icon-crown" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M2 12.5h12v1.5H2v-1.5Zm0-8.5 3.5 3L8 3l2.5 4L14 4l-1.2 7H3.2L2 4Z" />
+            </svg>
+            <svg id="badge-icon-pct" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
             </svg>
             <span id="rank-text">1ST</span>
           </div>
@@ -680,7 +725,7 @@
               <circle cx="8" cy="8" r="5.5" />
               <path d="M4.2 11.8L11.8 4.2" />
             </svg>
-            <span id="size-val">1.4</span>
+            <span id="size-val">1.7</span>
           </div>
           <button id="sound-btn" class="pill" type="button" aria-label="Toggle Sound">
             <svg id="sound-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -701,6 +746,7 @@
     </div>
 
     <div class="hud-bottom">
+      <div id="tier-toast"><span>↑</span><span id="tier-toast-val">LV 2</span></div>
       <div id="combo-badge"><span class="accent">×</span><span id="combo-val">2</span></div>
       <div id="respawn-indicator">
         <span id="respawn-val">2.0</span>
@@ -713,7 +759,7 @@
     <div class="card">
       <div class="brand-row">
         <div class="brand-mark"></div>
-        <div class="brand-meta">60S · 4P</div>
+        <div class="brand-meta">60S · V2</div>
       </div>
 
       <div class="title-block">
@@ -745,14 +791,21 @@
 
       <div class="divider"></div>
 
-      <div class="mode-switch" role="group" aria-label="Rule Mode">
-        <button class="mode-btn active" data-mode="respawn" type="button">
+      <div class="mode-switch" role="group" aria-label="Game Mode">
+        <button class="mode-btn" data-mode="solo" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="8" cy="8" r="5.5" />
+            <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+          </svg>
+          SOLO
+        </button>
+        <button class="mode-btn active" data-mode="versus" type="button">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          RESPAWN
+          VERSUS
         </button>
-        <button class="mode-btn" data-mode="gameover" type="button">
+        <button class="mode-btn" data-mode="onelife" type="button">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
           </svg>
@@ -760,7 +813,7 @@
         </button>
       </div>
 
-      <button id="play-btn" class="cta-btn accent" type="button">
+      <button id="play-btn" class="cta-btn" type="button">
         <svg viewBox="0 0 16 16" fill="currentColor">
           <path d="M4 2.5L13.5 8L4 13.5V2.5Z" />
         </svg>
@@ -780,28 +833,35 @@
       <div class="stats-grid">
         <div class="stat-cell">
           <span class="stat-label">Ø MAX</span>
-          <span id="stat-size" class="stat-val">4.8</span>
+          <span id="stat-size" class="stat-val">6.2</span>
         </div>
         <div class="stat-cell">
-          <span class="stat-label">EATEN</span>
-          <span id="stat-eaten" class="stat-val">42</span>
+          <span class="stat-label" id="stat-mid-label">EATEN</span>
+          <span id="stat-eaten" class="stat-val">84</span>
         </div>
         <div class="stat-cell">
           <span class="stat-label">COMBO</span>
-          <span id="stat-combo" class="stat-val">×12</span>
+          <span id="stat-combo" class="stat-val">×18</span>
         </div>
       </div>
 
       <div id="result-board" class="board"></div>
 
-      <div class="mode-switch" role="group" aria-label="Rule Mode">
-        <button class="mode-btn active" data-mode="respawn" type="button">
+      <div class="mode-switch" role="group" aria-label="Game Mode">
+        <button class="mode-btn" data-mode="solo" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="8" cy="8" r="5.5" />
+            <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+          </svg>
+          SOLO
+        </button>
+        <button class="mode-btn active" data-mode="versus" type="button">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          RESPAWN
+          VERSUS
         </button>
-        <button class="mode-btn" data-mode="gameover" type="button">
+        <button class="mode-btn" data-mode="onelife" type="button">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
           </svg>
@@ -809,7 +869,7 @@
         </button>
       </div>
 
-      <button id="replay-btn" class="cta-btn accent" type="button">
+      <button id="replay-btn" class="cta-btn" type="button">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
@@ -822,28 +882,35 @@
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
     // =========================================================================
-    // CONSTANTS & PALETTE (Swiss Style)
+    // CONSTANTS & SWISS ARCHITECTURAL PALETTE
     // =========================================================================
     const COLORS = {
-      bg: 0xf4f4f1,
-      ink: 0x18181b,
-      inkDark: 0x27272a,
-      inkMid: 0x52525b,
+      bg: 0xf3f2ee,
+      paper: 0xfaf9f6,
+      ink: 0x16161a,
+      inkDark: 0x26262e,
+      inkMid: 0x52525c,
       accent: 0x009e91,
-      accentBright: 0x00b8a9,
-      pale1: 0xe9e9e3,
-      pale2: 0xddddD6,
-      pale3: 0xd1d1c9,
-      grid: 0xe2e2db,
-      border: 0x18181b
+      accentDeep: 0x007e73,
+      accentLight: 0x22b5a8,
+      stone1: 0xf6f5f0,
+      stone2: 0xeae8e0,
+      stone3: 0xdedbd2,
+      nearStone: 0xc9d0ce,
+      nearRoof: 0x7cbdb6,
+      canopyPale: 0xdce2dc,
+      canopyNear: 0x99bdb7,
+      wheel: 0x2c2c32
     };
 
-    const ARENA_HALF = 64;
+    const ARENA_HALF = 66;
     const MATCH_DURATION = 60;
-    const START_RADIUS = 1.4;
-    const MAX_RADIUS = 16.0;
-    const EAT_RATIO = 0.86;        // Objects with size < radius * EAT_RATIO can be swallowed
-    const RIVAL_EAT_RATIO = 1.12;  // Entity A eats Entity B if A.radius > B.radius * RIVAL_EAT_RATIO
+    const START_RADIUS = 1.50;
+    const MAX_RADIUS = 15.0;
+    const EAT_RATIO = 0.90;         // Objects with size < radius * 0.90 can be swallowed
+    const NEAR_RATIO = 1.34;        // Objects up to radius * 1.34 wobble when bumped!
+    const RIVAL_EAT_RATIO = 1.28;   // Fair 28% size advantage needed to swallow a rival
+    const GRACE_SECONDS = 15.0;     // First 15s: CPUs never hunt the player
     const RANK_LABELS = ['1ST', '2ND', '3RD', '4TH'];
 
     // =========================================================================
@@ -853,7 +920,8 @@
       constructor() {
         this.ctx = null;
         this.muted = false;
-        // Pentatonic scale frequencies (C5 upward) for crisp musical combo pops
+        this.lastKnockAt = 0;
+        // C5 pentatonic upward for joyful combo climbing
         this.scale = [
           523.25, 587.33, 659.25, 783.99, 880.0,
           1046.5, 1174.66, 1318.51, 1567.98, 1760.0,
@@ -877,58 +945,96 @@
         return this.muted;
       }
 
-      playPop(combo = 1, sizeFactor = 1) {
+      playPop(combo = 1, size = 1) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const idx = Math.min(Math.max(combo - 1, 0), this.scale.length - 1);
-        const baseFreq = this.scale[idx] * (sizeFactor > 2.2 ? 0.78 : 1.0);
+        const pitchScale = size > 2.4 ? 0.72 : size > 1.3 ? 0.86 : 1.0;
+        const f = this.scale[idx] * pitchScale;
 
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(baseFreq * 0.72, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.065);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.96, now + 0.13);
+        osc.frequency.setValueAtTime(f * 0.74, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.18, now + 0.055);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.98, now + 0.125);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.16, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.145);
+        gain.gain.linearRampToValueAtTime(0.15, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
 
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.16);
+        osc.stop(now + 0.15);
 
-        // Warm sub-thump for larger objects
-        if (sizeFactor >= 1.6) {
+        // Tactile warm thump for cars & buildings
+        if (size >= 1.15) {
           const sub = this.ctx.createOscillator();
-          const subGain = this.ctx.createGain();
+          const sg = this.ctx.createGain();
           sub.type = 'triangle';
-          sub.frequency.setValueAtTime(145, now);
-          sub.frequency.exponentialRampToValueAtTime(58, now + 0.14);
-          subGain.gain.setValueAtTime(0.0001, now);
-          subGain.gain.linearRampToValueAtTime(0.14, now + 0.01);
-          subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-          sub.connect(subGain);
-          subGain.connect(this.ctx.destination);
+          sub.frequency.setValueAtTime(size >= 2.2 ? 115 : 155, now);
+          sub.frequency.exponentialRampToValueAtTime(46, now + 0.16);
+          sg.gain.setValueAtTime(0.0001, now);
+          sg.gain.linearRampToValueAtTime(Math.min(0.2, 0.09 + size * 0.03), now + 0.012);
+          sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          sub.connect(sg);
+          sg.connect(this.ctx.destination);
           sub.start(now);
-          sub.stop(now + 0.17);
+          sub.stop(now + 0.19);
         }
+      }
+
+      playKnock() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastKnockAt < 0.13) return;
+        this.lastKnockAt = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.06);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.065, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      playLevelUp() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = now + i * 0.05;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.11, t + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.25);
+        });
       }
 
       playRivalEat() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 1046.5];
-        notes.forEach((freq, i) => {
-          const t = now + i * 0.045;
+        [523.25, 659.25, 1046.5, 1318.5].forEach((f, i) => {
+          const t = now + i * 0.04;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, t);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.06, t + 0.14);
+          osc.frequency.setValueAtTime(f, t);
           gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.15, t + 0.015);
+          gain.gain.linearRampToValueAtTime(0.13, t + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
           osc.connect(gain);
           gain.connect(this.ctx.destination);
@@ -943,39 +1049,39 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(260, now);
-        osc.frequency.exponentialRampToValueAtTime(52, now + 0.38);
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.36);
 
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(900, now);
-        filter.frequency.exponentialRampToValueAtTime(160, now + 0.38);
+        filter.frequency.setValueAtTime(840, now);
+        filter.frequency.exponentialRampToValueAtTime(140, now + 0.36);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
 
         osc.connect(filter);
         filter.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.44);
+        osc.stop(now + 0.42);
       }
 
-      playTick(urgent = false) {
+      playTick() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(urgent ? 980 : 720, now);
+        osc.frequency.setValueAtTime(960, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(urgent ? 0.09 : 0.05, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.06);
+        osc.stop(now + 0.055);
       }
 
       playFinish(isWin) {
@@ -983,13 +1089,13 @@
         const now = this.ctx.currentTime;
         const seq = isWin ? [523.25, 659.25, 783.99, 1046.5] : [440, 392, 329.63];
         seq.forEach((f, i) => {
-          const t = now + i * 0.08;
+          const t = now + i * 0.075;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(f, t);
           gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.13, t + 0.015);
+          gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
           osc.connect(gain);
           gain.connect(this.ctx.destination);
@@ -1002,16 +1108,282 @@
     const sound = new SoundEngine();
 
     // =========================================================================
+    // PROCEDURAL TEXTURES (Swiss City Masterplan + Architectural Windows + Abyss)
+    // =========================================================================
+    function createCityGroundTexture() {
+      const size = 2048;
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext('2d');
+
+      const worldSpan = ARENA_HALF * 2; // 132 units
+      const toPx = (u) => ((u + ARENA_HALF) / worldSpan) * size;
+      const scalePx = (len) => (len / worldSpan) * size;
+
+      // 1. Archival warm Swiss paper base
+      ctx.fillStyle = '#f3f2ee';
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle architectural blueprint grid
+      ctx.strokeStyle = 'rgba(22, 22, 26, 0.032)';
+      ctx.lineWidth = 1.5;
+      const gridStep = 4;
+      for (let g = -ARENA_HALF; g <= ARENA_HALF; g += gridStep) {
+        const p = toPx(g);
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+      }
+
+      // Helper for rounded rect in world units
+      const fillBlock = (x, z, w, h, color, r = 1.2) => {
+        const px = toPx(x - w / 2);
+        const pz = toPx(z - h / 2);
+        const pw = scalePx(w);
+        const ph = scalePx(h);
+        const pr = scalePx(r);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(px, pz, pw, ph, pr);
+        ctx.fill();
+      };
+
+      const strokeBlock = (x, z, w, h, color, lw = 2, r = 1.2) => {
+        const px = toPx(x - w / 2);
+        const pz = toPx(z - h / 2);
+        const pw = scalePx(w);
+        const ph = scalePx(h);
+        const pr = scalePx(r);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.roundRect(px, pz, pw, ph, pr);
+        ctx.stroke();
+      };
+
+      // 2. Main Boulevard Road Network (Cross avenues + outer ring avenue)
+      const drawRoadRect = (x, z, w, h) => {
+        const px = toPx(x - w / 2);
+        const pz = toPx(z - h / 2);
+        ctx.fillStyle = '#dfddd4';
+        ctx.fillRect(px, pz, scalePx(w), scalePx(h));
+      };
+
+      // Inner ring road around central park (at +-21) & cross boulevards
+      drawRoadRect(0, 0, 124, 9.6);      // East-West main boulevard
+      drawRoadRect(0, 0, 9.6, 124);      // North-South main boulevard
+      drawRoadRect(0, -56, 124, 7.6);    // North perimeter road
+      drawRoadRect(0, 56, 124, 7.6);     // South perimeter road
+      drawRoadRect(-56, 0, 7.6, 124);    // West perimeter road
+      drawRoadRect(56, 0, 7.6, 124);     // East perimeter road
+
+      // Sidewalk kerbs along main roads
+      ctx.strokeStyle = 'rgba(22, 22, 26, 0.14)';
+      ctx.lineWidth = 2.5;
+      const roadLines = [-4.8, 4.8];
+      roadLines.forEach((o) => {
+        ctx.beginPath();
+        ctx.moveTo(toPx(-62), toPx(o)); ctx.lineTo(toPx(62), toPx(o));
+        ctx.moveTo(toPx(o), toPx(-62)); ctx.lineTo(toPx(o), toPx(62));
+        ctx.stroke();
+      });
+
+      // Road center dashes
+      ctx.save();
+      ctx.strokeStyle = '#faf9f5';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([scalePx(2.2), scalePx(2.2)]);
+      ctx.beginPath();
+      ctx.moveTo(toPx(-52), toPx(0)); ctx.lineTo(toPx(52), toPx(0));
+      ctx.moveTo(toPx(0), toPx(-52)); ctx.lineTo(toPx(0), toPx(52));
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Central Park Plaza (overlaps center cleanly as a Swiss civic roundabout park!)
+      fillBlock(0, 0, 34, 34, '#faf9f5', 4.5);
+      strokeBlock(0, 0, 34, 34, 'rgba(22, 22, 26, 0.15)', 3, 4.5);
+      // Refined architectural sage-paper lawn inside park
+      fillBlock(0, 0, 29.5, 29.5, '#dde6de', 3.4);
+
+      // Park cardinal promenade paths
+      ctx.strokeStyle = '#f5f4f0';
+      ctx.lineWidth = scalePx(2.8);
+      ctx.beginPath();
+      ctx.moveTo(toPx(-15), toPx(0)); ctx.lineTo(toPx(15), toPx(0));
+      ctx.moveTo(toPx(0), toPx(-15)); ctx.lineTo(toPx(0), toPx(15));
+      ctx.stroke();
+
+      // Central circular courtyard plaza with subtle Swiss architectural ring mosaic
+      ctx.fillStyle = '#f7f6f2';
+      ctx.beginPath();
+      ctx.arc(toPx(0), toPx(0), scalePx(7.4), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 158, 145, 0.30)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(22, 22, 26, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(toPx(0), toPx(0), scalePx(4.2), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crosswalks at the 4 park entrances
+      const drawCrosswalk = (cx, cz, horiz) => {
+        ctx.fillStyle = '#faf9f6';
+        for (let s = -2; s <= 2; s++) {
+          if (horiz) {
+            ctx.fillRect(toPx(cx - 1.4), toPx(cz + s * 1.4 - 0.35), scalePx(2.8), scalePx(0.7));
+          } else {
+            ctx.fillRect(toPx(cx + s * 1.4 - 0.35), toPx(cz - 1.4), scalePx(0.7), scalePx(2.8));
+          }
+        }
+      };
+      drawCrosswalk(-19, 0, true);
+      drawCrosswalk(19, 0, true);
+      drawCrosswalk(0, -19, false);
+      drawCrosswalk(0, 19, false);
+
+      // 4. Four Distinct Architectural Quadrants (subtle paper plinth pads)
+      // SE: Parking & Market Plaza (x: 28, z: 28)
+      fillBlock(31, 31, 38, 38, '#efeee9', 2.0);
+      strokeBlock(31, 31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
+      // Parking bay markings in SE
+      ctx.strokeStyle = 'rgba(22, 22, 26, 0.14)';
+      ctx.lineWidth = 2;
+      for (let row = 0; row < 2; row++) {
+        const rz = 21 + row * 12;
+        for (let bay = 0; bay < 5; bay++) {
+          const bx = 17 + bay * 6.5;
+          ctx.strokeRect(toPx(bx - 2.2), toPx(rz - 3.0), scalePx(4.4), scalePx(6.0));
+        }
+      }
+
+      // SW: Café & Courtyard Promenade (x: -31, z: 31)
+      fillBlock(-31, 31, 38, 38, '#f6f5f0', 2.0);
+      strokeBlock(-31, 31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
+      fillBlock(-31, 31, 14, 14, '#e5ebe6', 7);
+
+      // NW: Modernist Residential Block (x: -31, z: -31)
+      fillBlock(-31, -31, 38, 38, '#f5f4ef', 2.0);
+      strokeBlock(-31, -31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
+
+      // NE: Civic Downtown / Skyline Plinth (x: 31, z: -31)
+      fillBlock(31, -31, 38, 38, '#eceae3', 2.0);
+      strokeBlock(31, -31, 38, 38, 'rgba(22, 22, 26, 0.11)', 2, 2.0);
+
+      // 5. Outer Architectural Frame & Drafting Ticks
+      strokeBlock(0, 0, ARENA_HALF * 2 - 2, ARENA_HALF * 2 - 2, 'rgba(22, 22, 26, 0.28)', 4, 0.5);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createWindowFacadeTexture(baseHex, windowHex, style = 'grid') {
+      const w = 128;
+      const h = 256;
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle architectural concrete floor seams
+      ctx.fillStyle = 'rgba(22, 22, 26, 0.06)';
+      for (let y = 24; y < h - 18; y += 28) {
+        ctx.fillRect(0, y, w, 2);
+      }
+
+      ctx.fillStyle = windowHex;
+      if (style === 'ribbon') {
+        // Swiss modernist horizontal ribbon windows
+        for (let y = 16; y < h - 32; y += 28) {
+          ctx.fillRect(10, y, w - 20, 12);
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(w * 0.34, y, 4, 12);
+          ctx.fillRect(w * 0.66, y, 4, 12);
+          ctx.fillStyle = windowHex;
+        }
+      } else if (style === 'vertical') {
+        // High-rise vertical curtain fins
+        for (let x = 12; x < w - 12; x += 20) {
+          ctx.fillRect(x, 14, 10, h - 38);
+        }
+        ctx.fillStyle = baseHex;
+        for (let y = 44; y < h - 32; y += 36) {
+          ctx.fillRect(0, y, w, 6);
+        }
+      } else {
+        // Crisp square fenestration grid
+        for (let y = 16; y < h - 34; y += 28) {
+          for (let x = 14; x < w - 16; x += 26) {
+            ctx.fillRect(x, y, 16, 14);
+          }
+        }
+      }
+
+      // Ground-floor architectural plinth band
+      ctx.fillStyle = 'rgba(22, 22, 26, 0.1)';
+      ctx.fillRect(0, h - 20, w, 20);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createAbyssTexture() {
+      const s = 256;
+      const cv = document.createElement('canvas');
+      cv.width = s;
+      cv.height = s;
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, s, s);
+
+      // Offset inner gradient creates convincing 3D cylindrical pit depth!
+      const grad = ctx.createRadialGradient(s * 0.5, s * 0.56, s * 0.08, s * 0.5, s * 0.5, s * 0.49);
+      grad.addColorStop(0.0, '#070709');
+      grad.addColorStop(0.55, '#121216');
+      grad.addColorStop(0.84, '#24242b');
+      grad.addColorStop(0.95, '#34343e');
+      grad.addColorStop(1.0, '#16161a');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(s / 2, s / 2, s * 0.49, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle curved inner wall shadow arc at top edge
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(s / 2, s / 2, s * 0.43, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
     // DOM ELEMENTS
     // =========================================================================
     const canvasWrap = document.getElementById('canvas-wrap');
     const hud = document.getElementById('hud');
     const rankBadge = document.getElementById('rank-badge');
     const rankText = document.getElementById('rank-text');
+    const badgeIconCrown = document.getElementById('badge-icon-crown');
+    const badgeIconPct = document.getElementById('badge-icon-pct');
     const miniStandings = document.getElementById('mini-standings');
     const timerBox = document.getElementById('timer-box');
     const timerVal = document.getElementById('timer-val');
     const sizeVal = document.getElementById('size-val');
+    const tierToast = document.getElementById('tier-toast');
+    const tierToastVal = document.getElementById('tier-toast-val');
     const comboBadge = document.getElementById('combo-badge');
     const comboVal = document.getElementById('combo-val');
     const respawnIndicator = document.getElementById('respawn-indicator');
@@ -1032,20 +1404,21 @@
     const resultRank = document.getElementById('result-rank');
     const resultTag = document.getElementById('result-tag');
     const statSize = document.getElementById('stat-size');
+    const statMidLabel = document.getElementById('stat-mid-label');
     const statEaten = document.getElementById('stat-eaten');
     const statCombo = document.getElementById('stat-combo');
     const resultBoard = document.getElementById('result-board');
     const modeBtns = document.querySelectorAll('.mode-btn');
 
     // =========================================================================
-    // THREE.JS SCENE SETUP (Optimized for iPhone Safari 60fps)
+    // THREE.JS SCENE & STUDIO MAQUETTE LIGHTING + SOFT SHADOWS
     // =========================================================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(COLORS.bg);
-    scene.fog = new THREE.Fog(COLORS.bg, 26, 70);
+    scene.fog = new THREE.Fog(COLORS.bg, 30, 82);
 
-    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 280);
-    camera.position.set(0, 18, 14);
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 320);
+    camera.position.set(0, 20, 15);
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({
@@ -1055,371 +1428,664 @@
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     canvasWrap.appendChild(renderer.domElement);
 
-    // Crisp Swiss architectural model lighting (tuned for r170 color management)
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd8d8d0, 1.45);
+    // Warm sunlit architectural studio lighting
+    const hemiLight = new THREE.HemisphereLight(0xfffefb, 0xd8d7ce, 1.32);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
-    keyLight.position.set(42, 78, 34);
-    scene.add(keyLight);
+    const sunLight = new THREE.DirectionalLight(0xfffdf7, 1.42);
+    sunLight.position.set(32, 62, 26);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 180;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.04;
+    const SHADOW_EXTENT = 34;
+    sunLight.shadow.camera.left = -SHADOW_EXTENT;
+    sunLight.shadow.camera.right = SHADOW_EXTENT;
+    sunLight.shadow.camera.top = SHADOW_EXTENT;
+    sunLight.shadow.camera.bottom = -SHADOW_EXTENT;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
 
-    const fillLight = new THREE.DirectionalLight(0xeef6f5, 0.45);
-    fillLight.position.set(-45, 32, -36);
+    // Cool subtle architectural rim fill
+    const fillLight = new THREE.DirectionalLight(0xe4f3f1, 0.42);
+    fillLight.position.set(-40, 28, -32);
     scene.add(fillLight);
 
-    // Ground plane (pure Swiss paper #f4f4f1 seamlessly blending into fog)
-    const groundGeo = new THREE.PlaneGeometry(ARENA_HALF * 3.0, ARENA_HALF * 3.0);
-    const groundMat = new THREE.MeshBasicMaterial({ color: COLORS.bg });
+    // Outer infinite paper skirt (blends seamlessly with fog)
+    const skirtGeo = new THREE.PlaneGeometry(520, 520);
+    const skirtMat = new THREE.MeshBasicMaterial({ color: COLORS.bg });
+    const skirt = new THREE.Mesh(skirtGeo, skirtMat);
+    skirt.rotation.x = -Math.PI / 2;
+    skirt.position.y = -0.04;
+    scene.add(skirt);
+
+    // Masterplan urban ground (unlit MeshBasicMaterial keeps archival #f3f2ee crisp!)
+    const cityGroundTex = createCityGroundTexture();
+    const groundGeo = new THREE.PlaneGeometry(ARENA_HALF * 2, ARENA_HALF * 2);
+    const groundMat = new THREE.MeshBasicMaterial({ map: cityGroundTex });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.02;
+    ground.position.y = 0;
     scene.add(ground);
 
-    // Crisp Swiss Grid
-    const gridHelper = new THREE.GridHelper(ARENA_HALF * 2, 28, COLORS.grid, COLORS.grid);
-    gridHelper.position.y = 0.005;
-    scene.add(gridHelper);
-
-    // Arena boundary frame (clean Swiss hairline square)
-    const borderPts = [
-      new THREE.Vector3(-ARENA_HALF, 0.04, -ARENA_HALF),
-      new THREE.Vector3(ARENA_HALF, 0.04, -ARENA_HALF),
-      new THREE.Vector3(ARENA_HALF, 0.04, ARENA_HALF),
-      new THREE.Vector3(-ARENA_HALF, 0.04, ARENA_HALF),
-      new THREE.Vector3(-ARENA_HALF, 0.04, -ARENA_HALF)
-    ];
-    const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
-    const borderMat = new THREE.LineBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.35 });
-    scene.add(new THREE.Line(borderGeo, borderMat));
+    // Dedicated soft shadow receiver plane right above ground (pure crisp shadows without muddying paper color!)
+    const shadowPlane = new THREE.Mesh(
+      groundGeo,
+      new THREE.ShadowMaterial({ color: 0x16161a, opacity: 0.145 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = 0.008;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
 
     // =========================================================================
-    // SHARED GEOMETRIES & MATERIALS (Zero per-frame allocation)
+    // SHARED GEOMETRIES & ARCHITECTURAL MATERIALS
     // =========================================================================
     const GEOS = {
       box: new THREE.BoxGeometry(1, 1, 1),
-      cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
-      cone: new THREE.ConeGeometry(0.6, 1.2, 7),
-      octa: new THREE.OctahedronGeometry(0.55, 0),
+      cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
+      cylLow: new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+      cone: new THREE.ConeGeometry(0.58, 1.25, 8),
+      sphere: new THREE.SphereGeometry(0.52, 10, 8),
       dodeca: new THREE.DodecahedronGeometry(0.55, 0),
-      shadowDisc: new THREE.CircleGeometry(0.68, 12),
-      holeDisc: new THREE.CircleGeometry(1, 32),
-      holeInnerRing: new THREE.RingGeometry(0.76, 0.86, 32),
-      holeOuterRing: new THREE.RingGeometry(0.96, 1.12, 32),
-      pulseRing: new THREE.RingGeometry(1.02, 1.16, 32)
+      octa: new THREE.OctahedronGeometry(0.55, 0),
+      holeDisc: new THREE.CircleGeometry(1, 36),
+      holeCollar: new THREE.RingGeometry(0.95, 1.13, 36),
+      holeRimShadow: new THREE.RingGeometry(1.11, 1.22, 36),
+      pulseRing: new THREE.RingGeometry(1.0, 1.14, 36),
+      particle: new THREE.BoxGeometry(0.24, 0.24, 0.24)
     };
-    GEOS.shadowDisc.rotateX(-Math.PI / 2);
     GEOS.holeDisc.rotateX(-Math.PI / 2);
-    GEOS.holeInnerRing.rotateX(-Math.PI / 2);
-    GEOS.holeOuterRing.rotateX(-Math.PI / 2);
+    GEOS.holeCollar.rotateX(-Math.PI / 2);
+    GEOS.holeRimShadow.rotateX(-Math.PI / 2);
     GEOS.pulseRing.rotateX(-Math.PI / 2);
 
-    // Material pools: pale (too big), dark ink (easily edible), teal accent (prime edible near threshold)
+    // Pre-generate crisp window facade textures for each visual state (pale, near, ink, teal)
+    const facadeTex = {
+      paleGrid: createWindowFacadeTexture('#f2f0ea', '#cbc8be', 'grid'),
+      paleRibbon: createWindowFacadeTexture('#ebe9e1', '#c4c1b7', 'ribbon'),
+      paleVert: createWindowFacadeTexture('#e4e2d9', '#bab7ad', 'vertical'),
+      nearGrid: createWindowFacadeTexture('#d7dedb', '#79b5ae', 'grid'),
+      nearRibbon: createWindowFacadeTexture('#d3dad7', '#72afa8', 'ribbon'),
+      inkGrid: createWindowFacadeTexture('#24242b', '#44444f', 'grid'),
+      inkVert: createWindowFacadeTexture('#1b1b21', '#3b3b45', 'vertical'),
+      tealGrid: createWindowFacadeTexture('#009e91', '#5dd3c8', 'grid'),
+      tealVert: createWindowFacadeTexture('#008a7e', '#57cfc4', 'vertical')
+    };
+
+    const makeStd = (opts) => new THREE.MeshStandardMaterial({
+      roughness: 0.86,
+      metalness: 0.03,
+      ...opts
+    });
+
     const MATS = {
+      // Non-edible (too big -> wall obstacle): bright museum architectural maquette tones
       pale: [
-        new THREE.MeshLambertMaterial({ color: COLORS.pale1 }),
-        new THREE.MeshLambertMaterial({ color: COLORS.pale2 }),
-        new THREE.MeshLambertMaterial({ color: COLORS.pale3 })
+        makeStd({ color: COLORS.stone1 }),
+        makeStd({ color: COLORS.stone2 }),
+        makeStd({ color: COLORS.stone3 })
       ],
+      paleCanopy: makeStd({ color: COLORS.canopyPale }),
+      paleRoof: makeStd({ color: 0xfbfaf7 }),
+      paleFacade: [
+        makeStd({ map: facadeTex.paleGrid }),
+        makeStd({ map: facadeTex.paleRibbon }),
+        makeStd({ map: facadeTex.paleVert })
+      ],
+
+      // Almost edible (radius * 0.92 .. 1.32 -> wobbles on bump!): subtle tinted stone hint
+      near: makeStd({ color: COLORS.nearStone }),
+      nearRoof: makeStd({ color: COLORS.nearRoof }),
+      nearCanopy: makeStd({ color: COLORS.canopyNear }),
+      nearFacade: [
+        makeStd({ map: facadeTex.nearGrid }),
+        makeStd({ map: facadeTex.nearRibbon })
+      ],
+
+      // Edible small/regular: crisp matte Swiss graphite ink (preserves 3D bevel facets)
       edibleInk: [
-        new THREE.MeshLambertMaterial({ color: COLORS.ink }),
-        new THREE.MeshLambertMaterial({ color: COLORS.inkDark })
+        makeStd({ color: 0x22222a, roughness: 0.74 }),
+        makeStd({ color: 0x2e2e38, roughness: 0.74 })
       ],
-      edibleTeal: new THREE.MeshLambertMaterial({ color: COLORS.accent }),
-      edibleTealAlt: new THREE.MeshLambertMaterial({ color: 0x00857a }),
-      shadow: new THREE.MeshBasicMaterial({
+      edibleInkRoof: makeStd({ color: 0x484855, roughness: 0.70 }),
+      edibleInkFacade: [
+        makeStd({ map: facadeTex.inkGrid, roughness: 0.74 }),
+        makeStd({ map: facadeTex.inkVert, roughness: 0.74 })
+      ],
+
+      // Prime edible (biggest juicy targets right now): signature Swiss Teal!
+      edibleTeal: makeStd({ color: COLORS.accent, roughness: 0.68 }),
+      edibleTealDeep: makeStd({ color: COLORS.accentDeep, roughness: 0.72 }),
+      edibleTealRoof: makeStd({ color: 0x26b9ac, roughness: 0.65 }),
+      edibleTealFacade: [
+        makeStd({ map: facadeTex.tealGrid, roughness: 0.7 }),
+        makeStd({ map: facadeTex.tealVert, roughness: 0.7 })
+      ],
+
+      // Accent dark detail parts (tires, trunks, windows)
+      darkDetail: makeStd({ color: COLORS.wheel, roughness: 0.8 }),
+      trunkPale: makeStd({ color: 0x9b9990, roughness: 0.9 }),
+
+      // Hole visual materials
+      abyss: new THREE.MeshBasicMaterial({ map: createAbyssTexture(), transparent: true }),
+      rimShadow: new THREE.MeshBasicMaterial({
         color: COLORS.ink,
         transparent: true,
-        opacity: 0.085,
+        opacity: 0.14,
         depthWrite: false
       }),
-      voidBlack: new THREE.MeshBasicMaterial({ color: COLORS.ink }),
-      ringTeal: new THREE.MeshBasicMaterial({ color: COLORS.accent }),
-      ringInk: new THREE.MeshBasicMaterial({ color: COLORS.ink }),
-      ringMuted: new THREE.MeshBasicMaterial({ color: 0x71717a }),
-      ringInnerSubtle: new THREE.MeshBasicMaterial({
-        color: 0xf4f4f1,
-        transparent: true,
-        opacity: 0.18
-      })
+      particleTeal: new THREE.MeshBasicMaterial({ color: COLORS.accent }),
+      particleInk: new THREE.MeshBasicMaterial({ color: COLORS.ink }),
+      particleStone: new THREE.MeshBasicMaterial({ color: 0xc9c7be })
     };
 
     // =========================================================================
-    // WORLD OBJECTS (5 Architectural Tiers)
+    // SPATIAL HASH GRID (O(1) nearby lookup for 350+ objects at 60fps)
+    // =========================================================================
+    const CELL_SIZE = 10;
+    const spatialGrid = new Map();
+
+    function cellKey(cx, cz) {
+      return (cx + 32) * 64 + (cz + 32);
+    }
+
+    function gridInsert(obj) {
+      const cx = Math.floor(obj.x / CELL_SIZE);
+      const cz = Math.floor(obj.z / CELL_SIZE);
+      const k = cellKey(cx, cz);
+      obj._cellKey = k;
+      let bucket = spatialGrid.get(k);
+      if (!bucket) {
+        bucket = [];
+        spatialGrid.set(k, bucket);
+      }
+      bucket.push(obj);
+    }
+
+    function gridRemove(obj) {
+      const bucket = spatialGrid.get(obj._cellKey);
+      if (!bucket) return;
+      const idx = bucket.indexOf(obj);
+      if (idx !== -1) bucket.splice(idx, 1);
+    }
+
+    function gridUpdate(obj) {
+      const k = cellKey(Math.floor(obj.x / CELL_SIZE), Math.floor(obj.z / CELL_SIZE));
+      if (k !== obj._cellKey) {
+        gridRemove(obj);
+        obj._cellKey = k;
+        let bucket = spatialGrid.get(k);
+        if (!bucket) {
+          bucket = [];
+          spatialGrid.set(k, bucket);
+        }
+        bucket.push(obj);
+      }
+    }
+
+    const _nearbyBuf = [];
+    function queryNearby(x, z, searchRadius) {
+      _nearbyBuf.length = 0;
+      const minX = Math.floor((x - searchRadius) / CELL_SIZE);
+      const maxX = Math.floor((x + searchRadius) / CELL_SIZE);
+      const minZ = Math.floor((z - searchRadius) / CELL_SIZE);
+      const maxZ = Math.floor((z + searchRadius) / CELL_SIZE);
+      for (let cx = minX; cx <= maxX; cx++) {
+        for (let cz = minZ; cz <= maxZ; cz++) {
+          const bucket = spatialGrid.get(cellKey(cx, cz));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) {
+            _nearbyBuf.push(bucket[i]);
+          }
+        }
+      }
+      return _nearbyBuf;
+    }
+
+    // =========================================================================
+    // PARTICLE POOL (Zero-GC Swiss Geometric Dust / Debris Burst)
+    // =========================================================================
+    const fxGroup = new THREE.Group();
+    scene.add(fxGroup);
+
+    const PARTICLE_COUNT = 54;
+    const particles = [];
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const mesh = new THREE.Mesh(GEOS.particle, MATS.particleTeal);
+      mesh.visible = false;
+      fxGroup.add(mesh);
+      particles.push({ mesh, active: false, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.4, rot: 0, baseScale: 1 });
+    }
+    let particleCursor = 0;
+
+    function emitParticles(x, z, count, spread, mat, scale = 1) {
+      for (let i = 0; i < count; i++) {
+        const p = particles[particleCursor];
+        particleCursor = (particleCursor + 1) % PARTICLE_COUNT;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (1.6 + Math.random() * 3.4) * spread;
+        p.active = true;
+        p.life = 0;
+        p.maxLife = 0.28 + Math.random() * 0.2;
+        p.vx = Math.cos(ang) * spd;
+        p.vz = Math.sin(ang) * spd;
+        p.vy = 2.6 + Math.random() * 2.8;
+        p.rot = (Math.random() - 0.5) * 10;
+        p.baseScale = scale * (0.65 + Math.random() * 0.7);
+        p.mesh.material = mat;
+        p.mesh.position.set(x + Math.cos(ang) * spread * 0.4, 0.25, z + Math.sin(ang) * spread * 0.4);
+        p.mesh.scale.setScalar(p.baseScale);
+        p.mesh.visible = true;
+      }
+    }
+
+    // =========================================================================
+    // WORLD OBJECTS: DESIGNED SWISS MINIATURE CITY
     // =========================================================================
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
     const objects = [];
-    const TARGET_OBJECT_COUNT = 250;
+    const movingObjects = []; // Gentle cruising cars & strolling park figures
+    let initialTotalObjects = 1;
 
-    // Tier definitions: { tier, minSize, maxSize, weight, shapes }
-    const TIERS = [
-      { tier: 1, min: 0.38, max: 0.68, count: 88,  massMult: 0.42 }, // Bollards, cones, stools, pebbles
-      { tier: 2, min: 0.78, max: 1.35, count: 68,  massMult: 0.62 }, // Benches, kiosks, bushes, crates
-      { tier: 3, min: 1.55, max: 2.55, count: 48,  massMult: 0.85 }, // Cars, trees, pavilions
-      { tier: 4, min: 2.85, max: 4.60, count: 30,  massMult: 1.05 }, // Townhouses, blocks, arches
-      { tier: 5, min: 5.10, max: 7.80, count: 16,  massMult: 1.30 }  // Towers, monoliths, landmarks
-    ];
-
-    function buildPropGroup(tier, size) {
+    // Each prop mesh carries role: 'body' | 'roof' | 'canopy' | 'facade' | 'detail'
+    function buildArchitecturalProp(kind, size) {
       const group = new THREE.Group();
-      const parts = []; // Meshes that swap material on edible state
+      const parts = [];
       const shadeIdx = Math.floor(Math.random() * 3);
-      const baseMat = MATS.pale[shadeIdx];
 
-      const addPart = (geo, sx, sy, sz, px, py, pz, ry = 0) => {
-        const m = new THREE.Mesh(geo, baseMat);
+      const add = (geo, role, sx, sy, sz, px, py, pz, ry = 0, castShadow = true) => {
+        const m = new THREE.Mesh(geo, MATS.pale[shadeIdx]);
         m.scale.set(sx, sy, sz);
         m.position.set(px, py, pz);
         if (ry) m.rotation.y = ry;
+        m.castShadow = castShadow;
+        m.receiveShadow = true;
         group.add(m);
-        parts.push(m);
+        parts.push({ mesh: m, role });
         return m;
       };
 
-      const variant = Math.floor(Math.random() * 3);
-
-      if (tier === 1) {
-        if (variant === 0) {
-          // Traffic cone / bollard
-          addPart(GEOS.cone, size * 0.9, size * 1.4, size * 0.9, 0, size * 0.84, 0);
-        } else if (variant === 1) {
-          // Minimalist cube / block
-          addPart(GEOS.box, size * 1.05, size * 0.95, size * 1.05, 0, size * 0.475, 0);
-        } else {
-          // Cylinder stool / pebble
-          addPart(GEOS.cyl, size * 0.95, size * 1.1, size * 0.95, 0, size * 0.55, 0);
-        }
-      } else if (tier === 2) {
-        if (variant === 0) {
-          // Park bench / low block
-          addPart(GEOS.box, size * 1.5, size * 0.48, size * 0.72, 0, size * 0.24, 0);
-          addPart(GEOS.box, size * 1.5, size * 0.36, size * 0.16, 0, size * 0.62, -size * 0.28);
-        } else if (variant === 1) {
-          // Faceted bush / tree sapling
-          addPart(GEOS.cyl, size * 0.24, size * 0.7, size * 0.24, 0, size * 0.35, 0);
-          addPart(GEOS.dodeca, size * 1.15, size * 1.15, size * 1.15, 0, size * 1.05, 0);
-        } else {
-          // Kiosk / post box
-          addPart(GEOS.box, size * 0.95, size * 1.45, size * 0.95, 0, size * 0.725, 0);
-          addPart(GEOS.box, size * 1.12, size * 0.16, size * 1.12, 0, size * 1.52, 0);
-        }
-      } else if (tier === 3) {
-        if (variant === 0) {
-          // Swiss minimalist car
-          addPart(GEOS.box, size * 1.65, size * 0.52, size * 0.88, 0, size * 0.30, 0);
-          addPart(GEOS.box, size * 0.95, size * 0.42, size * 0.78, -size * 0.08, size * 0.74, 0);
-        } else if (variant === 1) {
-          // Tall geometric tree
-          addPart(GEOS.cyl, size * 0.26, size * 1.2, size * 0.26, 0, size * 0.6, 0);
-          addPart(GEOS.cone, size * 1.25, size * 1.75, size * 1.25, 0, size * 1.85, 0);
-        } else {
-          // Pavilion / small warehouse
-          addPart(GEOS.box, size * 1.35, size * 1.25, size * 1.15, 0, size * 0.625, 0);
-          addPart(GEOS.box, size * 1.52, size * 0.16, size * 1.32, 0, size * 1.32, 0);
-        }
-      } else if (tier === 4) {
-        if (variant === 0) {
-          // Modernist stepped townhouse
-          addPart(GEOS.box, size * 1.35, size * 1.6, size * 1.15, 0, size * 0.8, 0);
-          addPart(GEOS.box, size * 0.78, size * 0.9, size * 0.78, size * 0.22, size * 2.02, 0);
-        } else if (variant === 1) {
-          // Swiss civic arch / twin pillars
-          addPart(GEOS.box, size * 0.42, size * 1.9, size * 0.75, -size * 0.48, size * 0.95, 0);
-          addPart(GEOS.box, size * 0.42, size * 1.9, size * 0.75, size * 0.48, size * 0.95, 0);
-          addPart(GEOS.box, size * 1.48, size * 0.44, size * 0.82, 0, size * 2.05, 0);
-        } else {
-          // Water tower / silo
-          addPart(GEOS.cyl, size * 0.95, size * 2.1, size * 0.95, 0, size * 1.05, 0);
-          addPart(GEOS.cyl, size * 1.12, size * 0.35, size * 1.12, 0, size * 2.2, 0);
-        }
+      if (kind === 'cone') {
+        add(GEOS.box, 'detail', size * 0.9, size * 0.14, size * 0.9, 0, size * 0.07, 0);
+        add(GEOS.cone, 'body', size * 0.76, size * 1.28, size * 0.76, 0, size * 0.76, 0);
+      } else if (kind === 'bollard') {
+        add(GEOS.cylLow, 'body', size * 0.52, size * 1.32, size * 0.52, 0, size * 0.66, 0);
+        add(GEOS.cylLow, 'roof', size * 0.58, size * 0.16, size * 0.58, 0, size * 1.36, 0);
+      } else if (kind === 'planter') {
+        add(GEOS.box, 'body', size * 1.15, size * 0.58, size * 1.15, 0, size * 0.29, 0);
+        add(GEOS.dodeca, 'canopy', size * 0.92, size * 0.72, size * 0.92, 0, size * 0.85, 0);
+      } else if (kind === 'person') {
+        // Minimalist architectural scale figure
+        add(GEOS.cylLow, 'body', size * 0.48, size * 1.05, size * 0.48, 0, size * 0.52, 0);
+        add(GEOS.sphere, 'roof', size * 0.46, size * 0.46, size * 0.46, 0, size * 1.24, 0);
+      } else if (kind === 'bench') {
+        add(GEOS.box, 'detail', size * 0.14, size * 0.34, size * 0.52, -size * 0.54, size * 0.17, 0);
+        add(GEOS.box, 'detail', size * 0.14, size * 0.34, size * 0.52, size * 0.54, size * 0.17, 0);
+        add(GEOS.box, 'body', size * 1.5, size * 0.14, size * 0.58, 0, size * 0.38, 0);
+        add(GEOS.box, 'roof', size * 1.5, size * 0.34, size * 0.12, 0, size * 0.62, -size * 0.24);
+      } else if (kind === 'lamp') {
+        add(GEOS.cylLow, 'detail', size * 0.16, size * 2.2, size * 0.16, 0, size * 1.1, 0);
+        add(GEOS.box, 'roof', size * 0.58, size * 0.14, size * 0.28, size * 0.22, size * 2.2, 0);
+      } else if (kind === 'kiosk') {
+        add(GEOS.box, 'body', size * 1.05, size * 1.35, size * 0.92, 0, size * 0.675, 0);
+        add(GEOS.box, 'detail', size * 0.84, size * 0.46, size * 0.96, 0, size * 0.95, 0);
+        add(GEOS.box, 'roof', size * 1.28, size * 0.16, size * 1.16, 0, size * 1.43, 0);
+      } else if (kind === 'bush') {
+        add(GEOS.cylLow, 'trunk', size * 0.2, size * 0.5, size * 0.2, 0, size * 0.25, 0);
+        add(GEOS.dodeca, 'canopy', size * 1.1, size * 0.95, size * 1.1, 0, size * 0.82, 0);
+        add(GEOS.dodeca, 'canopy', size * 0.72, size * 0.7, size * 0.72, size * 0.35, size * 0.65, size * 0.2);
+      } else if (kind === 'umbrella') {
+        add(GEOS.cylLow, 'detail', size * 0.1, size * 1.35, size * 0.1, 0, size * 0.67, 0);
+        add(GEOS.cylLow, 'body', size * 0.7, size * 0.12, size * 0.7, 0, size * 0.56, 0);
+        add(GEOS.cone, 'roof', size * 1.42, size * 0.42, size * 1.42, 0, size * 1.42, 0);
+      } else if (kind === 'car') {
+        // Sleek Dieter Rams–style minimalist vehicle
+        add(GEOS.box, 'body', size * 1.72, size * 0.46, size * 0.92, 0, size * 0.35, 0);
+        add(GEOS.box, 'roof', size * 0.94, size * 0.38, size * 0.78, -size * 0.08, size * 0.74, 0);
+        add(GEOS.box, 'detail', size * 0.98, size * 0.26, size * 0.72, -size * 0.08, size * 0.72, 0);
+        // 4 subtle wheel blocks
+        const wx = size * 0.52, wz = size * 0.46;
+        add(GEOS.cylLow, 'detail', size * 0.32, size * 0.14, size * 0.32, -wx, size * 0.16, wz, 0, false).rotation.x = Math.PI / 2;
+        add(GEOS.cylLow, 'detail', size * 0.32, size * 0.14, size * 0.32, wx, size * 0.16, wz, 0, false).rotation.x = Math.PI / 2;
+        add(GEOS.cylLow, 'detail', size * 0.32, size * 0.14, size * 0.32, -wx, size * 0.16, -wz, 0, false).rotation.x = Math.PI / 2;
+        add(GEOS.cylLow, 'detail', size * 0.32, size * 0.14, size * 0.32, wx, size * 0.16, -wz, 0, false).rotation.x = Math.PI / 2;
+      } else if (kind === 'van') {
+        add(GEOS.box, 'body', size * 1.85, size * 0.74, size * 0.96, 0, size * 0.52, 0);
+        add(GEOS.box, 'detail', size * 0.5, size * 0.3, size * 0.88, size * 0.69, size * 0.68, 0);
+        add(GEOS.box, 'roof', size * 1.78, size * 0.1, size * 0.9, 0, size * 0.92, 0);
+      } else if (kind === 'tree') {
+        add(GEOS.cylLow, 'trunk', size * 0.22, size * 1.15, size * 0.22, 0, size * 0.57, 0);
+        add(GEOS.cone, 'canopy', size * 1.15, size * 1.45, size * 1.15, 0, size * 1.55, 0);
+        add(GEOS.cone, 'canopy', size * 0.82, size * 1.1, size * 0.82, 0, size * 2.25, 0);
+      } else if (kind === 'house') {
+        // Modernist Swiss villa / stepped residence
+        add(GEOS.box, 'facade', size * 1.38, size * 1.32, size * 1.18, 0, size * 0.66, 0);
+        add(GEOS.box, 'roof', size * 1.46, size * 0.12, size * 1.26, 0, size * 1.36, 0);
+        add(GEOS.box, 'body', size * 0.74, size * 0.66, size * 0.74, size * 0.22, size * 1.72, -size * 0.1);
+        add(GEOS.box, 'roof', size * 0.82, size * 0.1, size * 0.82, size * 0.22, size * 2.08, -size * 0.1);
+      } else if (kind === 'arch') {
+        // Civic modernist gateway / colonnade
+        add(GEOS.box, 'body', size * 0.38, size * 1.75, size * 0.76, -size * 0.48, size * 0.875, 0);
+        add(GEOS.box, 'body', size * 0.38, size * 1.75, size * 0.76, size * 0.48, size * 0.875, 0);
+        add(GEOS.box, 'roof', size * 1.48, size * 0.42, size * 0.86, 0, size * 1.92, 0);
+      } else if (kind === 'midrise') {
+        add(GEOS.box, 'facade', size * 1.34, size * 2.05, size * 1.24, 0, size * 1.025, 0);
+        add(GEOS.box, 'roof', size * 1.42, size * 0.14, size * 1.32, 0, size * 2.1, 0);
+        add(GEOS.box, 'body', size * 0.44, size * 0.32, size * 0.44, -size * 0.22, size * 2.32, size * 0.16);
+      } else if (kind === 'tower') {
+        // Stepped Zurich high-rise landmark
+        add(GEOS.box, 'facade', size * 1.26, size * 2.45, size * 1.26, 0, size * 1.225, 0);
+        add(GEOS.box, 'roof', size * 1.34, size * 0.14, size * 1.34, 0, size * 2.5, 0);
+        add(GEOS.box, 'facade', size * 0.84, size * 1.15, size * 0.84, 0, size * 3.12, 0);
+        add(GEOS.box, 'roof', size * 0.92, size * 0.12, size * 0.92, 0, size * 3.74, 0);
       } else {
-        // Tier 5: High-rise landmarks & towers
-        if (variant === 0) {
-          // Brutalist skyscraper
-          addPart(GEOS.box, size * 1.25, size * 2.55, size * 1.25, 0, size * 1.275, 0);
-          addPart(GEOS.box, size * 0.8, size * 0.95, size * 0.8, 0, size * 3.0, 0);
-        } else if (variant === 1) {
-          // Twin tower landmark
-          addPart(GEOS.box, size * 1.38, size * 0.75, size * 1.15, 0, size * 0.375, 0);
-          addPart(GEOS.box, size * 0.56, size * 2.35, size * 0.78, -size * 0.34, size * 1.9, 0);
-          addPart(GEOS.box, size * 0.56, size * 1.85, size * 0.78, size * 0.34, size * 1.65, 0);
-        } else {
-          // Monumental obelisk / sculpture
-          addPart(GEOS.box, size * 1.2, size * 0.65, size * 1.2, 0, size * 0.325, 0);
-          addPart(GEOS.octa, size * 1.25, size * 2.4, size * 1.25, 0, size * 1.95, 0);
-        }
+        // Twin monolith tower
+        add(GEOS.box, 'body', size * 1.42, size * 0.65, size * 1.15, 0, size * 0.325, 0);
+        add(GEOS.box, 'facade', size * 0.56, size * 2.35, size * 0.8, -size * 0.36, size * 1.82, 0);
+        add(GEOS.box, 'facade', size * 0.56, size * 1.85, size * 0.8, size * 0.36, size * 1.57, 0);
+        add(GEOS.box, 'roof', size * 1.24, size * 0.18, size * 0.5, 0, size * 2.15, 0);
       }
 
-      // Ground contact shadow disc (lightweight, crisp 3D grounding)
-      const shadow = new THREE.Mesh(GEOS.shadowDisc, MATS.shadow);
-      shadow.scale.setScalar(size * 1.32);
-      shadow.position.y = 0.014;
-      group.add(shadow);
-
-      return { group, parts, shadow, shadeIdx };
+      return { group, parts, shadeIdx };
     }
 
-    function randomArenaPos(margin = 6, avoidList = null, minDist = 6) {
-      for (let tries = 0; tries < 24; tries++) {
-        const x = (Math.random() * 2 - 1) * (ARENA_HALF - margin);
-        const z = (Math.random() * 2 - 1) * (ARENA_HALF - margin);
-        if (!avoidList) return { x, z };
-        let ok = true;
-        for (let i = 0; i < avoidList.length; i++) {
-          const a = avoidList[i];
-          const dx = x - a.x;
-          const dz = z - a.z;
-          const clearance = (a.radius || a.size || 2) + minDist;
-          if (dx * dx + dz * dz < clearance * clearance) {
-            ok = false;
-            break;
-          }
-        }
-        if (ok) return { x, z };
-      }
-      return {
-        x: (Math.random() * 2 - 1) * (ARENA_HALF - margin),
-        z: (Math.random() * 2 - 1) * (ARENA_HALF - margin)
-      };
-    }
-
-    function createWorldObject(tierCfg, avoidEntities = null) {
-      const size = tierCfg.min + Math.random() * (tierCfg.max - tierCfg.min);
-      const { group, parts, shadow, shadeIdx } = buildPropGroup(tierCfg.tier, size);
-      const pos = randomArenaPos(Math.max(4, size + 2), avoidEntities, size * 1.2 + 3.5);
-      const rotY = Math.random() * Math.PI * 2;
-      group.position.set(pos.x, 0, pos.z);
+    function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null) {
+      const { group, parts, shadeIdx } = buildArchitecturalProp(kind, size);
+      group.position.set(x, 0, z);
       group.rotation.y = rotY;
       worldGroup.add(group);
 
       const obj = {
         group,
         parts,
-        shadow,
         shadeIdx,
-        tier: tierCfg.tier,
+        kind,
         size,
-        mass: size * size * tierCfg.massMult,
-        x: pos.x,
-        z: pos.z,
+        colliderR: size * 0.66, // Tight architectural footprint for clean sliding collisions
+        mass: size * size * massMult,
+        x,
+        z,
         rotY,
-        visualState: 0, // 0: pale (too big), 1: dark ink (edible), 2: teal (prime edible)
-        pulseTimer: 0,
+        visualState: -1, // 0: pale wall, 1: near wobble hint, 2: ink edible, 3: teal prime edible
+        hopTimer: 0,
+        wobbleAngle: 0,
+        wobbleVel: 0,
+        wobbleAxisX: 0,
+        wobbleAxisZ: 1,
         swallowing: false,
         swallowTime: 0,
         swallowBy: null,
-        startX: pos.x,
-        startZ: pos.z,
-        tiltAxisX: (Math.random() - 0.5) * 2.2,
-        tiltAxisZ: (Math.random() - 0.5) * 2.2,
-        alive: true
+        startX: x,
+        startZ: z,
+        tiltDirX: 0,
+        tiltDirZ: 0,
+        alive: true,
+        motion,
+        _cellKey: 0
       };
+
       objects.push(obj);
+      gridInsert(obj);
+      if (motion) movingObjects.push(obj);
       return obj;
     }
 
-    function clearWorldObjects() {
+    function clearWorld() {
       for (let i = 0; i < objects.length; i++) {
         worldGroup.remove(objects[i].group);
       }
       objects.length = 0;
+      movingObjects.length = 0;
+      spatialGrid.clear();
     }
 
-    function populateWorld(avoidEntities) {
-      clearWorldObjects();
-      for (let t = 0; t < TIERS.length; t++) {
-        const cfg = TIERS[t];
-        for (let i = 0; i < cfg.count; i++) {
-          createWorldObject(cfg, avoidEntities);
+    function buildSwissCity() {
+      clearWorld();
+
+      // -----------------------------------------------------------------------
+      // ZONE 1: CENTRAL PARK (Instant gratification opening zone around 0,0)
+      // -----------------------------------------------------------------------
+      // Inner ring of tiny bollards & cones right around player spawn (instant 10+ combo!)
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const r = 4.6 + (i % 2) * 1.4;
+        addCityObject(i % 2 === 0 ? 'bollard' : 'cone', 0.42 + (i % 3) * 0.05, Math.cos(a) * r, Math.sin(a) * r, a, 0.72);
+      }
+
+      // Park benches arranged along the 4 inner plaza arcs
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const r = 8.4;
+        addCityObject('bench', 0.68, Math.cos(a) * r, Math.sin(a) * r, -a + Math.PI / 2, 0.82);
+      }
+
+      // Dense park shrubs, planters & benches in the 4 park quadrants (clean non-overlapping spacing)
+      const parkQuads = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      parkQuads.forEach(([sx, sz]) => {
+        // Neat rows of small planters along outer park edges
+        for (let k = 0; k < 3; k++) {
+          addCityObject('planter', 0.48, sx * (4.8 + k * 2.5), sz * 13.0, 0, 0.78);
+          addCityObject('cone', 0.42, sx * 13.0, sz * (4.8 + k * 2.5), 0, 0.72);
+        }
+        // Shrubs & landmark corner pine tree (tree unlocks at LV 2 right after park sweep!)
+        addCityObject('bush', 0.82, sx * 7.8, sz * 9.8, Math.random() * 6, 0.88);
+        addCityObject('bush', 0.88, sx * 10.2, sz * 6.8, Math.random() * 6, 0.88);
+        addCityObject('tree', 1.48, sx * 12.2, sz * 12.2, Math.random() * 6, 0.98);
+        addCityObject('lamp', 0.74, sx * 15.2, sz * 3.8, sx > 0 ? Math.PI : 0, 0.82);
+      });
+
+      // Strolling minimalist pedestrians around the park ring!
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const rad = 6.6 + (i % 2) * 3.8;
+        addCityObject('person', 0.46, Math.cos(ang) * rad, Math.sin(ang) * rad, ang, 0.85, {
+          type: 'orbit',
+          cx: 0,
+          cz: 0,
+          r: rad,
+          angle: ang,
+          speed: (i % 2 === 0 ? 1 : -1) * (0.28 + Math.random() * 0.14)
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // ZONE 2: MAIN BOULEVARDS (Satisfying linear lines of lamps, cones & cruising cars!)
+      // -----------------------------------------------------------------------
+      for (let d = 22; d <= 52; d += 5.5) {
+        addCityObject('lamp', 0.76, d, -5.6, Math.PI / 2, 0.82);
+        addCityObject('lamp', 0.76, -d, 5.6, -Math.PI / 2, 0.82);
+        addCityObject('lamp', 0.76, -5.6, -d, 0, 0.82);
+        addCityObject('lamp', 0.76, 5.6, d, Math.PI, 0.82);
+
+        addCityObject('bollard', 0.46, d, 5.4, 0, 0.72);
+        addCityObject('bollard', 0.46, -d, -5.4, 0, 0.72);
+        addCityObject('bollard', 0.46, 5.4, -d, 0, 0.72);
+        addCityObject('bollard', 0.46, -5.4, d, 0, 0.72);
+      }
+
+      // Cruising minimalist vehicles on boulevards (unlock right after opening park sweep!)
+      const lanes = [
+        { axis: 'x', fixed: 2.2, min: 21, max: 54, dir: 1 },
+        { axis: 'x', fixed: -2.2, min: -54, max: -21, dir: -1 },
+        { axis: 'z', fixed: 2.2, min: 21, max: 54, dir: 1 },
+        { axis: 'z', fixed: -2.2, min: -54, max: -21, dir: -1 }
+      ];
+      lanes.forEach((lane, idx) => {
+        for (let c = 0; c < 2; c++) {
+          const t = lane.min + (lane.max - lane.min) * (0.25 + c * 0.5);
+          const x = lane.axis === 'x' ? t : lane.fixed;
+          const z = lane.axis === 'z' ? t : lane.fixed;
+          const rotY = lane.axis === 'x' ? (lane.dir > 0 ? 0 : Math.PI) : (lane.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+          addCityObject(c === 0 ? 'car' : 'van', c === 0 ? 1.46 : 1.66, x, z, rotY, 1.05, {
+            type: 'lane',
+            axis: lane.axis,
+            min: lane.min,
+            max: lane.max,
+            dir: lane.dir,
+            speed: 3.4 + (idx % 2) * 0.9
+          });
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // ZONE 3: SE QUADRANT — PARKING & MARKET PLAZA (Cars, Vans, Kiosks)
+      // -----------------------------------------------------------------------
+      for (let row = 0; row < 2; row++) {
+        const rz = 21 + row * 12;
+        for (let bay = 0; bay < 5; bay++) {
+          const bx = 17 + bay * 6.5;
+          const isVan = (row + bay) % 4 === 0;
+          addCityObject(isVan ? 'van' : 'car', isVan ? 1.68 : 1.46, bx, rz, Math.PI / 2, 1.05);
         }
       }
-      // Guarantee immediate Tier 1 snacks near each spawn point for instant gratification
-      for (let e = 0; e < avoidEntities.length; e++) {
-        const ent = avoidEntities[e];
-        for (let k = 0; k < 7; k++) {
-          const angle = (k / 7) * Math.PI * 2 + Math.random() * 0.35;
-          const dist = 3.0 + Math.random() * 4.5;
-          const obj = createWorldObject(TIERS[0], null);
-          obj.x = THREE.MathUtils.clamp(ent.x + Math.cos(angle) * dist, -ARENA_HALF + 3, ARENA_HALF - 3);
-          obj.z = THREE.MathUtils.clamp(ent.z + Math.sin(angle) * dist, -ARENA_HALF + 3, ARENA_HALF - 3);
-          obj.group.position.set(obj.x, 0, obj.z);
-        }
+      // Market stalls, cones & umbrellas along south edge of SE plaza
+      for (let i = 0; i < 6; i++) {
+        addCityObject(i % 2 === 0 ? 'kiosk' : 'umbrella', i % 2 === 0 ? 1.02 : 0.88, 16 + i * 5.8, 43.5, 0, 0.92);
+        addCityObject('cone', 0.48, 15 + i * 5.8, 15.2, 0, 0.72);
       }
+      addCityObject('midrise', 2.65, 44, 43, 0, 1.18);
+
+      // -----------------------------------------------------------------------
+      // ZONE 4: SW QUADRANT — CAFÉ COURTYARD & PROMENADE (Easy medium snacks!)
+      // -----------------------------------------------------------------------
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        addCityObject(i % 2 === 0 ? 'umbrella' : 'bench', i % 2 === 0 ? 0.84 : 0.70, -31 + Math.cos(a) * 9.5, 31 + Math.sin(a) * 9.5, -a, 0.88);
+        addCityObject('planter', 0.52, -31 + Math.cos(a + 0.35) * 6.2, 31 + Math.sin(a + 0.35) * 6.2, 0, 0.75);
+      }
+      const swSpots = [
+        ['kiosk', 1.06, -18, 19], ['kiosk', 1.12, -18, 31], ['tree', 1.52, -18, 43],
+        ['tree', 1.56, -44, 19], ['house', 2.05, -43, 31], ['house', 2.25, -43, 44],
+        ['house', 1.98, -31, 45], ['arch', 2.15, -31, 17], ['car', 1.48, -22, 14]
+      ];
+      swSpots.forEach(([k, s, x, z]) => addCityObject(k, s, x, z, Math.random() * 0.4, 1.05));
+
+      // -----------------------------------------------------------------------
+      // ZONE 5: NW QUADRANT — MODERNIST RESIDENTIAL DISTRICT (Tier 3–4 Houses & Trees)
+      // -----------------------------------------------------------------------
+      const nwGrid = [
+        ['house', 1.95, -20, -20], ['house', 2.18, -32, -20], ['house', 2.38, -44, -20],
+        ['house', 2.08, -20, -32], ['arch',  2.42, -32, -32], ['midrise', 2.75, -44, -32],
+        ['house', 2.22, -20, -44], ['midrise', 2.85, -32, -44], ['midrise', 3.05, -44, -44]
+      ];
+      nwGrid.forEach(([k, s, x, z], idx) => {
+        addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), 1.12);
+        addCityObject('bush', 0.86, x + 4.4, z + 3.6, 0, 0.85);
+        addCityObject('tree', 1.52, x - 4.2, z + 4.2, 0, 0.96);
+      });
+      for (let i = 0; i < 4; i++) {
+        addCityObject('car', 1.48, -16 - i * 8, -13.5, 0, 1.04);
+      }
+
+      // -----------------------------------------------------------------------
+      // ZONE 6: NE QUADRANT — CIVIC DOWNTOWN SKYLINE (Tier 4–5 Climax Towers!)
+      // -----------------------------------------------------------------------
+      const neGrid = [
+        ['midrise', 2.55, 20, -19], ['midrise', 2.88, 32, -19], ['tower', 3.55, 44, -19],
+        ['midrise', 2.78, 20, -31], ['tower',   3.85, 32, -31], ['twin',  4.45, 44, -31],
+        ['tower',   3.45, 20, -44], ['twin',    4.25, 32, -44], ['tower', 5.05, 44, -44]
+      ];
+      neGrid.forEach(([k, s, x, z], idx) => {
+        addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), 1.28);
+        addCityObject('planter', 0.56, x - 4.6, z + 4.8, 0, 0.78);
+        addCityObject('bench', 0.72, x + 4.4, z + 4.8, 0, 0.82);
+      });
+
+      // -----------------------------------------------------------------------
+      // ZONE 7: OUTER PERIMETER TREES & SCATTERED PROPS (Zero barren edges!)
+      // -----------------------------------------------------------------------
+      for (let p = -56; p <= 56; p += 9.5) {
+        addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, p, -61.5, p, 0.98);
+        addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, p, 61.5, p, 0.98);
+        addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, -61.5, p, p, 0.98);
+        addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, 61.5, p, p, 0.98);
+      }
+
+      initialTotalObjects = objects.length;
     }
 
     // =========================================================================
-    // ENTITIES (PLAYER + 3 CPU RIVALS)
+    // ENTITIES (PLAYER + 3 PERSONALITY-TUNED CPU RIVALS)
     // =========================================================================
     const entitiesGroup = new THREE.Group();
     scene.add(entitiesGroup);
 
     const entities = [];
-    const pulses = []; // Radial ring feedback effects
+    const pulses = [];
 
     function spawnPulse(x, z, startRadius, colorHex = COLORS.accent) {
       const mat = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.72,
         depthWrite: false
       });
       const mesh = new THREE.Mesh(GEOS.pulseRing, mat);
       mesh.position.set(x, 0.055, z);
       mesh.scale.setScalar(startRadius);
       entitiesGroup.add(mesh);
-      pulses.push({ mesh, mat, t: 0, dur: 0.34, startRadius });
+      pulses.push({ mesh, mat, t: 0, dur: 0.36, startRadius });
     }
 
-    function createEntity(id, name, isPlayer, startX, startZ) {
+    function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
       const group = new THREE.Group();
 
-      // Core void disc
-      const disc = new THREE.Mesh(GEOS.holeDisc, MATS.voidBlack);
-      disc.position.y = 0.032;
+      // Soft outer ground drop lip
+      const rimShadow = new THREE.Mesh(GEOS.holeRimShadow, MATS.rimShadow);
+      rimShadow.position.y = 0.022;
+      group.add(rimShadow);
+
+      // 3D Optical depth abyss disc
+      const disc = new THREE.Mesh(GEOS.holeDisc, MATS.abyss);
+      disc.position.y = 0.028;
       group.add(disc);
 
-      // Subtle inner depth ring
-      const innerRing = new THREE.Mesh(GEOS.holeInnerRing, MATS.ringInnerSubtle);
-      innerRing.position.y = 0.038;
-      group.add(innerRing);
-
-      // Outer collar ring
-      const outerRingMat = new THREE.MeshBasicMaterial({
+      // Crisp architectural collar ring
+      const collarMat = new THREE.MeshBasicMaterial({
         color: isPlayer ? COLORS.accent : COLORS.inkMid
       });
-      const outerRing = new THREE.Mesh(GEOS.holeOuterRing, outerRingMat);
-      outerRing.position.y = 0.036;
-      group.add(outerRing);
+      const collar = new THREE.Mesh(GEOS.holeCollar, collarMat);
+      collar.position.y = 0.036;
+      group.add(collar);
 
-      // Subtle occlusion-proof silhouette ring for player when passing behind tall buildings
+      // Subtle combo fever aura ring (player only)
+      let aura = null;
+      let auraMat = null;
       if (isPlayer) {
-        const xrayMat = new THREE.MeshBasicMaterial({
+        auraMat = new THREE.MeshBasicMaterial({
           color: COLORS.accent,
           transparent: true,
-          opacity: 0.28,
-          depthTest: false,
+          opacity: 0,
           depthWrite: false
         });
-        const xrayRing = new THREE.Mesh(GEOS.holeOuterRing, xrayMat);
-        xrayRing.position.y = 0.04;
-        xrayRing.renderOrder = 5;
-        group.add(xrayRing);
+        aura = new THREE.Mesh(GEOS.pulseRing, auraMat);
+        aura.position.y = 0.03;
+        aura.scale.setScalar(1.22);
+        group.add(aura);
       }
 
-      // Secondary danger halo (shown on CPUs that are bigger than player)
-      const dangerHaloMat = new THREE.MeshBasicMaterial({
+      // Danger double-ring halo (shown on CPUs >= 1.28x larger than player)
+      const dangerMat = new THREE.MeshBasicMaterial({
         color: COLORS.ink,
         transparent: true,
         opacity: 0,
         depthWrite: false
       });
-      const dangerHalo = new THREE.Mesh(GEOS.pulseRing, dangerHaloMat);
-      dangerHalo.position.y = 0.034;
-      dangerHalo.scale.setScalar(1.16);
+      const dangerHalo = new THREE.Mesh(GEOS.pulseRing, dangerMat);
+      dangerHalo.position.y = 0.032;
+      dangerHalo.scale.setScalar(1.18);
       group.add(dangerHalo);
 
       group.position.set(startX, 0, startZ);
@@ -1431,9 +2097,11 @@
         name,
         isPlayer,
         group,
-        outerRingMat,
+        collarMat,
+        aura,
+        auraMat,
         dangerHalo,
-        dangerHaloMat,
+        dangerMat,
         x: startX,
         z: startZ,
         vx: 0,
@@ -1441,17 +2109,20 @@
         radius: START_RADIUS,
         targetRadius: START_RADIUS,
         maxRadius: START_RADIUS,
+        bounceScale: 1,
+        bounceVel: 0,
         eatenCount: 0,
         alive: true,
         respawnTimer: 0,
         invulnTimer: 0,
-        shrinkAnim: 0, // >0 when being swallowed
+        pullTimer: 0,       // 0.42s escape grace before rival swallows player
+        shrinkAnim: 0,
         swallowTarget: null,
         aiDirX: 0,
         aiDirZ: 0,
         aiDecisionTimer: 0,
         aiTargetObj: null,
-        aiSkill: isPlayer ? 1 : (0.86 + Math.random() * 0.22)
+        aiProfile: aiProfile || { speedMult: 1, decisionDelay: 0.4, aggro: 0 }
       };
     }
 
@@ -1461,21 +2132,19 @@
       }
       entities.length = 0;
 
-      const spawns = [
-        { x: 0, z: 0 },
-        { x: -25, z: -22 },
-        { x: 26, z: -20 },
-        { x: 0, z: 28 }
-      ];
+      // Player starts right in the heart of Central Park!
+      entities.push(createEntity('you', 'YOU', true, 0, 0));
 
-      entities.push(createEntity('you', 'YOU', true, spawns[0].x, spawns[0].z));
-      entities.push(createEntity('cpu1', 'CPU 1', false, spawns[1].x, spawns[1].z));
-      entities.push(createEntity('cpu2', 'CPU 2', false, spawns[2].x, spawns[2].z));
-      entities.push(createEntity('cpu3', 'CPU 3', false, spawns[3].x, spawns[3].z));
+      if (gameMode !== 'solo') {
+        // 3 personality-tuned CPUs start cleanly on open boulevards (never stacked on top of cars!)
+        entities.push(createEntity('cpu1', 'CPU 1', false, -36, 0, { speedMult: 0.72, decisionDelay: 0.95, aggro: 0.35 }));
+        entities.push(createEntity('cpu2', 'CPU 2', false,  36, 0, { speedMult: 0.80, decisionDelay: 0.75, aggro: 0.55 }));
+        entities.push(createEntity('cpu3', 'CPU 3', false,  0, 36, { speedMult: 0.86, decisionDelay: 0.62, aggro: 0.75 }));
+      }
     }
 
     // =========================================================================
-    // INPUT: FLOATING VIRTUAL JOYSTICK + KEYBOARD (WASD / ARROWS)
+    // INPUT: RESPONSIVE SHORT-THROW VIRTUAL JOYSTICK + WASD / ARROWS
     // =========================================================================
     const input = {
       joyActive: false,
@@ -1486,7 +2155,7 @@
       joyY: 0,
       keys: new Set()
     };
-    const JOY_MAX_R = 44;
+    const JOY_MAX_R = 34; // Short-throw for effortless thumb steering on iPhone
 
     function updateJoystickVisual(dx, dy) {
       joystickEl.style.transform = `translate3d(${input.originX}px, ${input.originY}px, 0)`;
@@ -1519,15 +2188,15 @@
       if (dist > JOY_MAX_R) {
         const nx = dx / dist;
         const ny = dy / dist;
-        // Gently drag anchor along if finger moves far so reversals stay instant
-        if (dist > JOY_MAX_R * 1.45) {
-          input.originX = e.clientX - nx * JOY_MAX_R * 1.45;
-          input.originY = e.clientY - ny * JOY_MAX_R * 1.45;
+        // Tight dynamic anchor follow makes instant U-turns effortless!
+        if (dist > JOY_MAX_R * 1.25) {
+          input.originX = e.clientX - nx * JOY_MAX_R * 1.25;
+          input.originY = e.clientY - ny * JOY_MAX_R * 1.25;
         }
         input.joyX = nx;
         input.joyY = ny;
         updateJoystickVisual(nx * JOY_MAX_R, ny * JOY_MAX_R);
-      } else if (dist > 4) {
+      } else if (dist > 3) {
         input.joyX = dx / JOY_MAX_R;
         input.joyY = dy / JOY_MAX_R;
         updateJoystickVisual(dx, dy);
@@ -1552,7 +2221,6 @@
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerEnd);
     window.addEventListener('pointercancel', handlePointerEnd);
-    // Prevent iOS Safari scroll/bounce on canvas
     domEl.addEventListener('touchstart', (e) => {
       if (gameState === 'playing') e.preventDefault();
     }, { passive: false });
@@ -1568,9 +2236,7 @@
         if (gameState === 'playing') e.preventDefault();
       }
     });
-    window.addEventListener('keyup', (e) => {
-      input.keys.delete(e.code);
-    });
+    window.addEventListener('keyup', (e) => input.keys.delete(e.code));
     window.addEventListener('blur', () => {
       input.keys.clear();
       input.joyActive = false;
@@ -1591,7 +2257,6 @@
         const len = Math.hypot(ix, iz);
         return { x: ix / len, z: iz / len, mag: 1 };
       }
-
       if (input.joyActive) {
         const mag = Math.min(1, Math.hypot(input.joyX, input.joyY));
         return { x: input.joyX, z: input.joyY, mag };
@@ -1600,32 +2265,40 @@
     }
 
     // =========================================================================
-    // GAME STATE & LOGIC
+    // GAME STATE, MODES & LEVEL MILESTONES
     // =========================================================================
-    let gameState = 'menu'; // 'menu' | 'playing' | 'result'
-    let ruleMode = 'respawn'; // 'respawn' | 'gameover'
+    let gameState = 'menu';     // 'menu' | 'playing' | 'result'
+    let gameMode = 'versus';    // 'solo' | 'versus' | 'onelife'
     let timeLeft = MATCH_DURATION;
+    let elapsedMatch = 0;
     let lastWholeSec = MATCH_DURATION;
     let comboCount = 0;
     let maxCombo = 0;
     let comboTimer = 0;
     let camShake = 0;
     let fxTimer = 0;
-    let respawnSpawnTimer = 0;
     let hudSyncTimer = 0;
+    let currentTierLevel = 1;
+    let tierToastTimer = 0;
 
-    // Camera smoothed state
+    const TIER_MILESTONES = [
+      { r: 2.15, label: 'LV 2' }, // Cars & Trees
+      { r: 3.15, label: 'LV 3' }, // Houses & Arches
+      { r: 4.55, label: 'LV 4' }, // Mid-Rise & Towers
+      { r: 6.40, label: 'LV 5' }  // Skyline Monoliths
+    ];
+
     const camState = {
       x: 0,
       z: 0,
-      y: 18,
+      y: 19,
       back: 14,
-      fogNear: 26,
-      fogFar: 70
+      fogNear: 30,
+      fogFar: 82
     };
 
-    function setRuleMode(mode) {
-      ruleMode = mode;
+    function setGameMode(mode) {
+      gameMode = mode;
       modeBtns.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
       });
@@ -1634,7 +2307,7 @@
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         sound.unlock();
-        setRuleMode(btn.dataset.mode);
+        setGameMode(btn.dataset.mode);
       });
     });
 
@@ -1649,36 +2322,48 @@
       sound.unlock();
       gameState = 'playing';
       timeLeft = MATCH_DURATION;
+      elapsedMatch = 0;
       lastWholeSec = MATCH_DURATION;
       comboCount = 0;
       maxCombo = 0;
       comboTimer = 0;
       camShake = 0;
       fxTimer = 0;
-      respawnSpawnTimer = 0;
+      currentTierLevel = 1;
+      tierToastTimer = 0;
 
-      // Clear leftover pulses
       for (let i = 0; i < pulses.length; i++) {
         entitiesGroup.remove(pulses[i].mesh);
         pulses[i].mat.dispose();
       }
       pulses.length = 0;
 
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].active = false;
+        particles[i].mesh.visible = false;
+      }
+
+      buildSwissCity();
       initEntities();
-      populateWorld(entities);
-      updateObjectEdibleColors(entities[0].radius, true);
+      updateObjectVisualStates(START_RADIUS, true);
 
       camState.x = 0;
       camState.z = 0;
-      camState.y = 16;
-      camState.back = 12;
+      camState.y = 19;
+      camState.back = 14;
+
+      const isSolo = gameMode === 'solo';
+      badgeIconCrown.style.display = isSolo ? 'none' : 'block';
+      badgeIconPct.style.display = isSolo ? 'block' : 'none';
+      miniStandings.classList.toggle('hidden', isSolo);
 
       startOverlay.classList.add('hidden');
       resultOverlay.classList.add('hidden');
       hud.classList.remove('hidden');
       timerBox.classList.remove('urgent', 'pulse');
       timerVal.textContent = String(MATCH_DURATION);
-      comboBadge.classList.remove('show');
+      comboBadge.classList.remove('show', 'fever');
+      tierToast.classList.remove('show');
       respawnIndicator.classList.remove('show');
       screenFx.classList.remove('active');
       updateHUD(true);
@@ -1694,42 +2379,97 @@
       joystickEl.classList.remove('visible');
       threatArrow.classList.remove('show');
       respawnIndicator.classList.remove('show');
+      tierToast.classList.remove('show');
       hud.classList.add('hidden');
 
-      const sorted = [...entities].sort((a, b) => b.radius - a.radius);
-      const myRankIdx = sorted.findIndex((e) => e.isPlayer);
       const player = entities[0];
+      const clearedPct = Math.min(100, Math.round((player.eatenCount / Math.max(1, initialTotalObjects)) * 100));
 
-      resultRank.textContent = RANK_LABELS[myRankIdx] || '4TH';
-      resultRank.classList.toggle('win', myRankIdx === 0);
-      resultTag.textContent = reasonTag;
+      if (gameMode === 'solo') {
+        resultRank.textContent = clearedPct + '%';
+        resultRank.classList.toggle('win', clearedPct >= 40);
+        resultTag.textContent = clearedPct >= 95 ? 'CLEARED' : 'SOLO';
+        statSize.textContent = player.maxRadius.toFixed(1);
+        statMidLabel.textContent = 'EATEN';
+        statEaten.textContent = String(player.eatenCount);
+        statCombo.textContent = '×' + Math.max(1, maxCombo);
+        resultBoard.classList.add('hidden');
+        sound.playFinish(clearedPct >= 35);
+      } else {
+        const sorted = [...entities].sort((a, b) => b.radius - a.radius);
+        const myRankIdx = sorted.findIndex((e) => e.isPlayer);
+        resultRank.textContent = RANK_LABELS[myRankIdx] || '4TH';
+        resultRank.classList.toggle('win', myRankIdx === 0);
+        resultTag.textContent = reasonTag;
+        statSize.textContent = player.maxRadius.toFixed(1);
+        statMidLabel.textContent = 'EATEN';
+        statEaten.textContent = String(player.eatenCount);
+        statCombo.textContent = '×' + Math.max(1, maxCombo);
 
-      statSize.textContent = player.maxRadius.toFixed(1);
-      statEaten.textContent = String(player.eatenCount);
-      statCombo.textContent = '×' + Math.max(1, maxCombo);
+        resultBoard.classList.remove('hidden');
+        resultBoard.innerHTML = '';
+        sorted.forEach((ent, idx) => {
+          const row = document.createElement('div');
+          row.className = 'board-row' + (ent.isPlayer ? ' me' : '');
+          row.innerHTML = `
+            <span class="board-pos">${RANK_LABELS[idx]}</span>
+            <span class="board-name">${ent.name}</span>
+            <span class="board-score">Ø ${ent.radius.toFixed(1)}</span>
+          `;
+          resultBoard.appendChild(row);
+        });
+        sound.playFinish(myRankIdx === 0);
+      }
 
-      resultBoard.innerHTML = '';
-      sorted.forEach((ent, idx) => {
-        const row = document.createElement('div');
-        row.className = 'board-row' + (ent.isPlayer ? ' me' : '');
-        row.innerHTML = `
-          <span class="board-pos">${RANK_LABELS[idx]}</span>
-          <span class="board-name">${ent.name}</span>
-          <span class="board-score">Ø ${ent.radius.toFixed(1)}</span>
-        `;
-        resultBoard.appendChild(row);
-      });
-
-      sound.playFinish(myRankIdx === 0);
       resultOverlay.classList.remove('hidden');
     }
 
     // =========================================================================
-    // OBJECT EDIBLE COLOR SHIFT (Pale -> Ink / Teal Accent)
+    // 3-STAGE ARCHITECTURAL VISUAL STATE (Wall -> Near Wobble -> Edible Ink/Teal)
     // =========================================================================
-    function updateObjectEdibleColors(playerRadius, immediate = false) {
+    function applyPropVisualState(obj, state) {
+      const s = obj.shadeIdx;
+      for (let i = 0; i < obj.parts.length; i++) {
+        const { mesh, role } = obj.parts[i];
+        if (role === 'detail') {
+          mesh.material = MATS.darkDetail;
+          continue;
+        }
+        if (role === 'trunk') {
+          mesh.material = state >= 2 ? MATS.edibleInk[0] : MATS.trunkPale;
+          continue;
+        }
+
+        if (state === 0) {
+          // Pale architectural wall
+          if (role === 'facade') mesh.material = MATS.paleFacade[s % 3];
+          else if (role === 'roof') mesh.material = MATS.paleRoof;
+          else if (role === 'canopy') mesh.material = MATS.paleCanopy;
+          else mesh.material = MATS.pale[s % 3];
+        } else if (state === 1) {
+          // Almost edible (subtle cool-teal stone hint)
+          if (role === 'facade') mesh.material = MATS.nearFacade[s % 2];
+          else if (role === 'roof') mesh.material = MATS.nearRoof;
+          else if (role === 'canopy') mesh.material = MATS.nearCanopy;
+          else mesh.material = MATS.near;
+        } else if (state === 2) {
+          // Edible smaller item: deep matte Swiss ink
+          if (role === 'facade') mesh.material = MATS.edibleInkFacade[s % 2];
+          else if (role === 'roof') mesh.material = MATS.edibleInkRoof;
+          else mesh.material = MATS.edibleInk[s % 2];
+        } else {
+          // Prime edible (biggest juicy targets right now): signature Swiss Teal
+          if (role === 'facade') mesh.material = MATS.edibleTealFacade[s % 2];
+          else if (role === 'roof') mesh.material = MATS.edibleTealRoof;
+          else mesh.material = s === 0 ? MATS.edibleTealDeep : MATS.edibleTeal;
+        }
+      }
+    }
+
+    function updateObjectVisualStates(playerRadius, immediate = false) {
       const edibleThresh = playerRadius * EAT_RATIO;
-      const primeLower = playerRadius * 0.44; // Larger edible targets shine in Swiss teal!
+      const nearThresh = playerRadius * NEAR_RATIO;
+      const primeLower = playerRadius * 0.46;
 
       for (let i = 0; i < objects.length; i++) {
         const obj = objects[i];
@@ -1737,102 +2477,130 @@
 
         let nextState = 0;
         if (obj.size < edibleThresh) {
-          nextState = obj.size >= primeLower ? 2 : 1;
+          nextState = obj.size >= primeLower ? 3 : 2;
+        } else if (obj.size < nearThresh) {
+          nextState = 1;
         }
 
         if (nextState !== obj.visualState) {
-          const wasInedible = obj.visualState === 0;
+          const newlyEdible = obj.visualState < 2 && nextState >= 2;
           obj.visualState = nextState;
-
-          let targetMat;
-          if (nextState === 0) {
-            targetMat = MATS.pale[obj.shadeIdx];
-          } else if (nextState === 2) {
-            targetMat = (obj.shadeIdx === 0) ? MATS.edibleTealAlt : MATS.edibleTeal;
-          } else {
-            targetMat = MATS.edibleInk[obj.shadeIdx % 2];
-          }
-
-          for (let p = 0; p < obj.parts.length; p++) {
-            obj.parts[p].material = targetMat;
-          }
-
-          if (!immediate && wasInedible && nextState > 0) {
-            obj.pulseTimer = 0.26;
+          applyPropVisualState(obj, nextState);
+          if (!immediate && newlyEdible) {
+            obj.hopTimer = 0.3;
           }
         }
       }
     }
 
     // =========================================================================
-    // ENTITY GROWTH & SWALLOW HANDLERS
+    // GROWTH, LEVEL-UP & RIVAL SWALLOW HANDLERS
     // =========================================================================
     function applyGrowth(entity, massGain) {
-      // Smooth area-based growth with gentle diminishing returns at colossal scale
-      const scaleDamp = 1 / (1 + entity.targetRadius * 0.055);
-      const nextR = Math.sqrt(entity.targetRadius * entity.targetRadius + massGain * 0.46 * scaleDamp);
+      // Generous early growth for player; fair paced growth for CPUs so matches stay exciting & winnable
+      const earlyBoost = entity.targetRadius < 2.6 ? 1.55 : entity.targetRadius < 4.5 ? 1.18 : 0.92;
+      const roleMult = entity.isPlayer ? 1.0 : 0.56;
+      const scaleDamp = 1 / (1 + entity.targetRadius * 0.048);
+      const nextR = Math.sqrt(entity.targetRadius * entity.targetRadius + massGain * 0.72 * earlyBoost * roleMult * scaleDamp);
       entity.targetRadius = Math.min(MAX_RADIUS, nextR);
       if (entity.targetRadius > entity.maxRadius) {
         entity.maxRadius = entity.targetRadius;
       }
       entity.eatenCount += 1;
+
+      // Tactile elastic rim bounce
+      entity.bounceVel = Math.min(2.2, entity.bounceVel + 1.15);
+
+      // Player tier milestone celebration
+      if (entity.isPlayer) {
+        for (let m = currentTierLevel - 1; m < TIER_MILESTONES.length; m++) {
+          if (entity.targetRadius >= TIER_MILESTONES[m].r) {
+            currentTierLevel = m + 2;
+            tierToastVal.textContent = TIER_MILESTONES[m].label;
+            tierToast.classList.add('show');
+            tierToastTimer = 1.6;
+            sound.playLevelUp();
+            spawnPulse(entity.x, entity.z, entity.radius * 1.15, COLORS.accent);
+            camShake = Math.max(camShake, 0.24);
+          }
+        }
+      }
     }
 
     function handleEntityEaten(predator, victim) {
       if (!victim.alive || victim.invulnTimer > 0) return;
 
       victim.alive = false;
-      victim.shrinkAnim = 0.32;
+      victim.shrinkAnim = 0.34;
       victim.swallowTarget = predator;
+      victim.pullTimer = 0;
 
-      // Predator gains substantial mass
-      const bonusMass = victim.radius * victim.radius * 0.72;
-      applyGrowth(predator, bonusMass);
+      applyGrowth(predator, victim.radius * victim.radius * 0.8);
       spawnPulse(predator.x, predator.z, predator.radius, predator.isPlayer ? COLORS.accent : COLORS.ink);
+      emitParticles(victim.x, victim.z, 12, victim.radius * 0.9, predator.isPlayer ? MATS.particleTeal : MATS.particleInk, 1.3);
 
       if (predator.isPlayer) {
-        comboCount += 2;
+        comboCount += 3;
         if (comboCount > maxCombo) maxCombo = comboCount;
-        comboTimer = 2.0;
+        comboTimer = 2.2;
         showCombo();
         sound.playRivalEat();
-        camShake = Math.max(camShake, 0.35);
+        camShake = Math.max(camShake, 0.42);
       }
 
       if (victim.isPlayer) {
         sound.playEaten();
-        camShake = 0.85;
-        fxTimer = 0.55;
+        camShake = 0.8;
+        fxTimer = 0.52;
         screenFx.classList.add('active');
         comboCount = 0;
-        comboBadge.classList.remove('show');
+        comboBadge.classList.remove('show', 'fever');
 
-        if (ruleMode === 'gameover') {
-          victim.respawnTimer = 0.75; // Short beat before Result screen
+        if (gameMode === 'onelife') {
+          victim.respawnTimer = 0.72;
         } else {
-          victim.respawnTimer = 2.2;
+          victim.respawnTimer = 2.0;
           respawnIndicator.classList.add('show');
         }
       } else {
-        victim.respawnTimer = 3.2;
+        victim.respawnTimer = 3.5;
       }
     }
 
     function respawnEntity(ent) {
-      const others = entities.filter((e) => e !== ent && e.alive);
-      const pos = randomArenaPos(14, others, 16);
-      ent.x = pos.x;
-      ent.z = pos.z;
+      // Pick a safe boulevard/plaza spot away from other entities
+      const candidates = [
+        { x: 0, z: 0 }, { x: -24, z: 0 }, { x: 24, z: 0 }, { x: 0, z: 24 }, { x: 0, z: -24 },
+        { x: -30, z: 30 }, { x: 30, z: 30 }, { x: -30, z: -30 }
+      ];
+      let best = candidates[0];
+      let bestMinD = -1;
+      for (let c = 0; c < candidates.length; c++) {
+        let minD = Infinity;
+        for (let i = 0; i < entities.length; i++) {
+          const other = entities[i];
+          if (other === ent || !other.alive) continue;
+          const d = Math.hypot(candidates[c].x - other.x, candidates[c].z - other.z);
+          if (d < minD) minD = d;
+        }
+        if (minD > bestMinD) {
+          bestMinD = minD;
+          best = candidates[c];
+        }
+      }
+
+      ent.x = best.x;
+      ent.z = best.z;
       ent.vx = 0;
       ent.vz = 0;
-      // Keep a portion of earned growth on respawn so comeback feels exciting
-      const resetR = Math.max(START_RADIUS, ent.radius * 0.68);
+      const resetR = Math.max(START_RADIUS, ent.radius * 0.74);
       ent.radius = resetR;
       ent.targetRadius = resetR;
       ent.alive = true;
       ent.shrinkAnim = 0;
       ent.swallowTarget = null;
-      ent.invulnTimer = 2.2;
+      ent.pullTimer = 0;
+      ent.invulnTimer = 2.5;
       ent.group.visible = true;
       ent.group.position.set(ent.x, 0, ent.z);
       ent.group.scale.setScalar(ent.radius);
@@ -1847,20 +2615,129 @@
       if (comboCount >= 2) {
         comboVal.textContent = String(comboCount);
         comboBadge.classList.add('show');
+        comboBadge.classList.toggle('fever', comboCount >= 5);
+      }
+    }
+
+    function getMoveSpeed(radius, isFever = false) {
+      const base = 9.8 + Math.pow(radius, 0.54) * 2.5;
+      return isFever ? base * 1.12 : base;
+    }
+
+    // =========================================================================
+    // PHYSICAL WALL COLLISION + WOBBLE FOR NON-EDIBLE OBJECTS (Option A!)
+    // =========================================================================
+    function resolveEntityObjectPhysics(ent, dt) {
+      const searchR = ent.radius + 6.5;
+      const nearby = queryNearby(ent.x, ent.z, searchR);
+      const edibleThresh = ent.radius * EAT_RATIO;
+      const nearThresh = ent.radius * NEAR_RATIO;
+
+      for (let i = 0; i < nearby.length; i++) {
+        const obj = nearby[i];
+        if (!obj.alive || obj.swallowing) continue;
+
+        const dx = ent.x - obj.x;
+        const dz = ent.z - obj.z;
+        const distSq = dx * dx + dz * dz;
+
+        if (obj.size >= edibleThresh) {
+          // TOO BIG: Solid obstacle! Smooth circular push-out & slide (never ghosts through!)
+          const minSep = ent.radius * 0.92 + obj.colliderR;
+          if (distSq < minSep * minSep) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const nx = dx / dist;
+            const nz = dz / dist;
+            const overlap = minSep - dist;
+
+            ent.x += nx * overlap;
+            ent.z += nz * overlap;
+
+            // Cancel inward velocity component so entity glides effortlessly around corners
+            const vn = ent.vx * nx + ent.vz * nz;
+            if (vn < 0) {
+              ent.vx -= vn * nx;
+              ent.vz -= vn * nz;
+            }
+
+            // Almost-edible wobble feedback when player bumps it!
+            if (ent.isPlayer && obj.size < nearThresh) {
+              obj.wobbleAxisX = -nz;
+              obj.wobbleAxisZ = nx;
+              obj.wobbleVel = Math.max(obj.wobbleVel, 6.2);
+              sound.playKnock();
+              emitParticles(
+                obj.x + nx * obj.colliderR,
+                obj.z + nz * obj.colliderR,
+                2,
+                0.7,
+                MATS.particleTeal,
+                0.7
+              );
+            }
+          }
+        } else {
+          // EDIBLE: Gentle rim magnet pull + realistic tip-and-drop swallowing!
+          const magnetR = ent.radius * 1.16 + obj.size * 0.12;
+          if (distSq < magnetR * magnetR) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const captureR = Math.max(ent.radius * 0.96 - obj.size * 0.14, ent.radius * 0.58);
+
+            if (dist < captureR) {
+              // Begin swallow fall!
+              obj.swallowing = true;
+              obj.swallowTime = 0;
+              obj.swallowBy = ent;
+              obj.startX = obj.x;
+              obj.startZ = obj.z;
+              obj.tiltDirX = -(dz / dist);
+              obj.tiltDirZ = dx / dist;
+              gridRemove(obj);
+              applyGrowth(ent, obj.mass);
+
+              if (ent.isPlayer) {
+                comboCount += 1;
+                if (comboCount > maxCombo) maxCombo = comboCount;
+                comboTimer = 1.65;
+                showCombo();
+                sound.playPop(comboCount, obj.size);
+                const pMat = obj.visualState === 3 ? MATS.particleTeal : MATS.particleInk;
+                emitParticles(obj.x, obj.z, obj.size > 1.8 ? 8 : 4, Math.min(2.2, obj.size * 0.8 + 0.4), pMat, Math.min(1.6, 0.7 + obj.size * 0.22));
+                if (obj.size >= 1.6) {
+                  spawnPulse(ent.x, ent.z, ent.radius, COLORS.accent);
+                  camShake = Math.max(camShake, Math.min(0.32, obj.size * 0.07));
+                }
+              }
+            } else {
+              // Subtle lean toward the hole rim before dropping in (Donut County feel!)
+              const pullFactor = 1 - (dist - captureR) / Math.max(0.01, magnetR - captureR);
+              obj.wobbleAxisX = -(dz / dist);
+              obj.wobbleAxisZ = dx / dist;
+              obj.wobbleAngle = Math.max(obj.wobbleAngle, pullFactor * 0.22);
+            }
+          }
+        }
       }
     }
 
     // =========================================================================
-    // CPU AI (Flee Larger -> Chase Smaller -> Forage Best Edible)
+    // PERSONALITY-TUNED CPU AI (Fair, Fun, Grace Period & Soft Pacing)
     // =========================================================================
     function updateCPU(cpu, dt) {
+      // Brief opening warm-up so player gets first-mover momentum on thumb touch
+      if (elapsedMatch < 1.2) {
+        cpu.vx *= 0.85;
+        cpu.vz *= 0.85;
+        return;
+      }
       cpu.aiDecisionTimer -= dt;
+      const player = entities[0];
+      const canHuntPlayer = elapsedMatch >= GRACE_SECONDS;
 
       let steerX = 0;
       let steerZ = 0;
-      let priority = 'forage';
+      let mode = 'forage';
 
-      // 1. Check threats (larger entities) & prey (smaller entities)
       let closestThreat = null;
       let closestThreatDistSq = Infinity;
       let closestPrey = null;
@@ -1874,14 +2751,15 @@
         const dSq = dx * dx + dz * dz;
 
         if (other.radius > cpu.radius * RIVAL_EAT_RATIO) {
-          const fleeRange = (other.radius + cpu.radius) * 3.6 + 8;
-          if (dSq < fleeRange * fleeRange && dSq < closestThreatDistSq) {
+          const fleeR = (other.radius + cpu.radius) * 3.2 + 7;
+          if (dSq < fleeR * fleeR && dSq < closestThreatDistSq) {
             closestThreatDistSq = dSq;
             closestThreat = other;
           }
         } else if (cpu.radius > other.radius * RIVAL_EAT_RATIO) {
-          const chaseRange = (cpu.radius + other.radius) * 4.0 + 10;
-          if (dSq < chaseRange * chaseRange && dSq < closestPreyDistSq) {
+          if (other.isPlayer && !canHuntPlayer) continue;
+          const chaseR = ((cpu.radius + other.radius) * 3.4 + 6) * cpu.aiProfile.aggro;
+          if (dSq < chaseR * chaseR && dSq < closestPreyDistSq) {
             closestPreyDistSq = dSq;
             closestPrey = other;
           }
@@ -1889,21 +2767,20 @@
       }
 
       if (closestThreat) {
-        priority = 'flee';
+        mode = 'flee';
         const dx = cpu.x - closestThreat.x;
         const dz = cpu.z - closestThreat.z;
-        const dist = Math.hypot(dx, dz) || 1;
-        steerX = dx / dist;
-        steerZ = dz / dist;
+        const d = Math.hypot(dx, dz) || 1;
+        steerX = dx / d;
+        steerZ = dz / d;
       } else if (closestPrey) {
-        priority = 'chase';
+        mode = 'chase';
         const dx = closestPrey.x - cpu.x;
         const dz = closestPrey.z - cpu.z;
-        const dist = Math.hypot(dx, dz) || 1;
-        steerX = dx / dist;
-        steerZ = dz / dist;
+        const d = Math.hypot(dx, dz) || 1;
+        steerX = dx / d;
+        steerZ = dz / d;
       } else {
-        // Forage: pick best value edible object periodically
         if (
           cpu.aiDecisionTimer <= 0 ||
           !cpu.aiTargetObj ||
@@ -1911,20 +2788,20 @@
           cpu.aiTargetObj.swallowing ||
           cpu.aiTargetObj.size >= cpu.radius * EAT_RATIO
         ) {
-          cpu.aiDecisionTimer = 0.45 + Math.random() * 0.35;
+          cpu.aiDecisionTimer = cpu.aiProfile.decisionDelay + Math.random() * 0.45;
+          const maxEdible = cpu.radius * EAT_RATIO;
+          const nearby = queryNearby(cpu.x, cpu.z, 22 + cpu.radius * 3.5);
           let bestScore = -1;
           let bestObj = null;
-          const maxEdible = cpu.radius * EAT_RATIO;
-          const scanRadiusSq = (24 + cpu.radius * 4.5) ** 2;
 
-          for (let i = 0; i < objects.length; i++) {
-            const obj = objects[i];
+          for (let i = 0; i < nearby.length; i++) {
+            const obj = nearby[i];
             if (!obj.alive || obj.swallowing || obj.size >= maxEdible) continue;
             const dx = obj.x - cpu.x;
             const dz = obj.z - cpu.z;
-            const dSq = dx * dx + dz * dz;
-            if (dSq > scanRadiusSq && bestObj) continue;
-            const score = (obj.mass + 0.15) / (Math.sqrt(dSq) + 2.2);
+            const dist = Math.hypot(dx, dz);
+            // Slightly imperfect noisy scoring so bots feel human, not laser robots
+            const score = ((obj.mass + 0.2) / (dist + 3.5)) * (0.75 + Math.random() * 0.5);
             if (score > bestScore) {
               bestScore = score;
               bestObj = obj;
@@ -1936,24 +2813,24 @@
         if (cpu.aiTargetObj) {
           const dx = cpu.aiTargetObj.x - cpu.x;
           const dz = cpu.aiTargetObj.z - cpu.z;
-          const dist = Math.hypot(dx, dz) || 1;
-          steerX = dx / dist;
-          steerZ = dz / dist;
+          const d = Math.hypot(dx, dz) || 1;
+          steerX = dx / d;
+          steerZ = dz / d;
         } else {
-          // Drift gently toward center if nothing found
-          const dist = Math.hypot(cpu.x, cpu.z) || 1;
-          steerX = -cpu.x / dist;
-          steerZ = -cpu.z / dist;
+          // Gentle patrol arc toward center
+          const d = Math.hypot(cpu.x, cpu.z) || 1;
+          steerX = -cpu.x / d;
+          steerZ = -cpu.z / d;
         }
       }
 
-      // Soft arena wall repulsion so fleeing CPUs slide along borders instead of trapping themselves
-      const wallMargin = Math.max(8, cpu.radius * 1.4);
-      const limit = ARENA_HALF - wallMargin;
-      if (cpu.x > limit) steerX -= (cpu.x - limit) * 0.45;
-      if (cpu.x < -limit) steerX += (-limit - cpu.x) * 0.45;
-      if (cpu.z > limit) steerZ -= (cpu.z - limit) * 0.45;
-      if (cpu.z < -limit) steerZ += (-limit - cpu.z) * 0.45;
+      // Soft border guidance
+      const margin = Math.max(8, cpu.radius * 1.4);
+      const limit = ARENA_HALF - margin;
+      if (cpu.x > limit) steerX -= (cpu.x - limit) * 0.4;
+      if (cpu.x < -limit) steerX += (-limit - cpu.x) * 0.4;
+      if (cpu.z > limit) steerZ -= (cpu.z - limit) * 0.4;
+      if (cpu.z < -limit) steerZ += (-limit - cpu.z) * 0.4;
 
       const sLen = Math.hypot(steerX, steerZ);
       if (sLen > 0.001) {
@@ -1961,24 +2838,24 @@
         steerZ /= sLen;
       }
 
-      // Smooth steering
-      const turnRate = priority === 'flee' ? 9.0 : 6.0;
+      const turnRate = mode === 'flee' ? 8.5 : 5.5;
       cpu.aiDirX += (steerX - cpu.aiDirX) * Math.min(1, turnRate * dt);
       cpu.aiDirZ += (steerZ - cpu.aiDirZ) * Math.min(1, turnRate * dt);
 
-      const speed = getMoveSpeed(cpu.radius) * cpu.aiSkill * (priority === 'flee' ? 1.03 : 0.96);
+      // Subtle invisible rubber-band pacing so player never feels hopelessly outpaced
+      let paceFactor = cpu.aiProfile.speedMult;
+      if (player && player.alive && cpu.radius > player.radius * 1.15) {
+        paceFactor *= 0.70;
+      }
+
+      const speed = getMoveSpeed(cpu.radius, false) * paceFactor;
       const dLen = Math.hypot(cpu.aiDirX, cpu.aiDirZ) || 1;
       cpu.vx = (cpu.aiDirX / dLen) * speed;
       cpu.vz = (cpu.aiDirZ / dLen) * speed;
     }
 
-    function getMoveSpeed(radius) {
-      // Scales slightly upward with size so large voids feel powerful across the bigger viewport
-      return 9.2 + Math.pow(radius, 0.56) * 2.55;
-    }
-
     // =========================================================================
-    // HUD & STANDINGS UPDATE
+    // HUD & THREAT ARROW UPDATES
     // =========================================================================
     function updateHUD(force = false) {
       const player = entities[0];
@@ -1986,31 +2863,32 @@
 
       sizeVal.textContent = player.radius.toFixed(1);
 
-      // Rank calculation
-      const sorted = [...entities].sort((a, b) => b.radius - a.radius);
-      const myRankIdx = sorted.findIndex((e) => e.isPlayer);
-      rankText.textContent = RANK_LABELS[myRankIdx] || '4TH';
-      rankBadge.classList.toggle('is-first', myRankIdx === 0);
+      if (gameMode === 'solo') {
+        const pct = Math.min(100, Math.round((player.eatenCount / Math.max(1, initialTotalObjects)) * 100));
+        rankText.textContent = pct + '%';
+        rankBadge.classList.add('is-first');
+      } else {
+        const sorted = [...entities].sort((a, b) => b.radius - a.radius);
+        const myRankIdx = sorted.findIndex((e) => e.isPlayer);
+        rankText.textContent = RANK_LABELS[myRankIdx] || '4TH';
+        rankBadge.classList.toggle('is-first', myRankIdx === 0);
 
-      // Compact standings dots (numbers only)
-      let html = '';
-      for (let i = 0; i < sorted.length; i++) {
-        const e = sorted[i];
-        html += `<span class="mini-dot${e.isPlayer ? ' me' : ''}">${i + 1}·${e.radius.toFixed(1)}</span>`;
+        let html = '';
+        for (let i = 0; i < sorted.length; i++) {
+          const e = sorted[i];
+          html += `<span class="mini-dot${e.isPlayer ? ' me' : ''}">${i + 1}·${e.radius.toFixed(1)}</span>`;
+        }
+        miniStandings.innerHTML = html;
       }
-      miniStandings.innerHTML = html;
 
       if (force) {
         timerVal.textContent = String(Math.ceil(timeLeft));
       }
     }
 
-    // =========================================================================
-    // THREAT EDGE INDICATOR (Minimal directional triangle if larger CPU nearby)
-    // =========================================================================
     const _proj = new THREE.Vector3();
     function updateThreatArrow(player) {
-      if (!player || !player.alive || gameState !== 'playing') {
+      if (gameMode === 'solo' || !player || !player.alive || gameState !== 'playing' || elapsedMatch < GRACE_SECONDS) {
         threatArrow.classList.remove('show');
         return;
       }
@@ -2023,8 +2901,8 @@
         const dx = cpu.x - player.x;
         const dz = cpu.z - player.z;
         const dSq = dx * dx + dz * dz;
-        const alertRange = (cpu.radius + player.radius) * 4.5 + 14;
-        if (dSq < alertRange * alertRange && dSq < bestDistSq) {
+        const alertR = (cpu.radius + player.radius) * 4.2 + 12;
+        if (dSq < alertR * alertR && dSq < bestDistSq) {
           bestDistSq = dSq;
           nearest = cpu;
         }
@@ -2036,8 +2914,7 @@
       }
 
       _proj.set(nearest.x, 0, nearest.z).project(camera);
-      const onScreen = Math.abs(_proj.x) < 0.92 && Math.abs(_proj.y) < 0.92 && _proj.z < 1;
-      if (onScreen) {
+      if (Math.abs(_proj.x) < 0.9 && Math.abs(_proj.y) < 0.9 && _proj.z < 1) {
         threatArrow.classList.remove('show');
         return;
       }
@@ -2045,29 +2922,53 @@
       const angle = Math.atan2(-_proj.y, _proj.x);
       const rx = Math.min(window.innerWidth * 0.42, 160);
       const ry = Math.min(window.innerHeight * 0.36, 220);
-      const ox = Math.cos(angle) * rx;
-      const oy = Math.sin(angle) * ry;
       const deg = (angle * 180) / Math.PI + 90;
-
-      threatArrow.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg)`;
+      threatArrow.style.transform = `translate3d(${(Math.cos(angle) * rx).toFixed(1)}px, ${(Math.sin(angle) * ry).toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg)`;
       threatArrow.classList.add('show');
     }
 
     // =========================================================================
-    // MAIN SIMULATION LOOP
+    // MAIN SIMULATION LOOP (60fps Optimized)
     // =========================================================================
     let lastTime = performance.now();
-    let menuAngle = 0;
+    let menuAngle = 0.55;
 
     function tick(now) {
       requestAnimationFrame(tick);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
+      // Update strolling figures & cruising cars even on menu for a living diorama!
+      for (let i = 0; i < movingObjects.length; i++) {
+        const obj = movingObjects[i];
+        if (!obj.alive || obj.swallowing || !obj.motion) continue;
+        const m = obj.motion;
+        if (m.type === 'orbit') {
+          m.angle += m.speed * dt;
+          obj.x = m.cx + Math.cos(m.angle) * m.r;
+          obj.z = m.cz + Math.sin(m.angle) * m.r;
+          obj.group.position.x = obj.x;
+          obj.group.position.z = obj.z;
+          obj.group.rotation.y = -m.angle;
+        } else if (m.type === 'lane') {
+          if (m.axis === 'x') {
+            obj.x += m.dir * m.speed * dt;
+            if (obj.x > m.max) obj.x = m.min;
+            if (obj.x < m.min) obj.x = m.max;
+            obj.group.position.x = obj.x;
+          } else {
+            obj.z += m.dir * m.speed * dt;
+            if (obj.z > m.max) obj.z = m.min;
+            if (obj.z < m.min) obj.z = m.max;
+            obj.group.position.z = obj.z;
+          }
+        }
+        gridUpdate(obj);
+      }
+
       if (gameState === 'menu') {
-        // Gentle architectural turntable preview behind the Swiss start card
-        menuAngle += dt * 0.16;
-        camera.position.set(Math.sin(menuAngle) * 26, 20, Math.cos(menuAngle) * 26);
+        menuAngle += dt * 0.12;
+        camera.position.set(Math.sin(menuAngle) * 32, 24, Math.cos(menuAngle) * 32);
         camera.lookAt(0, 0, 0);
         renderer.render(scene, camera);
         return;
@@ -2077,6 +2978,7 @@
 
       if (gameState === 'playing') {
         // 1. Timer countdown
+        elapsedMatch += dt;
         timeLeft = Math.max(0, timeLeft - dt);
         const wholeSec = Math.ceil(timeLeft);
 
@@ -2084,14 +2986,12 @@
           timerBox.classList.add('urgent');
           timerVal.textContent = timeLeft.toFixed(1);
           if (wholeSec < lastWholeSec && wholeSec > 0) {
-            sound.playTick(true);
+            sound.playTick();
             timerBox.classList.add('pulse');
             setTimeout(() => timerBox.classList.remove('pulse'), 140);
           }
-        } else {
-          if (wholeSec !== lastWholeSec) {
-            timerVal.textContent = String(wholeSec);
-          }
+        } else if (wholeSec !== lastWholeSec) {
+          timerVal.textContent = String(wholeSec);
         }
         lastWholeSec = wholeSec;
 
@@ -2101,48 +3001,48 @@
           return;
         }
 
-        // 2. Combo decay
+        // 2. Combo & UI toast decay
         if (comboTimer > 0) {
           comboTimer -= dt;
           if (comboTimer <= 0) {
             comboCount = 0;
-            comboBadge.classList.remove('show');
+            comboBadge.classList.remove('show', 'fever');
           }
         }
-
-        // 3. Screen flash decay
+        if (tierToastTimer > 0) {
+          tierToastTimer -= dt;
+          if (tierToastTimer <= 0) tierToast.classList.remove('show');
+        }
         if (fxTimer > 0) {
           fxTimer -= dt;
           if (fxTimer <= 0) screenFx.classList.remove('active');
         }
 
-        // 4. Update all entities
+        // 3. Entity movement, bounce, physics collisions & swallowing
+        const isFever = comboCount >= 5;
+
         for (let i = 0; i < entities.length; i++) {
           const ent = entities[i];
 
           if (!ent.alive) {
-            // Animate being swallowed into predator
             if (ent.shrinkAnim > 0) {
               ent.shrinkAnim -= dt;
-              const t = Math.max(0, ent.shrinkAnim / 0.32);
+              const t = Math.max(0, ent.shrinkAnim / 0.34);
               if (ent.swallowTarget) {
                 ent.x += (ent.swallowTarget.x - ent.x) * Math.min(1, dt * 14);
                 ent.z += (ent.swallowTarget.z - ent.z) * Math.min(1, dt * 14);
               }
               ent.group.position.set(ent.x, 0, ent.z);
               ent.group.scale.setScalar(Math.max(0.01, ent.radius * t));
-              if (ent.shrinkAnim <= 0) {
-                ent.group.visible = false;
-              }
+              if (ent.shrinkAnim <= 0) ent.group.visible = false;
             }
 
             ent.respawnTimer -= dt;
-            if (ent.isPlayer && ruleMode === 'respawn') {
+            if (ent.isPlayer && gameMode === 'versus') {
               respawnVal.textContent = Math.max(0, ent.respawnTimer).toFixed(1);
             }
-
             if (ent.respawnTimer <= 0) {
-              if (ent.isPlayer && ruleMode === 'gameover') {
+              if (ent.isPlayer && gameMode === 'onelife') {
                 finishMatch('EATEN');
                 renderer.render(scene, camera);
                 return;
@@ -2154,24 +3054,32 @@
 
           if (ent.invulnTimer > 0) {
             ent.invulnTimer -= dt;
-            // Clean blink during spawn invulnerability
             ent.group.visible = Math.floor(ent.invulnTimer * 12) % 2 === 0 || ent.invulnTimer <= 0;
           } else {
             ent.group.visible = true;
           }
 
-          // Smooth radius growth
-          ent.radius += (ent.targetRadius - ent.radius) * Math.min(1, dt * 8.5);
-          ent.group.scale.setScalar(ent.radius);
+          // Smooth growth + spring bounce on swallow
+          ent.radius += (ent.targetRadius - ent.radius) * Math.min(1, dt * 9.5);
+          ent.bounceVel += (1 - ent.bounceScale) * 140 * dt;
+          ent.bounceVel *= Math.pow(0.002, dt);
+          ent.bounceScale = THREE.MathUtils.clamp(ent.bounceScale + ent.bounceVel * dt, 0.9, 1.18);
+          ent.group.scale.setScalar(ent.radius * ent.bounceScale);
 
           if (ent.isPlayer) {
             const dir = getPlayerInputDir();
-            const speed = getMoveSpeed(ent.radius);
+            const speed = getMoveSpeed(ent.radius, isFever);
             const targetVx = dir.x * speed * dir.mag;
             const targetVz = dir.z * speed * dir.mag;
-            const accel = dir.mag > 0.01 ? 14 : 10;
+            const accel = dir.mag > 0.01 ? 22 : 14;
             ent.vx += (targetVx - ent.vx) * Math.min(1, accel * dt);
             ent.vz += (targetVz - ent.vz) * Math.min(1, accel * dt);
+
+            if (ent.aura) {
+              const targetOp = isFever ? 0.34 + 0.14 * Math.sin(now * 0.01) : 0;
+              ent.auraMat.opacity += (targetOp - ent.auraMat.opacity) * Math.min(1, dt * 8);
+              ent.aura.scale.setScalar(1.22 + 0.06 * Math.sin(now * 0.01));
+            }
           } else {
             updateCPU(ent, dt);
           }
@@ -2179,32 +3087,33 @@
           ent.x += ent.vx * dt;
           ent.z += ent.vz * dt;
 
-          const clampBound = ARENA_HALF - ent.radius * 0.75;
-          ent.x = THREE.MathUtils.clamp(ent.x, -clampBound, clampBound);
-          ent.z = THREE.MathUtils.clamp(ent.z, -clampBound, clampBound);
+          // Physical collision with larger buildings + magnet swallow of edible props!
+          resolveEntityObjectPhysics(ent, dt);
+
+          const bound = ARENA_HALF - ent.radius * 0.85 - 1.0;
+          ent.x = THREE.MathUtils.clamp(ent.x, -bound, bound);
+          ent.z = THREE.MathUtils.clamp(ent.z, -bound, bound);
           ent.group.position.set(ent.x, 0, ent.z);
 
-          // Update CPU ring visual cue relative to player size
+          // CPU visual ring feedback
           if (!ent.isPlayer && player.alive) {
             if (player.radius > ent.radius * RIVAL_EAT_RATIO) {
-              // Edible CPU -> Swiss teal accent!
-              ent.outerRingMat.color.setHex(COLORS.accent);
-              ent.dangerHaloMat.opacity = 0;
-            } else if (ent.radius > player.radius * RIVAL_EAT_RATIO) {
-              // Dangerous larger CPU -> High-contrast dark ink + pulsing double halo
-              ent.outerRingMat.color.setHex(COLORS.ink);
-              const pulse = 0.25 + 0.22 * Math.sin(now * 0.008);
-              ent.dangerHaloMat.opacity = pulse;
-              ent.dangerHalo.scale.setScalar(1.16 + 0.06 * Math.sin(now * 0.008));
+              ent.collarMat.color.setHex(COLORS.accent);
+              ent.dangerMat.opacity = 0;
+            } else if (ent.radius > player.radius * RIVAL_EAT_RATIO && elapsedMatch >= GRACE_SECONDS) {
+              ent.collarMat.color.setHex(COLORS.ink);
+              const pulse = 0.28 + 0.24 * Math.sin(now * 0.009);
+              ent.dangerMat.opacity = pulse;
+              ent.dangerHalo.scale.setScalar(1.18 + 0.06 * Math.sin(now * 0.009));
             } else {
-              // Similar size -> neutral ink
-              ent.outerRingMat.color.setHex(COLORS.inkMid);
-              ent.dangerHaloMat.opacity = 0;
+              ent.collarMat.color.setHex(COLORS.inkMid);
+              ent.dangerMat.opacity = 0;
             }
           }
         }
 
-        // 5. Entity vs Entity swallowing
+        // 4. Entity vs Entity swallowing (with 0.42s escape grace when CPU attacks player)
+        let playerBeingPulled = false;
         for (let i = 0; i < entities.length; i++) {
           const a = entities[i];
           if (!a.alive) continue;
@@ -2216,44 +3125,60 @@
             const dz = a.z - b.z;
             const distSq = dx * dx + dz * dz;
 
+            let pred = null;
+            let vic = null;
             if (a.radius > b.radius * RIVAL_EAT_RATIO && b.invulnTimer <= 0) {
-              const eatDist = a.radius * 0.74;
-              if (distSq < eatDist * eatDist) {
-                handleEntityEaten(a, b);
-                continue;
-              }
+              pred = a; vic = b;
             } else if (b.radius > a.radius * RIVAL_EAT_RATIO && a.invulnTimer <= 0) {
-              const eatDist = b.radius * 0.74;
-              if (distSq < eatDist * eatDist) {
-                handleEntityEaten(b, a);
-                continue;
+              pred = b; vic = a;
+            }
+            if (!pred) continue;
+            if (vic.isPlayer && elapsedMatch < GRACE_SECONDS) continue;
+
+            const eatR = pred.radius * 0.78;
+            if (distSq < eatR * eatR) {
+              if (vic.isPlayer) {
+                playerBeingPulled = true;
+                vic.pullTimer += dt;
+                // Gentle pull toward predator so player feels danger and can pull away!
+                vic.x += (pred.x - vic.x) * Math.min(1, dt * 2.6);
+                vic.z += (pred.z - vic.z) * Math.min(1, dt * 2.6);
+                screenFx.classList.add('active');
+                if (vic.pullTimer >= 0.42) {
+                  handleEntityEaten(pred, vic);
+                }
+              } else {
+                handleEntityEaten(pred, vic);
               }
             }
           }
         }
+        if (player && player.alive && !playerBeingPulled) {
+          player.pullTimer = Math.max(0, player.pullTimer - dt * 2.5);
+          if (fxTimer <= 0) screenFx.classList.remove('active');
+        }
 
-        // 6. Object swallowing & animations
-        let aliveCount = 0;
+        // 5. Update object animations (swallow tip-and-drop, wobble spring, newly-edible hop)
         for (let i = objects.length - 1; i >= 0; i--) {
           const obj = objects[i];
           if (!obj.alive) continue;
 
           if (obj.swallowing) {
             obj.swallowTime += dt;
-            const p = Math.min(1, obj.swallowTime / 0.24);
+            const p = Math.min(1, obj.swallowTime / 0.28);
             const ease = p * p;
 
-            const targetX = obj.swallowBy ? obj.swallowBy.x : obj.startX;
-            const targetZ = obj.swallowBy ? obj.swallowBy.z : obj.startZ;
-            const cx = obj.startX + (targetX - obj.startX) * Math.min(1, p * 1.25);
-            const cz = obj.startZ + (targetZ - obj.startZ) * Math.min(1, p * 1.25);
+            const tx = obj.swallowBy ? obj.swallowBy.x : obj.startX;
+            const tz = obj.swallowBy ? obj.swallowBy.z : obj.startZ;
+            const pull = Math.min(1, p * 1.3);
+            const cx = obj.startX + (tx - obj.startX) * pull;
+            const cz = obj.startZ + (tz - obj.startZ) * pull;
 
-            obj.group.position.set(cx, -ease * (obj.size * 2.2 + 1.2), cz);
-            obj.group.rotation.x = ease * obj.tiltAxisX;
-            obj.group.rotation.z = ease * obj.tiltAxisZ;
-            const s = Math.max(0.05, 1 - ease * 0.85);
-            obj.group.scale.setScalar(s);
-            obj.shadow.visible = false;
+            // Tip dramatically over the rim before plunging down!
+            obj.group.position.set(cx, -ease * (obj.size * 2.3 + 1.4), cz);
+            obj.group.rotation.x = obj.tiltDirX * Math.min(1.15, p * 1.5);
+            obj.group.rotation.z = obj.tiltDirZ * Math.min(1.15, p * 1.5);
+            obj.group.scale.setScalar(Math.max(0.06, 1 - ease * 0.82));
 
             if (p >= 1) {
               obj.alive = false;
@@ -2263,69 +3188,51 @@
             continue;
           }
 
-          aliveCount++;
-
-          // Subtle scale pop when an object newly becomes edible for the player
-          if (obj.pulseTimer > 0) {
-            obj.pulseTimer = Math.max(0, obj.pulseTimer - dt);
-            const s = 1 + Math.sin((obj.pulseTimer / 0.26) * Math.PI) * 0.14;
-            obj.group.scale.setScalar(s);
+          // Damped wobble spring on bumped / near-rim objects
+          if (Math.abs(obj.wobbleAngle) > 0.002 || Math.abs(obj.wobbleVel) > 0.002) {
+            obj.wobbleVel += -obj.wobbleAngle * 110 * dt;
+            obj.wobbleVel *= Math.pow(0.008, dt);
+            obj.wobbleAngle = THREE.MathUtils.clamp(obj.wobbleAngle + obj.wobbleVel * dt, -0.32, 0.32);
+            obj.group.rotation.x = obj.wobbleAxisX * obj.wobbleAngle;
+            obj.group.rotation.z = obj.wobbleAxisZ * obj.wobbleAngle;
+          } else if (obj.group.rotation.x !== 0 || obj.group.rotation.z !== 0) {
+            obj.group.rotation.x = 0;
+            obj.group.rotation.z = 0;
           }
 
-          // Check swallow against every living entity
-          for (let e = 0; e < entities.length; e++) {
-            const ent = entities[e];
-            if (!ent.alive) continue;
-            if (obj.size >= ent.radius * EAT_RATIO) continue;
-
-            const dx = obj.x - ent.x;
-            const dz = obj.z - ent.z;
-            const captureR = Math.max(ent.radius * 0.94 - obj.size * 0.18, ent.radius * 0.55);
-            if (dx * dx + dz * dz < captureR * captureR) {
-              obj.swallowing = true;
-              obj.swallowTime = 0;
-              obj.swallowBy = ent;
-              obj.startX = obj.x;
-              obj.startZ = obj.z;
-              applyGrowth(ent, obj.mass);
-
-              if (ent.isPlayer) {
-                comboCount += 1;
-                if (comboCount > maxCombo) maxCombo = comboCount;
-                comboTimer = 1.55;
-                showCombo();
-                sound.playPop(comboCount, obj.size);
-                if (obj.tier >= 3) {
-                  spawnPulse(ent.x, ent.z, ent.radius, COLORS.accent);
-                  camShake = Math.max(camShake, Math.min(0.28, obj.tier * 0.055));
-                }
-              }
-              break;
-            }
+          // Charming hop when object newly unlocks into edible state!
+          if (obj.hopTimer > 0) {
+            obj.hopTimer = Math.max(0, obj.hopTimer - dt);
+            const hp = Math.sin((obj.hopTimer / 0.3) * Math.PI);
+            obj.group.position.y = hp * Math.min(0.55, obj.size * 0.25);
+            obj.group.scale.setScalar(1 + hp * 0.09);
+          } else if (obj.group.position.y !== 0) {
+            obj.group.position.y = 0;
+            obj.group.scale.setScalar(1);
           }
         }
 
-        // 7. Keep arena populated so late-game growth never stalls
-        respawnSpawnTimer += dt;
-        if (respawnSpawnTimer >= 0.45 && aliveCount < TARGET_OBJECT_COUNT - 20) {
-          respawnSpawnTimer = 0;
-          // Pick tier biased around current sizes
-          const roll = Math.random();
-          const tierIdx = roll < 0.36 ? 0 : roll < 0.64 ? 1 : roll < 0.84 ? 2 : roll < 0.95 ? 3 : 4;
-          const obj = createWorldObject(TIERS[tierIdx], entities);
-          // Immediately color based on player size
-          const edibleThresh = player.radius * EAT_RATIO;
-          if (obj.size < edibleThresh) {
-            obj.visualState = obj.size >= player.radius * 0.44 ? 2 : 1;
-            const mat = obj.visualState === 2 ? MATS.edibleTeal : MATS.edibleInk[obj.shadeIdx % 2];
-            for (let p = 0; p < obj.parts.length; p++) obj.parts[p].material = mat;
+        // 6. Update particles
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const p = particles[i];
+          if (!p.active) continue;
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            p.active = false;
+            p.mesh.visible = false;
+            continue;
           }
+          const t = p.life / p.maxLife;
+          p.vy -= 14 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y = Math.max(0.04, p.mesh.position.y + p.vy * dt);
+          p.mesh.position.z += p.vz * dt;
+          p.mesh.rotation.x += p.rot * dt;
+          p.mesh.rotation.y += p.rot * dt;
+          p.mesh.scale.setScalar(p.baseScale * (1 - t));
         }
 
-        // 8. Update edible colors for player
-        updateObjectEdibleColors(player.radius);
-
-        // 9. Update radial ring pulses
+        // 7. Update radial ring pulses
         for (let i = pulses.length - 1; i >= 0; i--) {
           const pl = pulses[i];
           pl.t += dt;
@@ -2336,24 +3243,27 @@
             pulses.splice(i, 1);
           } else {
             const ease = 1 - (1 - p) * (1 - p);
-            pl.mesh.scale.setScalar(pl.startRadius * (1 + ease * 0.55));
+            pl.mesh.scale.setScalar(pl.startRadius * (1 + ease * 0.62));
             pl.mat.opacity = (1 - p) * 0.65;
           }
         }
 
-        // 10. Dynamic camera zoom & fog distance driven smoothly by player size
+        // 8. Update 3-stage visual colors for player size
+        updateObjectVisualStates(player.radius);
+
+        // 9. Smooth Dynamic Camera, Fog & Texel-Snapped Studio Shadow Frustum
         const aspect = window.innerWidth / window.innerHeight;
-        const portraitBoost = aspect < 0.85 ? 1.24 : 1.0;
+        const portraitBoost = aspect < 0.85 ? 1.2 : 1.0;
         const r = player.radius;
 
-        const desiredHeight = (13.0 + r * 4.35) * portraitBoost;
-        const desiredBack = (9.6 + r * 3.15) * portraitBoost;
-        const desiredFogNear = (22 + r * 5.2) * portraitBoost;
-        const desiredFogFar = (62 + r * 11.5) * portraitBoost;
+        const desiredHeight = (12.8 + r * 4.15) * portraitBoost;
+        const desiredBack = (9.4 + r * 3.05) * portraitBoost;
+        const desiredFogNear = (28 + r * 5.4) * portraitBoost;
+        const desiredFogFar = (78 + r * 12.0) * portraitBoost;
 
         const camLerp = Math.min(1, dt * 4.5);
-        camState.x += (player.x - camState.x) * Math.min(1, dt * 7.5);
-        camState.z += (player.z - camState.z) * Math.min(1, dt * 7.5);
+        camState.x += (player.x - camState.x) * Math.min(1, dt * 8.0);
+        camState.z += (player.z - camState.z) * Math.min(1, dt * 8.0);
         camState.y += (desiredHeight - camState.y) * camLerp;
         camState.back += (desiredBack - camState.back) * camLerp;
         camState.fogNear += (desiredFogNear - camState.fogNear) * camLerp;
@@ -2362,20 +3272,33 @@
         scene.fog.near = camState.fogNear;
         scene.fog.far = camState.fogFar;
 
+        // Follow player with shadow camera (snapped to avoid shimmer!)
+        const shadowSpan = Math.min(76, 28 + r * 5.2);
+        const snap = (shadowSpan * 2) / 1024;
+        const sx = Math.round(camState.x / snap) * snap;
+        const sz = Math.round(camState.z / snap) * snap;
+        sunLight.shadow.camera.left = -shadowSpan;
+        sunLight.shadow.camera.right = shadowSpan;
+        sunLight.shadow.camera.top = shadowSpan;
+        sunLight.shadow.camera.bottom = -shadowSpan;
+        sunLight.shadow.camera.updateProjectionMatrix();
+        sunLight.target.position.set(sx, 0, sz);
+        sunLight.position.set(sx + 32, 62, sz + 26);
+
         let shakeX = 0;
         let shakeZ = 0;
         if (camShake > 0.005) {
-          shakeX = (Math.random() - 0.5) * camShake * (1 + r * 0.18);
-          shakeZ = (Math.random() - 0.5) * camShake * (1 + r * 0.18);
+          shakeX = (Math.random() - 0.5) * camShake * (1 + r * 0.16);
+          shakeZ = (Math.random() - 0.5) * camShake * (1 + r * 0.16);
           camShake *= Math.pow(0.02, dt);
         } else {
           camShake = 0;
         }
 
         camera.position.set(camState.x + shakeX, camState.y, camState.z + camState.back + shakeZ);
-        camera.lookAt(camState.x, 0, camState.z - r * 0.15);
+        camera.lookAt(camState.x, 0, camState.z - r * 0.14);
 
-        // 11. Periodic HUD & threat arrow sync
+        // 10. HUD & Threat Arrow
         hudSyncTimer += dt;
         if (hudSyncTimer >= 0.12) {
           hudSyncTimer = 0;
@@ -2394,8 +3317,7 @@
       const w = window.innerWidth;
       const h = window.innerHeight;
       camera.aspect = w / h;
-      // Slightly wider FOV on narrow portrait viewports so horizontal awareness stays generous
-      camera.fov = w / h < 0.75 ? 50 : 45;
+      camera.fov = w / h < 0.75 ? 48 : 43;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h);
@@ -2404,10 +3326,10 @@
     window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
     onResize();
 
-    // Boot preview world behind start card
+    // Boot living miniature city behind Start Card
+    buildSwissCity();
     initEntities();
-    populateWorld(entities);
-    updateObjectEdibleColors(START_RADIUS, true);
+    updateObjectVisualStates(START_RADIUS, true);
     requestAnimationFrame(tick);
   </script>
 </body>
