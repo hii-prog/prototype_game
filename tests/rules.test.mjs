@@ -46,3 +46,13 @@ test('easy mirrors original suction and harder levels have smaller reach',()=>{
     assert.ok(levels.Easy[key]>levels.Normal[key] && levels.Normal[key]>levels.Hard[key]);
   }
 });
+test('slimes on different elevation tiers do not contact across floors',()=>{
+  const upper=blob(1,true),lower=blob(2);
+  upper.y=2.8;lower.y=0;
+  for(let n=0;n<30;n++)contacts([upper,lower],1/60,true,1.28,.42,eat);
+  assert.equal(upper.alive,true);
+  assert.equal(upper.pullTimer,0);
+  lower.y=2.4;
+  for(let n=0;n<26;n++)contacts([upper,lower],1/60,true,1.28,.42,eat);
+  assert.equal(upper.alive,false);
+});

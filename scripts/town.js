@@ -37,8 +37,11 @@ function lollipop(color){
   return mat;
 }
 export function decorate(group,parts,kind,s,stage,geo,idx){
-  const night=stage==='ring', sweet=stage==='plaza';
-  const tone=candy[idx%4], dark=night?0x191633:0x5c4853;
+  const night=stage==='ring', sweet=stage==='plaza', hill=stage==='hill', pinball=stage==='pinball';
+  const parfaitPalette=[0xff5a7e,0x73d46f,0xffba38,0x49dfc8];
+  const arcadePalette=[0xff4b6e,0xffd23a,0x2de6c5,0x4f8bff];
+  const tone=hill?parfaitPalette[idx%4]:pinball?arcadePalette[idx%4]:candy[idx%4];
+  const dark=night?0x191633:pinball?0x1c3554:0x5c4853;
   function add(shape,color,x,y,z,w,h,d,lit=false){
     const obj=new T.Mesh(shape,typeof color==='number'?paint(color,lit):color);
     obj.position.set(x*s,y*s,z*s);obj.scale.set(w*s,h*s,d*s);
@@ -74,19 +77,68 @@ export function decorate(group,parts,kind,s,stage,geo,idx){
     }
     return;
   }
+  if(hill&&['cone','bollard','person','bush','tree','planter','bench'].includes(kind)){
+    group.clear();
+    if(kind==='tree'){
+      // Fruit & gelato parfait tree
+      add(wafer,0xd48e4c,0,.65,0,.32,1.3,.32);
+      orb(0,1.48,0,1.16,0x73d46f);
+      orb(.32,1.88,.2,.55,tone);
+      orb(-.28,1.76,-.18,.48,cream);
+    }else if(kind==='bush'||kind==='planter'){
+      // Mini berry parfait cup
+      add(wafer,0xe5a463,0,.34,0,.88,.68,.88);
+      orb(0,.78,0,.94,cream);
+      orb(.18,1.06,.1,.44,tone);
+      orb(-.22,1.02,-.08,.36,0x73d46f);
+    }else if(kind==='bench'){
+      // Crispy waffle cream sandwich
+      box(0xd9914b,0,.22,0,1.45,.26,.65);
+      box(cream,0,.44,0,1.38,.22,.6);
+      box(0xd9914b,0,.64,0,1.45,.2,.65);
+      orb(0,.88,0,.38,tone);
+    }else{
+      // Ice cream scoop cone / fruit drop
+      add(stripe,0xe2a05e,0,.36,0,.76,.72,.76);
+      orb(0,.82,0,.78,tone);
+      orb(0,1.24,0,.32,cream);
+    }
+    return;
+  }
+  if(pinball&&['cone','bollard','person','bush','tree','planter','bench'].includes(kind)){
+    group.clear();
+    if(kind==='cone'||kind==='bollard'||kind==='person'){
+      // Glowing arcade pinball peg
+      add(wafer,0xfffbf0,0,.42,0,.58,.84,.58);
+      orb(0,.96,0,.74,tone,true);
+      add(wafer,tone,0,.1,0,.92,.14,.92,true);
+    }else if(kind==='bench'||kind==='planter'){
+      // Toy dice / building block
+      box(tone,0,.48,0,.96,.96,.96);
+      for(const [dx,dz] of [[-.22,-.22],[.22,.22],[-.22,.22],[.22,-.22]]){
+        orb(dx,.98,dz,.2,0xfffbf0,true);
+      }
+    }else{
+      // Stacked toy blocks + glowing star finial
+      box(tone,0,.42,0,.96,.84,.96);
+      box(arcadePalette[(idx+2)%4],0,1.12,0,.72,.64,.72);
+      orb(0,1.62,0,.48,0xffea61,true);
+    }
+    return;
+  }
   for(const [index,{mesh,role}] of parts.entries()){
-    let color=night?0x434077:sweet?0xf5ab6c:0xfff8e9;
+    let color=night?0x434077:sweet?0xf5ab6c:hill?0xffe5b8:pinball?0xf8fbff:0xfff8e9;
     if(role==='detail')color=dark;
-    if(role==='roof')color=night?0x29336a:sweet?tone:0xf0e3ce;
-    if(role==='facade')color=night?0x453266:sweet?0xffbc82:0xf9ead9;
+    if(role==='roof')color=night?0x29336a:(sweet||hill||pinball)?tone:0xf0e3ce;
+    if(role==='facade')color=night?0x453266:sweet?0xffbc82:hill?0xf6c58b:pinball?0x1f6e8c:0xf9ead9;
     if(role==='trunk')color=0x945536;
-    if(role==='canopy')color=night?0x12625f:0x82cc7a;
+    if(role==='canopy')color=night?0x12625f:hill?0x6ed172:0x82cc7a;
     if(kind==='bench'&&role!=='detail')color=0xd48345;
     if(kind==='bollard')color=index===1?0xffdd82:0x48485c;
     if(kind==='cone')color=0xff591e;
-    if(kind==='car'||kind==='van')color=role==='detail'?dark:role==='roof'?0x6bcbd4:night?0x6567a8:sweet?tone:cream;
+    if(kind==='car'||kind==='van')color=role==='detail'?dark:role==='roof'?0x6bcbd4:night?0x6567a8:(sweet||hill||pinball)?tone:cream;
     if(role==='drop'||role==='dropcap')color=role==='drop'?mint:0xffee9b;
-    mesh.material=paint(color,night&&(role==='drop'||(kind==='bollard'&&index===1)));
+    mesh.material=paint(color,(night||pinball)&&(role==='drop'||(kind==='bollard'&&index===1)));
   }
   if(kind==='cone')add(stripe,cream,0,.86,0,.76,1.15,.76);
   if(kind==='lamp'||kind==='garland'){
@@ -96,9 +148,9 @@ export function decorate(group,parts,kind,s,stage,geo,idx){
     if(span)box(dark,0,2.3,0,span,.05,.05);
     for(let j=span?-2:0;j<=(span?2:0);j++){
       const y=2.06+(span?Math.abs(j)*.083:0);
-      add(ball,j%2?0xff4f25:0xffc870,j,y,0,.63,.8,.63,true);
-      if(night){
-        const bulb=glow.clone();bulb.scale.setScalar(2.6*s);
+      add(ball,pinball?tone:(j%2?0xff4f25:0xffc870),j,y,0,.63,.8,.63,true);
+      if(night||pinball){
+        const bulb=glow.clone();bulb.scale.setScalar(2.4*s);
         bulb.position.set(j*s,y*s,.3*s);group.add(bulb);
         orb(j,y,.3,.2,0xfff5c9,true);
       }
@@ -110,14 +162,21 @@ export function decorate(group,parts,kind,s,stage,geo,idx){
   const height=kind==='kiosk'?1.4:kind==='house'?2:kind==='midrise'?2.2:kind==='landmark'?3.6:2.6;
   for(let y=.6;y<height-.1;y+=.68){
     for(const x of [-.38,0,.38]){
-      box(night?0xffb85e:0x7496a4,x,y,.64,.24,.35,.04,night);
+      box((night||pinball)?0xffe168:0x7496a4,x,y,.64,.24,.35,.04,night||pinball);
     }
   }
-  if(sweet){
+  if(sweet||hill){
     add(wafer,cream,0,height,0,1.65,.27,1.65);
     for(let j=0;j<7;j++)orb(Math.cos(j*.9)*.58,height+.2,Math.sin(j*.9)*.58,.41,cream);
     orb(0,height+.47,0,.72,tone);
     for(let j=-2;j<=2;j++)box(j%2?cream:tone,j*.28,1.13,.79,.28,.13,.55).rotation.x=.25;
+  }else if(pinball){
+    // Glowing neon cap & toy studs on pinball arcade buildings
+    box(tone,0,height+.14,0,1.52,.22,1.52,true);
+    for(const [dx,dz] of [[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]]){
+      add(wafer,0xfff6c4,dx,height+.34,dz,.34,.22,.34,true);
+    }
+    if(kind==='landmark') orb(0,height+.95,0,.92,0xffdf42,true);
   }else if(night){
     add(flag,0x242858,0,height+.28,0,1.68,.95,1.68).rotation.y=Math.PI/4;
     shine(3.3);
@@ -127,6 +186,7 @@ export function decorate(group,parts,kind,s,stage,geo,idx){
 }
 
 export function paving(ctx,stage,width){
+  if(stage==='hill'||stage==='pinball')return;
   const night=stage==='ring',sweet=stage==='plaza';
   ctx.save();
   const scale=width/132;
@@ -191,15 +251,17 @@ const ghostMaterials=new WeakMap();
 export function revealPlayer(objects,player,camera){
   if(!player?.alive)return;
   const r=player.effectiveRadius;
+  const py=player.y||0;
   const distance=camera.position.z-player.z;
   if(distance<=0)return;
   for(const o of objects){
-    if(o.size<1.05||o.isDrop)continue;
+    if(o.size<1.05||o.isDrop||o.isBomb)continue;
     const dz=o.z-player.z;
+    const oy=o.y||0;
     const sightX=player.x+(camera.position.x-player.x)*dz/distance;
     const height=o.size*(o.kind==='tower'||o.kind==='landmark'?4.5:2.8);
-    const sightY=.55*r+(camera.position.y-.55*r)*dz/distance;
-    const blocking=!o.swallowing && dz>0 && dz<distance && sightY<height+r*.68 &&
+    const sightY=py+.55*r+(camera.position.y-(py+.55*r))*dz/distance;
+    const blocking=!o.swallowing && dz>0 && dz<distance && oy+height>py+.3 && sightY<oy+height+r*.68 &&
       Math.abs(o.x-sightX)<o.size*.8+r*.83;
     if(blocking===!!o.faded)continue;
     o.faded=blocking;

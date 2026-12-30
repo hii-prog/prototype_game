@@ -17,6 +17,8 @@ export function contacts(entities,dt,canHunt,ratio,grace,onEat){
     let source=null, overlap=Infinity;
     for(const b of entities){
       if(!b.alive || b===a || b.effectiveRadius<=a.effectiveRadius*ratio)continue;
+      const dy=Math.abs((a.y||0)-(b.y||0));
+      if(dy>Math.max(1.85,(a.effectiveRadius+b.effectiveRadius)*.55))continue;
       const d=Math.hypot(a.x-b.x,a.z-b.z)/b.effectiveRadius;
       if(d<.78 && d<overlap){source=b;overlap=d}
     }

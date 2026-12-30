@@ -586,6 +586,8 @@ button:disabled{cursor:wait}
 #start-overlay{z-index:21;--pic:url(assets/plaza.webp);--sky:#52cfff;--street:#ffc3bd;background:linear-gradient(var(--sky) 40%,var(--street) 60%)}
 #start-overlay[data-stage=ring]{--pic:url(assets/ring.webp);--sky:#061443;--street:#212048}
 #start-overlay[data-stage=canal]{--pic:url(assets/canal.webp);--street:#d3c9c8}
+#start-overlay[data-stage=hill]{--pic:url(assets/hill.webp);--sky:#85ddf2;--street:#ffd0bd}
+#start-overlay[data-stage=pinball]{--pic:url(assets/pinball.webp);--sky:#15a7cc;--street:#136f8d}
 .art{background:var(--pic) center center / max(100vw,152dvh) 100% no-repeat;pointer-events:none}
 .tools{display:flex;position:absolute;left:var(--safe-left);right:var(--safe-right);top:var(--safe-top);gap:12px;z-index:1}
 .tools button,.picker button:not(#place),#close,#pause{width:clamp(42px,6.5dvh,58px);aspect-ratio:1;font-size:clamp(19px,3dvh,25px)}
@@ -642,6 +644,8 @@ a{color:#00749d;text-align:center}
   #start-overlay{--pic:url(assets/plaza-tall.webp)}
   #start-overlay[data-stage=ring]{--pic:url(assets/ring-tall.webp)}
   #start-overlay[data-stage=canal]{--pic:url(assets/canal-tall.webp)}
+  #start-overlay[data-stage=hill]{--pic:url(assets/hill-tall.webp)}
+  #start-overlay[data-stage=pinball]{--pic:url(assets/pinball-tall.webp)}
   .art{background-size:max(100vw,53dvh) 100%}
   h1{width:min(95vw,63dvh);top:max(10dvh,calc(var(--safe-top) + 53px))}
   .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:2dvh 4vw;justify-items:center}

@@ -5,7 +5,7 @@ import { decorate, paving, revealPlayer } from './town.js';
 import { setupMenu } from './menu.js';
 import { levels, rankOf, contacts } from './rules.js';
 
-const options={mode:'versus',stage:'plaza',level:'Easy',assist:false,low:false,steady:false};
+const options={mode:'versus',stage:'plaza',level:'Easy',assist:false,low:false,steady:false,bgm:true,sfx:true};
 let difficulty=levels.Easy;
 const COLORS={bg:0xffedcd,ink:0x3f2446,inkMid:0xb760fa,accent:0x0acfd7};
 const ARENA_HALF = 66;
@@ -231,6 +231,109 @@ function createStageGroundTexture(stageId) {
     ctx.moveTo(toPx(-56), toPx(14)); ctx.lineTo(toPx(56), toPx(14));
     ctx.stroke();
     ctx.restore();
+  } else if (stageId === 'hill') {
+    // STAGE 04: PARFAIT HILL (Warm Vanilla Cream & Mint Promenade + Berry Plaza)
+    ctx.fillStyle = '#fff1d8';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle pastel waffle grid
+    ctx.strokeStyle = 'rgba(217, 146, 76, 0.085)';
+    ctx.lineWidth = 2;
+    for (let g = -ARENA_HALF; g <= ARENA_HALF; g += 4) {
+      const p = toPx(g);
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+    }
+
+    // Main sunlit cream avenues leading toward the ramps
+    ctx.fillStyle = '#ffdfc4';
+    ctx.fillRect(toPx(-9), toPx(-20), scalePx(18), scalePx(54));
+    ctx.fillRect(toPx(-26), toPx(4), scalePx(52), scalePx(14));
+    ctx.fillRect(toPx(-52), toPx(26), scalePx(104), scalePx(10));
+
+    // Mint lawn margins on lower floor
+    fillBlock(-38, 44, 28, 16, '#dff5dd', 4);
+    fillBlock(38, 44, 28, 16, '#dff5dd', 4);
+
+    // Central Parfait Plaza circle (y=0, matches opening spawns)
+    ctx.fillStyle = '#ffe5db';
+    ctx.beginPath();
+    ctx.arc(toPx(0), toPx(0), scalePx(11.2), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fffaf2';
+    ctx.lineWidth = scalePx(0.9);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 114, 150, 0.42)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(toPx(0), toPx(0), scalePx(8.5), 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Decorative sprinkles on lower plaza
+    const sprinkleCols = ['#ff6b8b', '#52d6b3', '#ffbe3b', '#87d86c'];
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      ctx.fillStyle = sprinkleCols[i % 4];
+      ctx.beginPath();
+      ctx.arc(toPx(Math.cos(a) * 9.8), toPx(Math.sin(a) * 9.8), scalePx(0.32), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (stageId === 'pinball') {
+    // STAGE 05: POP PINBALL (Vibrant Turquoise & Cream Arcade Pinball Playfield!)
+    const grad = ctx.createRadialGradient(toPx(0), toPx(4), scalePx(6), toPx(0), toPx(0), scalePx(78));
+    grad.addColorStop(0, '#2bb6cc');
+    grad.addColorStop(0.55, '#198ca8');
+    grad.addColorStop(1, '#115d78');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle arcade dot grid
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    for (let gx = -60; gx <= 60; gx += 4) {
+      for (let gz = -60; gz <= 60; gz += 4) {
+        ctx.beginPath();
+        ctx.arc(toPx(gx), toPx(gz), scalePx(0.18), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Center cream pinball diamond & star ring
+    ctx.save();
+    ctx.translate(toPx(0), toPx(2));
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#fff5dc';
+    ctx.fillRect(-scalePx(12.5), -scalePx(12.5), scalePx(25), scalePx(25));
+    ctx.strokeStyle = '#ff5983';
+    ctx.lineWidth = scalePx(0.8);
+    ctx.strokeRect(-scalePx(12.5), -scalePx(12.5), scalePx(25), scalePx(25));
+    ctx.restore();
+
+    // Glowing cyan playfield rails & shooter lanes (west & east)
+    fillBlock(-48, 4, 11, 56, 'rgba(13, 62, 84, 0.45)', 3);
+    strokeBlock(-48, 4, 11, 56, '#5cf2ff', 5, 3);
+    fillBlock(48, 4, 11, 56, 'rgba(13, 62, 84, 0.45)', 3);
+    strokeBlock(48, 4, 11, 56, '#5cf2ff', 5, 3);
+
+    // South flipper-style chevron V lanes
+    ctx.strokeStyle = '#ffe052';
+    ctx.lineWidth = scalePx(1.1);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(toPx(-40), toPx(34)); ctx.lineTo(toPx(-10), toPx(48));
+    ctx.moveTo(toPx(40), toPx(34)); ctx.lineTo(toPx(10), toPx(48));
+    ctx.stroke();
+
+    // Central luminous bonus rings around bumper diamond
+    ctx.strokeStyle = 'rgba(255, 224, 82, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(toPx(0), toPx(2), scalePx(22), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(92, 242, 255, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(toPx(0), toPx(2), scalePx(9.2), 0, Math.PI * 2);
+    ctx.stroke();
   } else {
     // STAGE 03: RING (Concentric Swiss Arena — Outer Parks -> Central Citadel!)
     // Outer lush park ring (r = 58)
@@ -289,7 +392,7 @@ function createStageGroundTexture(stageId) {
   }
 
   // Outer architectural frame
-  strokeBlock(0, 0, ARENA_HALF * 2 - 2, ARENA_HALF * 2 - 2, 'rgba(22, 22, 26, 0.28)', 4, 0.5);
+  strokeBlock(0, 0, ARENA_HALF * 2 - 2, ARENA_HALF * 2 - 2, stageId === 'pinball' ? '#5cf2ff' : 'rgba(22, 22, 26, 0.28)', stageId === 'pinball' ? 8 : 4, 0.5);
 
   paving(ctx,stageId,size);
   const tex = new THREE.CanvasTexture(cv);
@@ -519,11 +622,11 @@ for (let i = 0; i < PARTICLE_COUNT; i++) {
   const mesh = new THREE.Mesh(GEOS.particle, MATS.particleTeal);
   mesh.visible = false;
   fxGroup.add(mesh);
-  particles.push({ mesh, active: false, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.4, rot: 0, baseScale: 1 });
+  particles.push({ mesh, active: false, vx: 0, vy: 0, vz: 0, floorY: 0, life: 0, maxLife: 0.4, rot: 0, baseScale: 1 });
 }
 let particleCursor = 0;
 
-function emitParticles(x, z, count, spread, mat, scale = 1) {
+function emitParticles(x, z, count, spread, mat, scale = 1, baseY = 0) {
   for (let i = 0; i < count; i++) {
     const p = particles[particleCursor];
     particleCursor = (particleCursor + 1) % PARTICLE_COUNT;
@@ -535,21 +638,292 @@ function emitParticles(x, z, count, spread, mat, scale = 1) {
     p.vx = Math.cos(ang) * spd;
     p.vz = Math.sin(ang) * spd;
     p.vy = 2.6 + Math.random() * 3.0;
+    p.floorY = baseY;
     p.rot = (Math.random() - 0.5) * 10;
     p.baseScale = scale * (0.65 + Math.random() * 0.7);
     p.mesh.material = mat;
     const offset=mat===MATS.particleTeal ? Math.max(spread*.4,entities[0].effectiveRadius*.91) : spread*.4;
-    p.mesh.position.set(x+Math.cos(ang)*offset,.33,z+Math.sin(ang)*offset);
+    p.mesh.position.set(x+Math.cos(ang)*offset, baseY + .33, z+Math.sin(ang)*offset);
     p.mesh.scale.setScalar(p.baseScale);
     p.mesh.visible = true;
   }
 }
 
 // =========================================================================
-// WORLD PROPS, 3 STAGES, CONVOYS, LANDMARKS & COMEBACK DROP
+// WORLD PROPS, 5 STAGES, 3D TERRAIN, JUMP PADS, BUMPERS & BOOST LANES
 // =========================================================================
 const worldGroup = new THREE.Group();
 scene.add(worldGroup);
+
+const stageGroup = new THREE.Group();
+scene.add(stageGroup);
+
+const stagePlatforms = []; // { minX, maxX, minZ, maxZ, h }
+const stageSlopes = [];    // { minX, maxX, minZ, maxZ, h0, h1, axis }
+const stageJumpPads = [];  // { x, z, y, r, vx, vy, vz, group, cap, ring, arrow, phase, bounceAnim }
+const stageBumpers = [];   // { x, z, y, r, power, color, group, body, ring, capMat, baseColor, hitAnim }
+const stageBoostPads = []; // { x, z, y, halfW, halfD, dirX, dirZ, boostSpeed, chevrons, phase }
+
+function getSurfaceHeight(x, z) {
+  if (stagePlatforms.length === 0 && stageSlopes.length === 0) return 0;
+  let maxH = 0;
+  for (let i = 0; i < stagePlatforms.length; i++) {
+    const p = stagePlatforms[i];
+    if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && p.h > maxH) {
+      maxH = p.h;
+    }
+  }
+  for (let i = 0; i < stageSlopes.length; i++) {
+    const s = stageSlopes[i];
+    if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ) {
+      const t = s.axis === 'x'
+        ? (x - s.minX) / Math.max(0.001, s.maxX - s.minX)
+        : (z - s.minZ) / Math.max(0.001, s.maxZ - s.minZ);
+      const h = s.h0 + (s.h1 - s.h0) * THREE.MathUtils.clamp(t, 0, 1);
+      if (h > maxH) maxH = h;
+    }
+  }
+  return maxH;
+}
+
+function addStagePlatform(minX, maxX, minZ, maxZ, h, topColor, sideColor, trimColor = 0xfff8eb) {
+  stagePlatforms.push({ minX, maxX, minZ, maxZ, h });
+  const w = maxX - minX, d = maxZ - minZ;
+  const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
+
+  const sideMat = new THREE.MeshPhongMaterial({ color: sideColor, shininess: 22 });
+  const body = new THREE.Mesh(GEOS.box, sideMat);
+  body.scale.set(w, h, d);
+  body.position.set(cx, h * 0.5, cz);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  body.userData.ownedMat = true;
+  stageGroup.add(body);
+
+  const topMat = new THREE.MeshPhongMaterial({ color: topColor, shininess: 28 });
+  const deck = new THREE.Mesh(GEOS.box, topMat);
+  deck.scale.set(w + 0.36, 0.34, d + 0.36);
+  deck.position.set(cx, h - 0.14, cz);
+  deck.receiveShadow = true;
+  deck.castShadow = true;
+  deck.userData.ownedMat = true;
+  stageGroup.add(deck);
+
+  const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });
+  const trim = new THREE.Mesh(GEOS.box, trimMat);
+  trim.scale.set(w + 0.56, 0.14, d + 0.56);
+  trim.position.set(cx, h - 0.32, cz);
+  trim.userData.ownedMat = true;
+  stageGroup.add(trim);
+}
+
+function addStageSlope(minX, maxX, minZ, maxZ, h0, h1, axis, rampColor = 0xf59e3d, stripeColor = 0xfff6dd) {
+  stageSlopes.push({ minX, maxX, minZ, maxZ, h0, h1, axis });
+  const w = maxX - minX, d = maxZ - minZ;
+  const span = axis === 'x' ? w : d;
+  const width = axis === 'x' ? d : w;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(span, 0);
+  shape.lineTo(span, Math.max(0.05, h1));
+  shape.lineTo(0, Math.max(0.05, h0));
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+  const mat = new THREE.MeshPhongMaterial({ color: rampColor, shininess: 40 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.ownedGeo = true;
+  mesh.userData.ownedMat = true;
+
+  if (axis === 'x') {
+    mesh.position.set(minX, 0, minZ);
+  } else {
+    // Rotate +X -> +Z via -PI/2 around Y (local +Z maps to -X, so start at maxX)
+    mesh.rotation.y = -Math.PI / 2;
+    mesh.position.set(maxX, 0, minZ);
+  }
+  stageGroup.add(mesh);
+
+  // Visual step stripes on the ramp surface so slopes read immediately from top-down camera
+  const stripeMat = new THREE.MeshBasicMaterial({ color: stripeColor });
+  const tilt = Math.atan2(h1 - h0, span);
+  for (let k = 1; k <= 3; k++) {
+    const t = k / 4;
+    const bar = new THREE.Mesh(GEOS.box, stripeMat);
+    bar.userData.ownedMat = k === 1;
+    const sy = h0 + (h1 - h0) * t + 0.06;
+    if (axis === 'x') {
+      bar.scale.set(0.45, 0.08, width * 0.78);
+      bar.position.set(minX + span * t, sy, (minZ + maxZ) * 0.5);
+      bar.rotation.z = tilt;
+    } else {
+      bar.scale.set(width * 0.78, 0.08, 0.45);
+      bar.position.set((minX + maxX) * 0.5, sy, minZ + span * t);
+      bar.rotation.x = -tilt;
+    }
+    stageGroup.add(bar);
+  }
+
+  // Crisp side curb rails along the ramp edges for instant 3D elevation readability
+  const railLen = Math.hypot(span, h1 - h0);
+  const railMidY = (h0 + h1) * 0.5 + 0.14;
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(GEOS.box, stripeMat);
+    if (axis === 'x') {
+      rail.scale.set(railLen, 0.24, 0.34);
+      rail.position.set((minX + maxX) * 0.5, railMidY, (minZ + maxZ) * 0.5 + side * (width * 0.5 - 0.16));
+      rail.rotation.z = tilt;
+    } else {
+      rail.scale.set(0.34, 0.24, railLen);
+      rail.position.set((minX + maxX) * 0.5 + side * (width * 0.5 - 0.16), railMidY, (minZ + maxZ) * 0.5);
+      rail.rotation.x = -tilt;
+    }
+    stageGroup.add(rail);
+  }
+}
+
+function addJumpPad(x, z, r, vx, vy, vz, colorHex = 0x3ef5c8) {
+  const y = getSurfaceHeight(x, z);
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+
+  const baseMat = new THREE.MeshPhongMaterial({ color: 0xfff8eb, shininess: 35 });
+  const base = new THREE.Mesh(GEOS.cyl, baseMat);
+  base.scale.set(r * 2.05, 0.28, r * 2.05);
+  base.position.y = 0.14;
+  base.receiveShadow = true;
+  base.userData.ownedMat = true;
+  group.add(base);
+
+  const capMat = new THREE.MeshPhongMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.35, shininess: 90 });
+  const cap = new THREE.Mesh(GEOS.sphere, capMat);
+  cap.scale.set(r * 1.75, 0.78, r * 1.75);
+  cap.position.y = 0.36;
+  cap.castShadow = true;
+  cap.userData.ownedMat = true;
+  group.add(cap);
+
+  const ringMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.78, depthWrite: false });
+  const ring = new THREE.Mesh(GEOS.itemRing, ringMat);
+  ring.position.y = 0.06;
+  ring.scale.setScalar(r * 1.28);
+  ring.userData.ownedMat = true;
+  group.add(ring);
+
+  const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+  const arrow = new THREE.Mesh(GEOS.cone, arrowMat);
+  arrow.scale.set(0.52, 0.65, 0.52);
+  arrow.position.y = 1.45;
+  arrow.userData.ownedMat = true;
+  group.add(arrow);
+
+  stageGroup.add(group);
+  stageJumpPads.push({ x, z, y, r, vx, vy, vz, group, cap, ring, arrow, phase: Math.random() * Math.PI * 2, bounceAnim: 0 });
+}
+
+function addPinballBumper(x, z, r, power, colorHex) {
+  const y = getSurfaceHeight(x, z);
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+
+  const baseMat = new THREE.MeshPhongMaterial({ color: 0xfffaf0, shininess: 40 });
+  const stem = new THREE.Mesh(GEOS.cyl, baseMat);
+  stem.scale.set(r * 1.68, 1.3, r * 1.68);
+  stem.position.y = 0.65;
+  stem.castShadow = true;
+  stem.receiveShadow = true;
+  stem.userData.ownedMat = true;
+  group.add(stem);
+
+  const capMat = new THREE.MeshPhongMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.42, shininess: 85 });
+  const cap = new THREE.Mesh(GEOS.cyl, capMat);
+  cap.scale.set(r * 2.06, 0.64, r * 2.06);
+  cap.position.y = 1.38;
+  cap.castShadow = true;
+  cap.userData.ownedMat = true;
+  group.add(cap);
+
+  const emblemMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0 });
+  const emblem = new THREE.Mesh(star, emblemMat);
+  emblem.rotation.x = -Math.PI / 2;
+  emblem.scale.setScalar(r * 0.96);
+  emblem.position.y = 1.72;
+  emblem.userData.ownedMat = true;
+  group.add(emblem);
+
+  const ringMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.72, depthWrite: false });
+  const ring = new THREE.Mesh(GEOS.itemRing, ringMat);
+  ring.position.y = 0.06;
+  ring.scale.setScalar(r * 1.34);
+  ring.userData.ownedMat = true;
+  group.add(ring);
+
+  stageGroup.add(group);
+  stageBumpers.push({ x, z, y, r, power, color: colorHex, group, cap, ring, capMat, hitAnim: 0 });
+}
+
+function addBoostPad(x, z, halfW, halfD, dirX, dirZ, boostSpeed = 23, colorHex = 0x4df5ff) {
+  const y = getSurfaceHeight(x, z);
+  const len = Math.hypot(dirX, dirZ) || 1;
+  const nx = dirX / len, nz = dirZ / len;
+  const group = new THREE.Group();
+  group.position.set(x, y + 0.04, z);
+
+  // Dark arcade border + vibrant translucent pad for strong contrast on both dark & cream surfaces
+  const borderMat = new THREE.MeshBasicMaterial({ color: 0x16425b });
+  const border = new THREE.Mesh(GEOS.box, borderMat);
+  border.scale.set(halfW * 2 + 0.42, 0.03, halfD * 2 + 0.42);
+  border.userData.ownedMat = true;
+  group.add(border);
+
+  const padMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.72, depthWrite: false });
+  const pad = new THREE.Mesh(GEOS.box, padMat);
+  pad.position.y = 0.02;
+  pad.scale.set(halfW * 2, 0.04, halfD * 2);
+  pad.userData.ownedMat = true;
+  group.add(pad);
+
+  const chevrons = [];
+  const dirHalf = Math.abs(nx) > Math.abs(nz) ? halfW : halfD;
+  const crossHalf = Math.abs(nx) > Math.abs(nz) ? halfD : halfW;
+  const count = Math.max(2, Math.min(6, Math.round(dirHalf * 0.34)));
+  const span = Math.max(0.8, dirHalf * 1.28);
+  const rotY = Math.atan2(nx, nz);
+  const chevW = Math.min(2.6, crossHalf * 0.92);
+  const chevL = Math.min(1.55, (span / Math.max(1, count)) * 0.85);
+  for (let i = 0; i < count; i++) {
+    const t = count === 1 ? 0 : (i / (count - 1) - 0.5) * 2;
+    const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false });
+    const c = new THREE.Mesh(GEOS.cone, cm);
+    c.rotation.order = 'YXZ';
+    c.rotation.y = rotY;
+    c.rotation.x = Math.PI / 2;
+    c.scale.set(chevW, chevL, 0.14);
+    c.position.set(nx * t * span * 0.5, 0.06, nz * t * span * 0.5);
+    c.userData.ownedMat = true;
+    group.add(c);
+    chevrons.push(c);
+  }
+
+  stageGroup.add(group);
+  stageBoostPads.push({ x, z, y, halfW, halfD, dirX: nx, dirZ: nz, boostSpeed, chevrons, phase: Math.random() * 6 });
+}
+
+function clearStageStructures() {
+  stageGroup.traverse((node) => {
+    if (node.userData?.ownedGeo && node.geometry) node.geometry.dispose();
+    if (node.userData?.ownedMat && node.material) node.material.dispose();
+  });
+  stageGroup.clear();
+  stagePlatforms.length = 0;
+  stageSlopes.length = 0;
+  stageJumpPads.length = 0;
+  stageBumpers.length = 0;
+  stageBoostPads.length = 0;
+}
 
 const objects = [];
 const movingObjects = [];
@@ -684,7 +1058,7 @@ function buildArchitecturalProp(kind, size) {
     add(GEOS.box, 'facade', size * 0.84, size * 1.15, size * 0.84, 0, size * 3.12, 0);
     add(GEOS.box, 'roof', size * 0.92, size * 0.12, size * 0.92, 0, size * 3.74, 0);
   } else if (kind === 'landmark') {
-    // Signature Swiss Civic Monument / Clocktower Obelisk
+    // Signature Civic Monument / Parfait Summit / Jackpot Tower
     add(GEOS.box, 'body', size * 1.48, size * 0.7, size * 1.48, 0, size * 0.35, 0);
     add(GEOS.box, 'facade', size * 1.04, size * 2.8, size * 1.04, 0, size * 2.1, 0);
     add(GEOS.box, 'roof', size * 1.16, size * 0.2, size * 1.16, 0, size * 3.55, 0);
@@ -745,7 +1119,9 @@ function buildArchitecturalProp(kind, size) {
 
 function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null, extra = {}) {
   const { group, parts, shadeIdx, bombRing } = buildArchitecturalProp(kind, size);
-  group.position.set(x, extra.startY || 0, z);
+  const baseY = extra.baseY !== undefined ? extra.baseY : getSurfaceHeight(x, z);
+  const startOffsetY = extra.startY || 0;
+  group.position.set(x, baseY + startOffsetY, z);
   group.rotation.y = rotY;
   if (kind !== 'bomb' && kind !== 'feastorb') {
     decorate(group,parts,kind,size,currentStage,GEOS,objects.length);
@@ -761,17 +1137,20 @@ function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null
     colliderR: size * 0.66,
     mass: size * size * massMult,
     x,
+    y: baseY,
     z,
     rotY,
     visualState: -1,
     hopTimer: 0,
-    dropY: extra.startY || 0,
+    dropY: startOffsetY,
     dropVel: 0,
     flyTime: 0,
     flyDur: extra.flyDur || 0,
     flyStartX: x,
+    flyStartY: extra.flyStartY !== undefined ? extra.flyStartY : baseY,
     flyStartZ: z,
     flyEndX: extra.flyEndX ?? x,
+    flyEndY: extra.flyEndY !== undefined ? extra.flyEndY : baseY,
     flyEndZ: extra.flyEndZ ?? z,
     flyArcH: extra.flyArcH || 0,
     isLandmark: !!extra.isLandmark,
@@ -779,6 +1158,9 @@ function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null
     isBomb: !!extra.isBomb,
     bombRing: bombRing || null,
     bombPhase: Math.random() * Math.PI * 2,
+    bombVx: 0,
+    bombVy: 0,
+    bombVz: 0,
     wobbleAngle: 0,
     wobbleVel: 0,
     wobbleAxisX: 0,
@@ -787,6 +1169,7 @@ function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null
     swallowTime: 0,
     swallowBy: null,
     startX: x,
+    startY: baseY,
     startZ: z,
     tiltDirX: 0,
     tiltDirZ: 0,
@@ -809,24 +1192,28 @@ function clearWorld() {
   dropObjects.length = 0;
   bombRespawnTimers.length = 0;
   spatialGrid.clear();
+  clearStageStructures();
 }
 
 function buildStage(stageId) {
   clearWorld();
 
-  const night=stageId==='ring';
-  scene.background.set(night?0x242249:stageId==='plaza'?0xffd4ce:0xf8f0e7);
+  const night = stageId === 'ring';
+  const pinball = stageId === 'pinball';
+  const hill = stageId === 'hill';
+  const bgHex = night ? 0x242249 : pinball ? 0x166d87 : hill ? 0xffdfc8 : stageId === 'plaza' ? 0xffd4ce : 0xf8f0e7;
+  scene.background.set(bgHex);
   scene.fog.color.copy(scene.background);
   skirt.material.color.copy(scene.background);
-  hemiLight.intensity=night?1.31:1.85;
-  sunLight.intensity=night?1.35:2.14;
-  sunLight.color.set(night?0xb2bdff:0xfff2e1);
+  hemiLight.intensity = night ? 1.31 : pinball ? 1.72 : 1.85;
+  sunLight.intensity = night ? 1.35 : pinball ? 1.92 : 2.14;
+  sunLight.color.set(night ? 0xb2bdff : hill ? 0xffeacc : pinball ? 0xf2fbff : 0xfff2e1);
   baseFogColor.copy(scene.fog.color);
   baseSunColor.copy(sunLight.color);
-  goldFogTarget.copy(baseFogColor).lerp(new THREE.Color(night ? 0x7a5648 : 0xffe099), night ? 0.34 : 0.30);
+  goldFogTarget.copy(baseFogColor).lerp(new THREE.Color(night ? 0x7a5648 : pinball ? 0x7c7455 : 0xffe099), night ? 0.34 : 0.30);
   goldSunTarget.copy(baseSunColor).lerp(new THREE.Color(0xffd268), night ? 0.55 : 0.45);
   goldenBlend = 0;
-  jellyTrails.reset(night);
+  jellyTrails.reset(night || pinball);
   groundMat.map = createStageGroundTexture(stageId);
   groundMat.needsUpdate = true;
 
@@ -834,6 +1221,10 @@ function buildStage(stageId) {
     buildStagePlaza();
   } else if (stageId === 'canal') {
     buildStageCanal();
+  } else if (stageId === 'hill') {
+    buildStageHill();
+  } else if (stageId === 'pinball') {
+    buildStagePinball();
   } else {
     buildStageRing();
   }
@@ -1091,12 +1482,182 @@ function buildStageRing() {
   }
 }
 
+function buildStageHill() {
+  // STAGE 04: PARFAIT HILL — 3-Tiered Dessert Amphitheater with Ramps, Drop-offs & Jelly Jump Pads!
+  // 2F Terraces (y = 2.8)
+  addStagePlatform(-46, 46, -44, -20, 2.8, 0x9be88b, 0xd9924c, 0xfff8eb); // North Matcha Terrace
+  addStagePlatform(-56, -26, -18, 24, 2.8, 0xfff1c9, 0xd9924c, 0xffc6d3); // West Vanilla Terrace
+  addStagePlatform(26, 56, -18, 24, 2.8, 0xa4f4e1, 0xd9924c, 0xfff8eb);   // East Mint Terrace
+  addStagePlatform(-20, 20, 34, 56, 2.8, 0xffdc85, 0xd9924c, 0xfff8eb);   // South Mango Overlook
+
+  // 3F Summit Parfait Crown (y = 5.6)
+  addStagePlatform(-18, 18, -58, -38, 5.6, 0xffacc5, 0xe09645, 0xfffdf5);
+
+  // Caramel-Syrup Ramps connecting 1F <-> 2F <-> 3F
+  addStageSlope(-7.5, 7.5, -20, -12.5, 2.8, 0, 'z', 0xf59e3d, 0xfff7e2); // Center-North 1F -> 2F
+  addStageSlope(-26, -18, 9, 19, 2.8, 0, 'x', 0xf59e3d, 0xfff7e2);       // West 1F -> 2F
+  addStageSlope(18, 26, 9, 19, 0, 2.8, 'x', 0xf59e3d, 0xfff7e2);         // East 1F -> 2F
+  addStageSlope(-7.5, 7.5, 26.5, 34, 0, 2.8, 'z', 0xf59e3d, 0xfff7e2);   // South 1F -> 2F
+  addStageSlope(-26, -18, -44, -37, 2.8, 5.6, 'x', 0xff7da4, 0xfff7e2);  // North-West 2F -> 3F
+  addStageSlope(18, 26, -44, -37, 5.6, 2.8, 'x', 0xff7da4, 0xfff7e2);    // North-East 2F -> 3F
+
+  // Bouncy Jelly Jump Pads (1F -> 2F & 2F -> 3F shortcuts!)
+  addJumpPad(-15, -15, 2.1, -1.5, 19.5, -11.5, 0x3ef5c8);
+  addJumpPad(15, -15, 2.1, 1.5, 19.5, -11.5, 0x3ef5c8);
+  addJumpPad(0, -31, 2.2, 0, 20.5, -13.5, 0xffdf42);
+  addJumpPad(-15, 29, 2.0, 4.0, 19.5, 10.5, 0x3ef5c8);
+  addJumpPad(15, 29, 2.0, -4.0, 19.5, 10.5, 0x3ef5c8);
+  addJumpPad(-38, 30, 2.0, 0, 19.5, -11.5, 0xff7da4);
+  addJumpPad(38, 30, 2.0, 0, 19.5, -11.5, 0xff7da4);
+
+  // 1F Lower Ring: Parfait Convoys & Quick Opening Snacks
+  [
+    { fixed: 21.5, min: -52, max: 52, dir: 1 },
+    { fixed: 29.5, min: -52, max: 52, dir: -1 }
+  ].forEach((lane) => {
+    for (let g = 0; g < 2; g++) {
+      for (let c = 0; c < 3; c++) {
+        const x = -42 + g * 48 + c * 5.2;
+        addCityObject(c === 1 ? 'van' : 'car', c === 1 ? 1.58 : 1.40, x, lane.fixed, lane.dir > 0 ? 0 : Math.PI, 1.05, {
+          type: 'lane', axis: 'x', min: lane.min, max: lane.max, dir: lane.dir, speed: 3.8
+        });
+      }
+    }
+  });
+
+  // 1F South-West & South-East Dessert Gardens
+  [-1, 1].forEach((sx) => {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      addCityObject(i % 2 === 0 ? 'planter' : 'cone', i % 2 === 0 ? 0.56 : 0.46, sx * 38 + Math.cos(a) * 8.5, 45 + Math.sin(a) * 6.5, a, 0.82);
+    }
+    addCityObject('kiosk', 1.08, sx * 38, 45, 0, 0.96);
+    addCityObject('tree', 1.48, sx * 48, 38, 0, 0.98);
+    addCityObject('tree', 1.52, sx * 48, 52, 0, 0.98);
+    addCityObject('house', 2.05, sx * 55, 44, 0, 1.12);
+  });
+
+  // 2F West & East Terraces (Medium growth zone: benches, kiosks, trees, houses, midrises)
+  [-1, 1].forEach((sx) => {
+    for (let z = -14; z <= 18; z += 8) {
+      addCityObject(Math.abs(z) % 16 === 0 ? 'bench' : 'bush', Math.abs(z) % 16 === 0 ? 0.78 : 0.88, sx * 31, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2, 0.88);
+    }
+    [
+      ['kiosk', 1.06, 39, -12], ['tree', 1.48, 39, 0], ['house', 2.02, 39, 14],
+      ['house', 2.18, 49, -10], ['midrise', 2.68, 49, 4], ['tower', 3.45, 49, 17]
+    ].forEach(([k, s, x, z]) => addCityObject(k, s, sx * x, z, sx > 0 ? 0 : Math.PI, 1.12));
+  });
+
+  // 2F South Mango Overlook
+  for (let x = -14; x <= 14; x += 7) {
+    addCityObject('planter', 0.56, x, 38, 0, 0.82);
+  }
+  addCityObject('arch', 2.22, 0, 45, 0, 1.16);
+  addCityObject('house', 2.08, -12, 48, 0.2, 1.12);
+  addCityObject('house', 2.08, 12, 48, -0.2, 1.12);
+  addCityObject('tree', 1.54, -15, 38, 0, 0.98);
+  addCityObject('tree', 1.54, 15, 38, 0, 0.98);
+
+  // 2F North Matcha Terrace (Rich mid-to-large zone framing the 3F Summit!)
+  for (let x = -40; x <= 40; x += 8) {
+    if (Math.abs(x) < 10) continue;
+    addCityObject(Math.abs(x) % 16 === 0 ? 'kiosk' : 'bush', Math.abs(x) % 16 === 0 ? 1.08 : 0.86, x, -25, 0, 0.92);
+  }
+  [
+    ['house', 2.06, -34, -33], ['midrise', 2.75, -40, -39], ['tree', 1.54, -30, -28],
+    ['house', 2.06,  34, -33], ['midrise', 2.75,  40, -39], ['tree', 1.54,  30, -28],
+    ['tower', 3.55, -52, -32], ['tower', 3.55, 52, -32], ['midrise', 2.88, -52, -48], ['midrise', 2.88, 52, -48]
+  ].forEach(([k, s, x, z]) => addCityObject(k, s, x, z, 0, 1.18));
+
+  // 3F Summit Parfait Crown (High-value king-of-the-hill summit!)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    addCityObject(i % 2 === 0 ? 'cone' : 'bush', i % 2 === 0 ? 0.56 : 0.92, Math.cos(a) * 11, -48 + Math.sin(a) * 6.8, a, 1.15);
+  }
+  addCityObject('landmark', 3.75, 0, -49, Math.PI / 4, 2.3, null, { isLandmark: true });
+  addCityObject('midrise', 2.65, -13, -52, 0, 1.25);
+  addCityObject('midrise', 2.65, 13, -52, 0, 1.25);
+}
+
+function buildStagePinball() {
+  // STAGE 05: POP PINBALL — Playful Retro-Pop Pinball Arena with Glowing Bumpers, Boost Lanes & Upper Launcher Deck!
+  // Upper Pinball Launcher Deck (y = 2.6)
+  addStagePlatform(-38, 38, -56, -34, 2.6, 0xfff5db, 0x156f8f, 0x5cf2ff);
+
+  // Twin Shooter Ramps leading straight up to the Upper Deck
+  addStageSlope(-36, -24, -34, -24, 2.6, 0, 'z', 0xff5e87, 0xfff5c0);
+  addStageSlope(24, 36, -34, -24, 2.6, 0, 'z', 0xff5e87, 0xfff5c0);
+
+  // Center Launch Jump Pad + South-Side Shooter Jump Pads
+  addJumpPad(0, -24, 2.15, 0, 19.5, -16.2, 0xffe042);
+  addJumpPad(-48, 34, 2.1, 0, 14.5, -16.0, 0x5cf2ff);
+  addJumpPad(48, 34, 2.1, 0, 14.5, -16.0, 0x5cf2ff);
+
+  // 7 Giant Glowing Star Pinball Bumpers (bounce slimes AND ricochet spiked bombs!)
+  addPinballBumper(-15, -14, 2.8, 22.5, 0xff477e);
+  addPinballBumper(15, -14, 2.8, 22.5, 0xffd23f);
+  addPinballBumper(-17, 15, 2.8, 22.5, 0x2de6c5);
+  addPinballBumper(17, 15, 2.8, 22.5, 0xa855f7);
+  addPinballBumper(0, 27, 3.0, 23.5, 0xff477e);
+  addPinballBumper(-33, 4, 2.6, 21.5, 0xffd23f);
+  addPinballBumper(33, 4, 2.6, 21.5, 0x2de6c5);
+
+  // 5 Glowing Turbo Chevron Boost Lanes
+  addBoostPad(-48, -2, 4.4, 20, 0, -1, 26, 0x5cf2ff);  // West Shooter Lane (North)
+  addBoostPad(48, -2, 4.4, 20, 0, -1, 26, 0x5cf2ff);   // East Shooter Lane (North)
+  addBoostPad(0, -39, 5.2, 4.0, 0, 1, 25, 0xff477e);   // Upper Deck Dive Launcher (South!)
+  addBoostPad(-24, 44, 11, 3.8, 1, 0, 24, 0xff5e87);   // South-West Flipper Lane (East)
+  addBoostPad(24, 44, 11, 3.8, -1, 0, 24, 0xff5e87);   // South-East Flipper Lane (West)
+
+  // Pinball Pegs & Orbiting Arcade Targets around the center bumper ring
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    addCityObject(i % 2 === 0 ? 'cone' : 'bollard', i % 2 === 0 ? 0.50 : 0.54, Math.cos(a) * 21, 2 + Math.sin(a) * 21, -a, 0.92, {
+      type: 'orbit', cx: 0, cz: 2, r: 21, angle: a, speed: 0.24
+    });
+  }
+
+  // Toy Blocks, Dice & Mini Cars along the pinball alleys
+  for (let z = -22; z <= 22; z += 7.5) {
+    addCityObject('bollard', 0.48, -48, z, 0, 0.78);
+    addCityObject('bollard', 0.48, 48, z, 0, 0.78);
+  }
+  [-1, 1].forEach((sx) => {
+    for (let i = 0; i < 5; i++) {
+      addCityObject(i % 2 === 0 ? 'planter' : 'bench', i % 2 === 0 ? 0.62 : 0.76, sx * (24 + i * 3.8), 35, 0, 0.88);
+    }
+    addCityObject('kiosk', 1.08, sx * 27, -14, 0, 0.98);
+    addCityObject('kiosk', 1.08, sx * 27, 22, 0, 0.98);
+    addCityObject('tree', 1.48, sx * 40, -18, 0, 1.02);
+    addCityObject('tree', 1.48, sx * 40, 22, 0, 1.02);
+    addCityObject('house', 2.08, sx * 57, -18, 0, 1.15);
+    addCityObject('house', 2.18, sx * 57, 2, 0, 1.15);
+    addCityObject('midrise', 2.68, sx * 57, 24, 0, 1.2);
+    addCityObject('tower', 3.45, sx * 55, 48, 0, 1.26);
+    addCityObject('house', 2.12, sx * 32, 54, 0, 1.14);
+    addCityObject('car', 1.48, sx * 12, 44, sx > 0 ? Math.PI : 0, 1.06);
+  });
+  addCityObject('arch', 2.25, 0, 52, 0, 1.18);
+
+  // Upper Deck Jackpot Plaza (y = 2.6): High-Value Towers, Bonus Pegs & Jackpot Landmark!
+  for (let x = -30; x <= 30; x += 10) {
+    if (Math.abs(x) < 8) continue;
+    addCityObject('planter', 0.62, x, -40, 0, 0.92);
+    addCityObject('house', 2.08, x, -50, 0, 1.16);
+  }
+  addCityObject('midrise', 2.75, -26, -46, 0, 1.22);
+  addCityObject('midrise', 2.75, 26, -46, 0, 1.22);
+  addCityObject('tower', 3.55, -50, -46, 0, 1.25);
+  addCityObject('tower', 3.55, 50, -46, 0, 1.25);
+  addCityObject('landmark', 3.85, 0, -50, Math.PI / 4, 2.35, null, { isLandmark: true });
+}
+
 // =========================================================================
 // FIELD POWER-UP ITEMS (MAGNET / SURGE / RUSH) & 25S COMEBACK DROP
 // =========================================================================
 const itemsGroup = new THREE.Group();
 scene.add(itemsGroup);
-const fieldItems = []; // { mesh, ring, kind, x, z, phase, alive }
+const fieldItems = []; // { mesh, ring, kind, x, y, z, phase, alive }
 let itemSpawnTimer = 0;
 let dropTriggered = false;
 
@@ -1117,6 +1678,18 @@ function getStageItemSpots() {
     return [
       { x: 28, z: 28 }, { x: -28, z: 28 }, { x: 28, z: -28 }, { x: -28, z: -28 },
       { x: 0, z: 25 }, { x: 0, z: -25 }, { x: 25, z: 0 }, { x: -25, z: 0 }
+    ];
+  }
+  if (currentStage === 'hill') {
+    return [
+      { x: -36, z: 4 }, { x: 36, z: 4 }, { x: -28, z: -28 }, { x: 28, z: -28 },
+      { x: 0, z: -43 }, { x: 0, z: 42 }, { x: -24, z: 36 }, { x: 24, z: 36 }
+    ];
+  }
+  if (currentStage === 'pinball') {
+    return [
+      { x: -24, z: 0 }, { x: 24, z: 0 }, { x: 0, z: -44 }, { x: -24, z: -44 },
+      { x: 24, z: -44 }, { x: -26, z: 28 }, { x: 26, z: 28 }, { x: 0, z: 38 }
     ];
   }
   return [
@@ -1168,7 +1741,8 @@ function spawnFieldItem(forcedKind = null, forcedPos = null) {
   ring.scale.setScalar(1.45);
   group.add(ring);
 
-  group.position.set(chosen.x, 0, chosen.z);
+  const baseY = getSurfaceHeight(chosen.x, chosen.z);
+  group.position.set(chosen.x, baseY, chosen.z);
   itemsGroup.add(group);
 
   fieldItems.push({
@@ -1179,6 +1753,7 @@ function spawnFieldItem(forcedKind = null, forcedPos = null) {
     label: def.label,
     dur: def.kind==='magnet'?difficulty.duration:def.dur,
     x: chosen.x,
+    y: baseY,
     z: chosen.z,
     phase: Math.random() * Math.PI * 2,
     alive: true
@@ -1227,7 +1802,7 @@ function spawnBomb(showPulse = false) {
   const bomb = addCityObject('bomb', 1.15, pos.x, pos.z, Math.random() * Math.PI * 2, 1.0, null, { isBomb: true });
   bomb.visualState = 99;
   if (showPulse) {
-    spawnPulse(pos.x, pos.z, 1.9, 0xff2e54, 0.42);
+    spawnPulse(pos.x, pos.z, 1.9, 0xff2e54, 0.42, bomb.y);
   }
   return bomb;
 }
@@ -1235,6 +1810,7 @@ function spawnBomb(showPulse = false) {
 function detonateBomb(obj, ent) {
   if (!obj.alive) return;
   const bx = obj.x;
+  const by = obj.y || 0;
   const bz = obj.z;
 
   obj.alive = false;
@@ -1244,8 +1820,8 @@ function detonateBomb(obj, ent) {
   if (idx !== -1) objects.splice(idx, 1);
   bombRespawnTimers.push(BOMB_RESPAWN_DELAY);
 
-  emitParticles(bx, bz, 18, 2.4, MATS.particleBomb, 1.35);
-  spawnPulse(bx, bz, Math.max(2.6, ent.effectiveRadius * 1.15), 0xff2e54, 0.52);
+  emitParticles(bx, bz, 18, 2.4, MATS.particleBomb, 1.35, by);
+  spawnPulse(bx, bz, Math.max(2.6, ent.effectiveRadius * 1.15), 0xff2e54, 0.52, by);
   camShake = Math.max(camShake, 0.65);
   sound.playBombPop();
 
@@ -1265,11 +1841,15 @@ function detonateBomb(obj, ent) {
     const a = baseAng + (i / 6) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
     const spreadDist = 5.4 + Math.random() * 2.8 + ent.effectiveRadius * 0.42;
     const target = clampToDryLand(bx + Math.cos(a) * spreadDist, bz + Math.sin(a) * spreadDist, 1.1, bx, bz);
+    const endY = getSurfaceHeight(target.x, target.z);
     const orb = addCityObject('feastorb', 0.95, bx, bz, a, 2.6, null, {
       isDrop: true,
+      baseY: endY,
       startY: 1.25,
       flyDur: 0.56 + i * 0.04,
+      flyStartY: by,
       flyEndX: target.x,
+      flyEndY: endY,
       flyEndZ: target.z,
       flyArcH: 6.4 + (i % 2) * 1.8
     });
@@ -1281,9 +1861,11 @@ function triggerComebackDrop() {
   dropTriggered = true;
   // Pick an open plaza spot depending on stage (biased toward underdog player in 3rd/4th!)
   let dropCenter =
-    currentStage === 'canal' ? { x: 0, z: 0 } :
-    currentStage === 'ring'  ? { x: 0, z: 25 } :
-                               { x: 0, z: 0 };
+    currentStage === 'canal'   ? { x: 0, z: 0 } :
+    currentStage === 'ring'    ? { x: 0, z: 25 } :
+    currentStage === 'hill'    ? { x: 0, z: -28 } :
+    currentStage === 'pinball' ? { x: 0, z: -44 } :
+                                 { x: 0, z: 0 };
 
   const player = entities[0];
   if (gameMode !== 'solo' && player && rankOf(player, entities) >= 2) {
@@ -1322,7 +1904,7 @@ function triggerComebackDrop() {
   }
 
   sound.playDropImpact();
-  spawnPulse(dropCenter.x, dropCenter.z, 3.5, COLORS.accent);
+  spawnPulse(dropCenter.x, dropCenter.z, 3.5, COLORS.accent, 0.38, getSurfaceHeight(dropCenter.x, dropCenter.z));
   showEventToast('◆', 'BONUS DROP', false);
   camShake = Math.max(camShake, 0.35);
 }
@@ -1336,7 +1918,7 @@ scene.add(entitiesGroup);
 const entities = [];
 const pulses = [];
 
-function spawnPulse(x, z, startRadius, colorHex = COLORS.accent, dur = 0.38) {
+function spawnPulse(x, z, startRadius, colorHex = COLORS.accent, dur = 0.38, baseY = 0) {
   const mat = new THREE.MeshBasicMaterial({
     color: colorHex,
     transparent: true,
@@ -1344,7 +1926,7 @@ function spawnPulse(x, z, startRadius, colorHex = COLORS.accent, dur = 0.38) {
     depthWrite: false
   });
   const mesh = new THREE.Mesh(GEOS.pulseRing, mat);
-  mesh.position.set(x, 0.055, z);
+  mesh.position.set(x, baseY + 0.055, z);
   mesh.scale.setScalar(startRadius);
   entitiesGroup.add(mesh);
   pulses.push({ mesh, mat, t: 0, dur, startRadius });
@@ -1382,7 +1964,8 @@ function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
     group.add(aura);
   }
 
-  group.position.set(startX, 0, startZ);
+  const startY = getSurfaceHeight(startX, startZ);
+  group.position.set(startX, startY, startZ);
   group.scale.setScalar(START_RADIUS);
   entitiesGroup.add(group);
 
@@ -1397,9 +1980,17 @@ function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
     aura,
     auraMat,
     x: startX,
+    y: startY,
     z: startZ,
     vx: 0,
+    vy: 0,
     vz: 0,
+    groundY: startY,
+    airMaxY: startY,
+    bumperCooldown: 0,
+    boostTimer: 0,
+    bumperStreak: 0,
+    bumperStreakTimer: 0,
     radius: START_RADIUS,
     targetRadius: START_RADIUS,
     effectiveRadius: START_RADIUS,
@@ -1450,25 +2041,187 @@ function initEntities() {
 }
 
 // =========================================================================
-// CANAL STAGE TERRAIN COLLISION (Keep entities on land & 3 bridges!)
+// STAGE TERRAIN COLLISION (Canal Bridges + 3D Elevation, Slopes & Gravity!)
 // =========================================================================
-function resolveStageTerrain(ent) {
-  if (currentStage !== 'canal') return;
-  // Canal water band: z in [-8, 8], EXCEPT on the 3 bridges:
-  // Center bridge: |x| <= 10.6, West bridge: |x + 38| <= 5.6, East bridge: |x - 38| <= 5.6
-  const onCenter = Math.abs(ent.x) <= 10.6;
-  const onWest = Math.abs(ent.x + 38) <= 5.6;
-  const onEast = Math.abs(ent.x - 38) <= 5.6;
-  if (onCenter || onWest || onEast) return;
+function triggerLandingFx(ent, dropH, groundY) {
+  ent.bounceVel = -Math.min(2.8, 1.35 + dropH * 0.28);
+  spawnPulse(ent.x, ent.z, ent.effectiveRadius * 1.15, ent.isPlayer ? COLORS.accent : COLORS.inkMid, 0.36, groundY);
+  emitParticles(ent.x, ent.z, 7, 1.25, MATS.particleTeal, 0.85, groundY);
+  if (ent.isPlayer) {
+    sound.playLand(dropH);
+    camShake = Math.max(camShake, Math.min(0.28, dropH * 0.055));
+  }
+}
 
-  const waterHalf = 8.0 + ent.effectiveRadius * 0.85;
-  if (Math.abs(ent.z) < waterHalf) {
-    if (ent.z >= 0) {
-      ent.z = waterHalf;
-      if (ent.vz < 0) ent.vz = 0;
+function resolveStageTerrain(ent, prevX = ent.x, prevZ = ent.z, dt = 1 / 60) {
+  if (currentStage === 'canal') {
+    // Canal water band: z in [-8, 8], EXCEPT on the 3 bridges:
+    // Center bridge: |x| <= 10.6, West bridge: |x + 38| <= 5.6, East bridge: |x - 38| <= 5.6
+    const onCenter = Math.abs(ent.x) <= 10.6;
+    const onWest = Math.abs(ent.x + 38) <= 5.6;
+    const onEast = Math.abs(ent.x - 38) <= 5.6;
+    if (!onCenter && !onWest && !onEast) {
+      const waterHalf = 8.0 + ent.effectiveRadius * 0.85;
+      if (Math.abs(ent.z) < waterHalf) {
+        if (ent.z >= 0) {
+          ent.z = waterHalf;
+          if (ent.vz < 0) ent.vz = 0;
+        } else {
+          ent.z = -waterHalf;
+          if (ent.vz > 0) ent.vz = 0;
+        }
+      }
+    }
+    return;
+  }
+
+  if (stagePlatforms.length === 0 && stageSlopes.length === 0) {
+    ent.y = 0;
+    ent.vy = 0;
+    ent.groundY = 0;
+    ent.airMaxY = 0;
+    return;
+  }
+
+  // Block walking horizontally up sheer ledges (> 0.72 higher than feet), allowing smooth wall-slide!
+  const maxStepUp = 0.74;
+  const hTarget = getSurfaceHeight(ent.x, ent.z);
+  if (hTarget > ent.y + maxStepUp) {
+    const hSlideX = getSurfaceHeight(ent.x, prevZ);
+    const hSlideZ = getSurfaceHeight(prevX, ent.z);
+    if (hSlideX <= ent.y + maxStepUp) {
+      ent.z = prevZ;
+      ent.vz = 0;
+    } else if (hSlideZ <= ent.y + maxStepUp) {
+      ent.x = prevX;
+      ent.vx = 0;
     } else {
-      ent.z = -waterHalf;
-      if (ent.vz > 0) ent.vz = 0;
+      ent.x = prevX;
+      ent.z = prevZ;
+      ent.vx *= 0.2;
+      ent.vz *= 0.2;
+    }
+  }
+
+  const gY = getSurfaceHeight(ent.x, ent.z);
+  ent.groundY = gY;
+
+  if (ent.y <= gY + 0.16 && ent.vy <= 0) {
+    const slopeDelta = gY - ent.y;
+    if (slopeDelta > 0.015) {
+      // Gentle uphill resistance
+      ent.vx *= 0.965;
+      ent.vz *= 0.965;
+    } else if (slopeDelta < -0.015) {
+      // Fun downhill slide acceleration
+      ent.vx *= 1.032;
+      ent.vz *= 1.032;
+    }
+    if (ent.airMaxY - gY > 1.05) {
+      triggerLandingFx(ent, ent.airMaxY - gY, gY);
+    }
+    ent.y = gY;
+    ent.vy = 0;
+    ent.airMaxY = gY;
+  } else {
+    // Airborne (jumping from pad or diving off a terrace!)
+    ent.vy -= 38 * dt;
+    ent.y += ent.vy * dt;
+    if (ent.y > ent.airMaxY) ent.airMaxY = ent.y;
+    if (ent.y <= gY) {
+      const dropH = ent.airMaxY - gY;
+      ent.y = gY;
+      ent.vy = 0;
+      ent.airMaxY = gY;
+      if (dropH > 0.95) {
+        triggerLandingFx(ent, dropH, gY);
+      }
+    }
+  }
+}
+
+function resolveStageGimmicks(ent, dt) {
+  if (ent.bumperCooldown > 0) ent.bumperCooldown = Math.max(0, ent.bumperCooldown - dt);
+  if (ent.boostTimer > 0) ent.boostTimer = Math.max(0, ent.boostTimer - dt);
+  if (ent.bumperStreakTimer > 0) {
+    ent.bumperStreakTimer -= dt;
+    if (ent.bumperStreakTimer <= 0) ent.bumperStreak = 0;
+  }
+
+  // 1. Jelly Jump Pads
+  for (let i = 0; i < stageJumpPads.length; i++) {
+    const pad = stageJumpPads[i];
+    if (Math.abs(ent.y - pad.y) > 1.15 || ent.vy > 2.5) continue;
+    const d = Math.hypot(ent.x - pad.x, ent.z - pad.z);
+    if (d < pad.r + ent.effectiveRadius * 0.42) {
+      ent.vx = pad.vx;
+      ent.vz = pad.vz;
+      ent.vy = pad.vy;
+      ent.y = Math.max(ent.y, pad.y) + 0.28;
+      ent.airMaxY = ent.y;
+      ent.bounceVel = 2.6;
+      pad.bounceAnim = 1.0;
+      spawnPulse(pad.x, pad.z, pad.r * 1.45, 0x3ef5c8, 0.42, pad.y);
+      emitParticles(pad.x, pad.z, 9, 1.5, MATS.particleTeal, 1.0, pad.y);
+      if (ent.isPlayer) {
+        sound.playJumpPad();
+        camShake = Math.max(camShake, 0.18);
+      }
+    }
+  }
+
+  // 2. Pinball Star Bumpers
+  for (let i = 0; i < stageBumpers.length; i++) {
+    const b = stageBumpers[i];
+    if (Math.abs(ent.y - b.y) > 2.2) continue;
+    const dx = ent.x - b.x;
+    const dz = ent.z - b.z;
+    const minSep = ent.effectiveRadius * 0.90 + b.r;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < minSep * minSep) {
+      const dist = Math.sqrt(dSq) || 0.001;
+      const nx = dx / dist;
+      const nz = dz / dist;
+      ent.x = b.x + nx * (minSep + 0.08);
+      ent.z = b.z + nz * (minSep + 0.08);
+      ent.vx = nx * b.power;
+      ent.vz = nz * b.power;
+      ent.bounceVel = 2.5;
+      b.hitAnim = 1.0;
+      if (ent.bumperCooldown <= 0) {
+        ent.bumperCooldown = 0.22;
+        ent.bumperStreak = (ent.bumperStreak || 0) + 1;
+        ent.bumperStreakTimer = 1.8;
+        applyGrowth(ent, 0.14);
+        spawnPulse(b.x, b.z, b.r * 1.45, b.color, 0.36, b.y);
+        emitParticles(b.x + nx * b.r, b.z + nz * b.r, 8, 1.8, MATS.particlePaper, 0.95, b.y + 0.6);
+        if (ent.isPlayer) {
+          sound.playBumper(ent.bumperStreak);
+          camShake = Math.max(camShake, 0.24);
+          if (comboCount > 0) comboTimer = Math.max(comboTimer, 1.8);
+        }
+      }
+    }
+  }
+
+  // 3. Turbo Chevron Boost Lanes
+  for (let i = 0; i < stageBoostPads.length; i++) {
+    const pad = stageBoostPads[i];
+    if (Math.abs(ent.y - pad.y) > 1.2) continue;
+    if (Math.abs(ent.x - pad.x) < pad.halfW && Math.abs(ent.z - pad.z) < pad.halfD) {
+      ent.boostTimer = 0.22;
+      const proj = ent.vx * pad.dirX + ent.vz * pad.dirZ;
+      if (proj < pad.boostSpeed) {
+        const add = Math.min(pad.boostSpeed - proj, 120 * dt);
+        ent.vx += pad.dirX * add;
+        ent.vz += pad.dirZ * add;
+      }
+      if (ent.isPlayer) {
+        sound.playBoostPad();
+        if (Math.random() < 0.3) {
+          emitParticles(ent.x, ent.z, 2, 0.9, MATS.particleTeal, 0.65, ent.y);
+        }
+      }
     }
   }
 }
@@ -1592,7 +2345,7 @@ function getPlayerInputDir() {
 // =========================================================================
 let gameState = 'menu';
 let gameMode = 'versus';    // 'solo' | 'versus' | 'onelife'
-let currentStage = 'plaza'; // 'plaza' | 'canal' | 'ring'
+let currentStage = 'plaza'; // 'plaza' | 'canal' | 'ring' | 'hill' | 'pinball'
 let timeLeft = MATCH_DURATION;
 let elapsedMatch = 0;
 let lastWholeSec = MATCH_DURATION;
@@ -1614,7 +2367,7 @@ const TIER_MILESTONES = [
   { r: 6.30, label: 'LV 5' }
 ];
 
-const camState = { x: 0, z: 0, y: 19, back: 14, fogNear: 30, fogFar: 84 };
+const camState = { x: 0, z: 0, y: 19, targetY: 0, back: 14, fogNear: 30, fogFar: 84 };
 
 function showEventToast(icon, text, dark = false) {
   eventToastIcon.textContent = icon;
@@ -1699,6 +2452,7 @@ function startMatch(){
   camState.x = p.x;
   camState.z = p.z-3.3;
   camState.y = 18;
+  camState.targetY = p.y;
   camState.back = 18;
 
   const isSolo = gameMode === 'solo';
@@ -1720,7 +2474,10 @@ function startMatch(){
   markerThreatEl.classList.remove('show');
   markerPreyEl.classList.remove('show');
   markerDropEl.classList.remove('show');
+  sound.setBgmMuted(!options.bgm);
+  sound.setSfxMuted(!options.sfx);
   sound.setFeverMix(false);
+  sound.startBGM(currentStage);
   updateHUD(true);
 
   advance(0,0,performance.now());
@@ -1736,6 +2493,7 @@ function finishMatch(reasonTag) {
   if (gameState === 'result') return;
   screens('result');
   sound.setFeverMix(false);
+  sound.setThreatIntensity(0);
 
   const player = entities[0];
   const clearedPct = Math.min(100, Math.round((player.cityCount / Math.max(1, initialTotalObjects)) * 100));
@@ -1830,7 +2588,7 @@ function applyGrowth(entity, massGain) {
         currentTierLevel = m + 2;
         showEventToast('↑', TIER_MILESTONES[m].label, false);
         sound.playLevelUp();
-        spawnPulse(entity.x, entity.z, entity.effectiveRadius * 1.15, COLORS.accent);
+        spawnPulse(entity.x, entity.z, entity.effectiveRadius * 1.15, COLORS.accent, 0.38, entity.y);
         camShake = Math.max(camShake, 0.24);
       }
     }
@@ -1841,8 +2599,8 @@ function applyItemBuff(ent, item) {
   ent.buffKind = item.kind;
   ent.buffTimer = item.dur;
   ent.buffDur = item.dur;
-  spawnPulse(item.x, item.z, ent.effectiveRadius * 1.3, COLORS.accent);
-  emitParticles(item.x, item.z, 10, 1.4, MATS.particleTeal, 1.1);
+  spawnPulse(item.x, item.z, ent.effectiveRadius * 1.3, COLORS.accent, 0.38, item.y || 0);
+  emitParticles(item.x, item.z, 10, 1.4, MATS.particleTeal, 1.1, item.y || 0);
 
   if (ent.isPlayer) {
     sound.playItem(item.kind);
@@ -1867,8 +2625,8 @@ function handleEntityEaten(predator, victim) {
 
   const bountyMult = isBounty ? 1.5 : 1.0;
   applyGrowth(predator, victim.radius * victim.radius * 0.85 * bountyMult);
-  spawnPulse(predator.x, predator.z, predator.effectiveRadius, predator.isPlayer ? COLORS.accent : COLORS.ink, 0.48);
-  emitParticles(victim.x, victim.z, 14, victim.radius * 0.9, predator.isPlayer ? MATS.particleTeal : MATS.particleInk, 1.35);
+  spawnPulse(predator.x, predator.z, predator.effectiveRadius, predator.isPlayer ? COLORS.accent : COLORS.ink, 0.48, predator.y);
+  emitParticles(victim.x, victim.z, 14, victim.radius * 0.9, predator.isPlayer ? MATS.particleTeal : MATS.particleInk, 1.35, victim.y);
 
   if (predator.isPlayer) {
     comboCount += isBounty ? 5 : 3;
@@ -1917,10 +2675,15 @@ function respawnEntity(ent) {
     if (minD > bestMinD) { bestMinD = minD; best = candidates[c]; }
   }
 
+  const spawnY = getSurfaceHeight(best.x, best.z);
   ent.x = best.x;
+  ent.y = spawnY;
   ent.z = best.z;
   ent.vx = 0;
+  ent.vy = 0;
   ent.vz = 0;
+  ent.groundY = spawnY;
+  ent.airMaxY = spawnY;
   const resetR = Math.max(START_RADIUS, ent.radius * 0.74);
   ent.radius = resetR;
   ent.targetRadius = resetR;
@@ -1931,13 +2694,13 @@ function respawnEntity(ent) {
   ent.pullTimer = 0;
   ent.invulnTimer = 2.5;
   ent.group.visible = true;
-  ent.group.position.set(ent.x, 0, ent.z);
+  ent.group.position.set(ent.x, ent.y, ent.z);
   ent.group.scale.setScalar(ent.radius);
-  spawnPulse(ent.x, ent.z, ent.radius, ent.isPlayer ? COLORS.accent : COLORS.inkMid);
+  spawnPulse(ent.x, ent.z, ent.radius, ent.isPlayer ? COLORS.accent : COLORS.inkMid, 0.38, ent.y);
 
   if(ent.isPlayer){
     respawnIndicator.classList.remove('show');
-    camState.x=ent.x; camState.z=ent.z;
+    camState.x=ent.x; camState.z=ent.z; camState.targetY=ent.y;
   }
 }
 
@@ -1974,6 +2737,10 @@ function resolveEntityObjectPhysics(ent, dt) {
     const obj = nearby[i];
     if (!obj.alive || obj.swallowing || obj.dropY > 0.6) continue;
 
+    // Separate objects on different vertical tiers!
+    const dy = Math.abs((ent.y || 0) - (obj.y || 0));
+    if (dy > Math.max(1.55, effR * 0.62 + obj.size * 0.45)) continue;
+
     const dx = ent.x - obj.x;
     const dz = ent.z - obj.z;
     const distSq = dx * dx + dz * dz;
@@ -1993,11 +2760,18 @@ function resolveEntityObjectPhysics(ent, dt) {
           const pushX = nx * (overlap * 0.92 + carry) + (spd > 0.5 ? (ent.vx / spd) * carry * 0.45 : 0);
           const pushZ = nz * (overlap * 0.92 + carry) + (spd > 0.5 ? (ent.vz / spd) * carry * 0.45 : 0);
           const nextPos = clampToDryLand(obj.x + pushX, obj.z + pushZ, obj.colliderR + 0.35, prevX, prevZ);
-          obj.x = nextPos.x;
-          obj.z = nextPos.z;
-          obj.group.position.x = obj.x;
-          obj.group.position.z = obj.z;
-          gridUpdate(obj);
+          const nextH = getSurfaceHeight(nextPos.x, nextPos.z);
+          if (nextH <= (obj.y || 0) + 0.72) {
+            obj.x = nextPos.x;
+            obj.z = nextPos.z;
+            // Give slight rolling momentum so bombs can roll off ledges or into pinball bumpers!
+            const rollSpd = Math.min(13, Math.max(4.5, spd * 0.85));
+            obj.bombVx = nx * rollSpd;
+            obj.bombVz = nz * rollSpd;
+            obj.group.position.x = obj.x;
+            obj.group.position.z = obj.z;
+            gridUpdate(obj);
+          }
 
           const remDx = ent.x - obj.x;
           const remDz = ent.z - obj.z;
@@ -2042,7 +2816,7 @@ function resolveEntityObjectPhysics(ent, dt) {
           obj.wobbleAxisZ = nx;
           obj.wobbleVel = Math.max(obj.wobbleVel, 6.2);
           sound.playKnock(obj.size);
-          emitParticles(obj.x + nx * obj.colliderR, obj.z + nz * obj.colliderR, 2, 0.7, MATS.particleTeal, 0.7);
+          emitParticles(obj.x + nx * obj.colliderR, obj.z + nz * obj.colliderR, 2, 0.7, MATS.particleTeal, 0.7, obj.y || 0);
         }
       }
     } else {
@@ -2057,6 +2831,7 @@ function resolveEntityObjectPhysics(ent, dt) {
           obj.swallowTime = 0;
           obj.swallowBy = ent;
           obj.startX = obj.x;
+          obj.startY = obj.y || 0;
           obj.startZ = obj.z;
           obj.tiltDirX = -(dz / dist);
           obj.tiltDirZ = dx / dist;
@@ -2071,13 +2846,13 @@ function resolveEntityObjectPhysics(ent, dt) {
             showCombo();
             sound.playSwallow(comboCount, obj.size, obj.isLandmark, obj.isDrop);
             const pMat = obj.isDrop ? MATS.particlePaper : MATS.particleTeal;
-            emitParticles(obj.x, obj.z, obj.size > 1.8 || obj.isDrop ? 9 : 4, Math.min(2.4, obj.size * 0.8 + 0.5), pMat, Math.min(1.6, 0.7 + obj.size * 0.22));
+            emitParticles(obj.x, obj.z, obj.size > 1.8 || obj.isDrop ? 9 : 4, Math.min(2.4, obj.size * 0.8 + 0.5), pMat, Math.min(1.6, 0.7 + obj.size * 0.22), obj.y || 0);
             if (obj.isLandmark) {
               showEventToast('★', 'LANDMARK', false);
-              spawnPulse(ent.x, ent.z, effR * 1.6, COLORS.accent, 0.55);
+              spawnPulse(ent.x, ent.z, effR * 1.6, COLORS.accent, 0.55, ent.y);
               camShake = Math.max(camShake, 0.55);
             } else if (obj.size >= 1.6 || obj.isDrop) {
-              spawnPulse(ent.x, ent.z, effR, COLORS.accent);
+              spawnPulse(ent.x, ent.z, effR, COLORS.accent, 0.38, ent.y);
               camShake = Math.max(camShake, Math.min(0.32, obj.size * 0.075));
             }
           } else if (obj.size >= 2.1) {
@@ -2089,7 +2864,7 @@ function resolveEntityObjectPhysics(ent, dt) {
                 const att = Math.max(0.15, 1 - rDist / 42);
                 const pan = THREE.MathUtils.clamp((ent.x - player.x) / 26, -0.9, 0.9);
                 sound.playDistantRumble(att, pan);
-                spawnPulse(ent.x, ent.z, effR * 1.4, COLORS.ink, 0.55);
+                spawnPulse(ent.x, ent.z, effR * 1.4, COLORS.ink, 0.55, ent.y);
               }
             }
           }
@@ -2099,8 +2874,8 @@ function resolveEntityObjectPhysics(ent, dt) {
             const pullSpd = Math.min(12.5 * dt,dist);
             obj.x += (dx / dist) * pullSpd;
             obj.z += (dz / dist) * pullSpd;
-            obj.group.position.x = obj.x;
-            obj.group.position.z = obj.z;
+            obj.y = getSurfaceHeight(obj.x, obj.z);
+            obj.group.position.set(obj.x, obj.y, obj.z);
             gridUpdate(obj);
           }
           const pullFactor = 1 - (dist - captureR) / Math.max(0.01, magnetR - captureR);
@@ -2114,7 +2889,7 @@ function resolveEntityObjectPhysics(ent, dt) {
 }
 
 // =========================================================================
-// CPU AI (Fair Pacing, Bridge Navigation & Drop Seeking)
+// CPU AI (Fair Pacing, Bridge Navigation, Elevation & Drop Seeking)
 // =========================================================================
 function updateCPU(cpu, dt) {
   if (elapsedMatch < 1.2) {
@@ -2134,6 +2909,7 @@ function updateCPU(cpu, dt) {
   for (let i = 0; i < entities.length; i++) {
     const other = entities[i];
     if (other === cpu || !other.alive || other.invulnTimer > 0) continue;
+    if (Math.abs((other.y || 0) - (cpu.y || 0)) > 2.4) continue;
     const dx = other.x - cpu.x;
     const dz = other.z - cpu.z;
     const dSq = dx * dx + dz * dz;
@@ -2170,7 +2946,7 @@ function updateCPU(cpu, dt) {
     for (let i = 0; i < dropObjects.length; i++) {
       const dp = dropObjects[i];
       if (dp.alive && !dp.swallowing && dp.dropY <= 0.6 && dp.size < cpu.effectiveRadius * EAT_RATIO) {
-        if (Math.hypot(dp.x - cpu.x, dp.z - cpu.z) < 36) { targetDrop = dp; break; }
+        if (Math.hypot(dp.x - cpu.x, dp.z - cpu.z) < 36 && (dp.y || 0) <= (cpu.y || 0) + 1.2) { targetDrop = dp; break; }
       }
     }
 
@@ -2199,6 +2975,8 @@ function updateCPU(cpu, dt) {
           if (currentStage === 'canal' && Math.sign(obj.z) !== Math.sign(cpu.z) && Math.abs(cpu.z) > 10 && Math.abs(obj.z) > 10) {
             continue;
           }
+          // On elevated stages, prefer objects reachable on current or lower elevation
+          if ((obj.y || 0) > (cpu.y || 0) + 1.1) continue;
           const dist = Math.hypot(obj.x - cpu.x, obj.z - cpu.z);
           const score = ((obj.mass + 0.2) / (dist + 3.5)) * (0.75 + Math.random() * 0.5);
           if (score > bestScore) { bestScore = score; bestObj = obj; }
@@ -2224,7 +3002,7 @@ function updateCPU(cpu, dt) {
     let avoidX = 0, avoidZ = 0;
     for (let i = 0; i < nearbyBombs.length; i++) {
       const b = nearbyBombs[i];
-      if (!b.alive || !b.isBomb) continue;
+      if (!b.alive || !b.isBomb || Math.abs((b.y || 0) - (cpu.y || 0)) > 1.8) continue;
       const bdx = cpu.x - b.x;
       const bdz = cpu.z - b.z;
       const bd = Math.hypot(bdx, bdz);
@@ -2260,10 +3038,14 @@ function updateCPU(cpu, dt) {
     paceFactor *= 0.70;
   }
 
+  // While airborne (e.g. from jump pad) keep existing momentum gently blended
   const speed = getMoveSpeed(cpu, false) * paceFactor;
   const dLen = Math.hypot(cpu.aiDirX, cpu.aiDirZ) || 1;
-  cpu.vx = (cpu.aiDirX / dLen) * speed;
-  cpu.vz = (cpu.aiDirZ / dLen) * speed;
+  const desiredVx = (cpu.aiDirX / dLen) * speed;
+  const desiredVz = (cpu.aiDirZ / dLen) * speed;
+  const airBlend = (cpu.y > cpu.groundY + 0.25 || cpu.bumperCooldown > 0 || cpu.boostTimer > 0) ? Math.min(1, dt * 1.4) : 1;
+  cpu.vx += (desiredVx - cpu.vx) * airBlend;
+  cpu.vz += (desiredVz - cpu.vz) * airBlend;
 }
 
 // =========================================================================
@@ -2271,8 +3053,8 @@ function updateCPU(cpu, dt) {
 // =========================================================================
 const _proj = new THREE.Vector3();
 
-function projectToEdge(wx, wz, padX = 24, padY = 42) {
-  _proj.set(wx, 0, wz).project(camera);
+function projectToEdge(wx, wz, padX = 24, padY = 42, wy = 0) {
+  _proj.set(wx, wy, wz).project(camera);
   const behind = _proj.z > 1;
   let px = behind ? -_proj.x : _proj.x;
   let py = behind ? -_proj.y : _proj.y;
@@ -2301,6 +3083,7 @@ function updatePresenceSystem(player) {
     markerThreatEl.classList.remove('show');
     markerPreyEl.classList.remove('show');
     markerDropEl.classList.remove('show');
+    sound.setThreatIntensity(0);
     return;
   }
 
@@ -2324,12 +3107,13 @@ function updatePresenceSystem(player) {
   }
 
   if (nearThreat) {
-    const edge = projectToEdge(nearThreat.x, nearThreat.z, 26, 62);
+    const edge = projectToEdge(nearThreat.x, nearThreat.z, 26, 62, nearThreat.y || 0);
     const maxRange = (nearThreat.effectiveRadius + player.effectiveRadius) * 4.5 + 16;
     const intensity = THREE.MathUtils.clamp(1 - threatDist / maxRange, 0.08, 1.0);
 
-    // Heartbeat & subtle tremor even as they enter screen edge!
+    // Heartbeat, subtle tremor & BGM danger filter!
     sound.playHeartbeat(intensity, edge.pan);
+    sound.setThreatIntensity(intensity);
     if (intensity > 0.55) {
       camShake = Math.max(camShake, (intensity - 0.55) * 0.14);
     }
@@ -2351,6 +3135,7 @@ function updatePresenceSystem(player) {
   } else {
     markerThreatEl.classList.remove('show');
     threatGlowEl.style.opacity = '0';
+    sound.setThreatIntensity(0);
   }
 
   if (nearPrey) {
@@ -2452,22 +3237,20 @@ function advance(dt,clockDt,now){
       m.angle += m.speed * dt;
       obj.x = m.cx + Math.cos(m.angle) * m.r;
       obj.z = m.cz + Math.sin(m.angle) * m.r;
-      obj.group.position.x = obj.x;
-      obj.group.position.z = obj.z;
       obj.group.rotation.y = -m.angle;
     } else if (m.type === 'lane') {
       if (m.axis === 'x') {
         obj.x += m.dir * m.speed * dt;
         if (obj.x > m.max) obj.x = m.min;
         if (obj.x < m.min) obj.x = m.max;
-        obj.group.position.x = obj.x;
       } else {
         obj.z += m.dir * m.speed * dt;
         if (obj.z > m.max) obj.z = m.min;
         if (obj.z < m.min) obj.z = m.max;
-        obj.group.position.z = obj.z;
       }
     }
+    obj.y = getSurfaceHeight(obj.x, obj.z);
+    obj.group.position.set(obj.x, obj.y, obj.z);
     gridUpdate(obj);
   }
 
@@ -2487,7 +3270,7 @@ function advance(dt,clockDt,now){
       goldenTimeTriggered = true;
       showEventToast('★', 'GOLDEN TIME', false);
       sound.playGoldenTime();
-      spawnPulse(player.x, player.z, Math.max(2.2, player.effectiveRadius * 1.6), 0xffc92a, 0.55);
+      spawnPulse(player.x, player.z, Math.max(2.2, player.effectiveRadius * 1.6), 0xffc92a, 0.55, player.y);
       camShake = Math.max(camShake, 0.24);
       updateHUD();
     }
@@ -2552,6 +3335,38 @@ function advance(dt,clockDt,now){
       spawnFieldItem();
     }
 
+    // Animate stage gimmicks (Jump Pads, Pinball Bumpers, Boost Chevrons)
+    for (let i = 0; i < stageJumpPads.length; i++) {
+      const pad = stageJumpPads[i];
+      pad.phase += dt * 4.2;
+      if (pad.bounceAnim > 0) pad.bounceAnim = Math.max(0, pad.bounceAnim - dt * 3.8);
+      const boing = Math.sin(pad.bounceAnim * Math.PI) * 0.45;
+      pad.cap.scale.set(pad.r * (1.75 - boing * 0.35), 0.78 + boing * 0.9, pad.r * (1.75 - boing * 0.35));
+      pad.ring.scale.setScalar(pad.r * (1.22 + Math.sin(pad.phase) * 0.1 + boing * 0.3));
+      pad.arrow.position.y = 1.45 + Math.sin(pad.phase * 1.2) * 0.25 + boing * 0.7;
+    }
+    for (let i = 0; i < stageBumpers.length; i++) {
+      const b = stageBumpers[i];
+      if (b.hitAnim > 0) {
+        b.hitAnim = Math.max(0, b.hitAnim - dt * 4.8);
+        const pop = Math.sin(b.hitAnim * Math.PI);
+        b.group.scale.set(1 + pop * 0.24, 1 + pop * 0.12, 1 + pop * 0.24);
+        b.capMat.emissiveIntensity = 0.42 + pop * 0.85;
+      } else {
+        b.group.scale.setScalar(1);
+        b.capMat.emissiveIntensity = 0.42;
+      }
+      b.ring.scale.setScalar(b.r * (1.30 + 0.08 * Math.sin(now * 0.006 + i)));
+    }
+    for (let i = 0; i < stageBoostPads.length; i++) {
+      const pad = stageBoostPads[i];
+      pad.phase += dt * 7.5;
+      for (let c = 0; c < pad.chevrons.length; c++) {
+        const wave = 0.5 + 0.5 * Math.sin(pad.phase - c * 1.15);
+        pad.chevrons[c].material.opacity = 0.35 + wave * 0.65;
+      }
+    }
+
     // Animate field items & check pickup
     for (let i = fieldItems.length - 1; i >= 0; i--) {
       const it = fieldItems[i];
@@ -2566,6 +3381,7 @@ function advance(dt,clockDt,now){
         if (!ent.alive) continue;
         // Prioritize player pickup slightly; CPUs can also grab items later
         if (!ent.isPlayer && elapsedMatch < 14) continue;
+        if (Math.abs((ent.y || 0) - (it.y || 0)) > Math.max(2.0, ent.effectiveRadius + 0.8)) continue;
         const d = Math.hypot(ent.x - it.x, ent.z - it.z);
         if (d < ent.effectiveRadius + 1.15) {
           applyItemBuff(ent, it);
@@ -2590,9 +3406,10 @@ function advance(dt,clockDt,now){
           const t = Math.max(0, ent.shrinkAnim / 0.34);
           if (ent.swallowTarget) {
             ent.x += (ent.swallowTarget.x - ent.x) * Math.min(1, dt * 14);
+            ent.y += ((ent.swallowTarget.y || 0) - (ent.y || 0)) * Math.min(1, dt * 14);
             ent.z += (ent.swallowTarget.z - ent.z) * Math.min(1, dt * 14);
           }
-          ent.group.position.set(ent.x, 0, ent.z);
+          ent.group.position.set(ent.x, ent.y || 0, ent.z);
           ent.group.scale.setScalar(Math.max(0.01, ent.effectiveRadius * t));
           if (ent.shrinkAnim <= 0) ent.group.visible = false;
         }
@@ -2652,10 +3469,15 @@ function advance(dt,clockDt,now){
         ent.leaderBeam.visible = false;
       }
 
+      const prevX = ent.x;
+      const prevZ = ent.z;
+      const airborne = (ent.y || 0) > (ent.groundY || 0) + 0.25;
+
       if (ent.isPlayer) {
         const dir = getPlayerInputDir();
         const speed = getMoveSpeed(ent, isFever);
-        const accel = dir.mag > 0.01 ? 22 : 14;
+        const freeFlight = airborne || ent.bumperCooldown > 0 || ent.boostTimer > 0;
+        const accel = freeFlight ? (dir.mag > 0.01 ? 3.8 : 0.65) : (dir.mag > 0.01 ? 22 : 14);
         ent.vx += (dir.x * speed - ent.vx) * Math.min(1, accel * dt);
         ent.vz += (dir.z * speed - ent.vz) * Math.min(1, accel * dt);
 
@@ -2672,20 +3494,20 @@ function advance(dt,clockDt,now){
       ent.x += ent.vx * dt;
       ent.z += ent.vz * dt;
 
-      resolveStageTerrain(ent);
+      resolveStageTerrain(ent, prevX, prevZ, dt);
+      resolveStageGimmicks(ent, dt);
       resolveEntityObjectPhysics(ent, dt);
 
       const bound = ARENA_HALF - ent.effectiveRadius * 0.85 - 1.0;
       ent.x = THREE.MathUtils.clamp(ent.x, -bound, bound);
       ent.z = THREE.MathUtils.clamp(ent.z, -bound, bound);
-      ent.group.position.set(ent.x, 0, ent.z);
-
+      ent.group.position.set(ent.x, ent.y || 0, ent.z);
 
       const danger = ent.effectiveRadius > player.effectiveRadius * RIVAL_EAT_RATIO && elapsedMatch >= GRACE_SECONDS;
       const prey = player.effectiveRadius > ent.effectiveRadius * RIVAL_EAT_RATIO;
       ent.animate(ent,elapsedMatch,dt,danger?-1:prey?1:0);
     }
-    jellyTrails.tick(dt,entities,currentStage==='ring');
+    jellyTrails.tick(dt,entities,currentStage==='ring' || currentStage==='pinball');
     const pulling=contacts(entities,dt,elapsedMatch>=GRACE_SECONDS,RIVAL_EAT_RATIO,options.assist?.65:.42,handleEntityEaten);
     screenFx.classList.toggle('active',pulling||fxTimer>0);
     hint.classList.toggle('on',elapsedMatch<3 && !input.joyActive && input.keys.size===0);
@@ -2700,15 +3522,18 @@ function advance(dt,clockDt,now){
         const t = obj.flyTime / obj.flyDur;
         obj.x = obj.flyStartX + (obj.flyEndX - obj.flyStartX) * t;
         obj.z = obj.flyStartZ + (obj.flyEndZ - obj.flyStartZ) * t;
-        obj.dropY = (1 - t) * 1.25 + Math.sin(t * Math.PI) * obj.flyArcH;
-        obj.group.position.set(obj.x, obj.dropY, obj.z);
+        const baseLerpY = obj.flyStartY + (obj.flyEndY - obj.flyStartY) * t;
+        const arcOffset = (1 - t) * 1.25 + Math.sin(t * Math.PI) * obj.flyArcH;
+        obj.dropY = arcOffset;
+        obj.group.position.set(obj.x, baseLerpY + arcOffset, obj.z);
         obj.group.rotation.y += dt * 5.2;
         if (t >= 1) {
+          obj.y = obj.flyEndY;
           obj.dropY = 0;
           obj.flyDur = 0;
-          obj.group.position.y = 0;
+          obj.group.position.set(obj.x, obj.y, obj.z);
           gridUpdate(obj);
-          emitParticles(obj.x, obj.z, 5, 1.1, MATS.particlePaper, 0.8);
+          emitParticles(obj.x, obj.z, 5, 1.1, MATS.particlePaper, 0.8, obj.y);
         }
         continue;
       }
@@ -2716,9 +3541,9 @@ function advance(dt,clockDt,now){
       if (obj.dropY > 0) {
         obj.dropVel += 52 * dt;
         obj.dropY = Math.max(0, obj.dropY - obj.dropVel * dt);
-        obj.group.position.y = obj.dropY;
+        obj.group.position.y = (obj.y || 0) + obj.dropY;
         if (obj.dropY === 0) {
-          emitParticles(obj.x, obj.z, 6, 1.4, MATS.particleTeal, 0.9);
+          emitParticles(obj.x, obj.z, 6, 1.4, MATS.particleTeal, 0.9, obj.y || 0);
         }
         continue;
       }
@@ -2729,6 +3554,81 @@ function advance(dt,clockDt,now){
         if (obj.bombRing) {
           obj.bombRing.scale.setScalar(obj.size * (1.28 + Math.sin(obj.bombPhase) * 0.16));
         }
+
+        // Bomb boost lanes, rolling momentum, gravity drop-off & pinball bumper ricochet!
+        for (let bp = 0; bp < stageBoostPads.length; bp++) {
+          const pad = stageBoostPads[bp];
+          if (Math.abs((obj.y || 0) - pad.y) < 1.2 && Math.abs(obj.x - pad.x) < pad.halfW && Math.abs(obj.z - pad.z) < pad.halfD) {
+            obj.bombVx = pad.dirX * Math.max(20, pad.boostSpeed * 0.9);
+            obj.bombVz = pad.dirZ * Math.max(20, pad.boostSpeed * 0.9);
+          }
+        }
+        for (let jp = 0; jp < stageJumpPads.length; jp++) {
+          const pad = stageJumpPads[jp];
+          if (Math.abs((obj.y || 0) - pad.y) < 1.0 && obj.bombVy <= 1.0 && Math.hypot(obj.x - pad.x, obj.z - pad.z) < pad.r + 0.7) {
+            obj.bombVx = pad.vx * 0.95;
+            obj.bombVz = pad.vz * 0.95;
+            obj.bombVy = pad.vy * 0.95;
+            obj.y = (obj.y || 0) + 0.25;
+            pad.bounceAnim = 1.0;
+          }
+        }
+
+        const bSpdSq = obj.bombVx * obj.bombVx + obj.bombVz * obj.bombVz;
+        const gY = getSurfaceHeight(obj.x, obj.z);
+        if (bSpdSq > 0.04 || (obj.y || 0) > gY + 0.05 || obj.bombVy !== 0) {
+          const prevBX = obj.x, prevBZ = obj.z;
+          const nextPos = clampToDryLand(obj.x + obj.bombVx * dt, obj.z + obj.bombVz * dt, obj.colliderR + 0.35, prevBX, prevBZ);
+          const nextH = getSurfaceHeight(nextPos.x, nextPos.z);
+          if (nextH <= (obj.y || 0) + 0.72) {
+            obj.x = nextPos.x;
+            obj.z = nextPos.z;
+          } else {
+            obj.bombVx *= -0.5;
+            obj.bombVz *= -0.5;
+          }
+
+          // Pinball bumper ricochet for bombs!
+          for (let bm = 0; bm < stageBumpers.length; bm++) {
+            const b = stageBumpers[bm];
+            if (Math.abs((obj.y || 0) - b.y) > 2.0) continue;
+            const bdx = obj.x - b.x, bdz = obj.z - b.z;
+            const minSep = obj.colliderR + b.r;
+            const dSq = bdx * bdx + bdz * bdz;
+            if (dSq < minSep * minSep) {
+              const d = Math.sqrt(dSq) || 0.001;
+              const nx = bdx / d, nz = bdz / d;
+              obj.x = b.x + nx * (minSep + 0.1);
+              obj.z = b.z + nz * (minSep + 0.1);
+              obj.bombVx = nx * 22;
+              obj.bombVz = nz * 22;
+              b.hitAnim = 1.0;
+              spawnPulse(b.x, b.z, b.r * 1.4, b.color, 0.34, b.y);
+              sound.playBumper(3);
+            }
+          }
+
+          const newGY = getSurfaceHeight(obj.x, obj.z);
+          if ((obj.y || 0) > newGY + 0.05 || obj.bombVy > 0) {
+            obj.bombVy -= 36 * dt;
+            obj.y = (obj.y || 0) + obj.bombVy * dt;
+            if (obj.y <= newGY) {
+              obj.y = newGY;
+              obj.bombVy = 0;
+              emitParticles(obj.x, obj.z, 5, 1.0, MATS.particleBomb, 0.7, newGY);
+            }
+          } else {
+            obj.y = newGY;
+            obj.bombVy = 0;
+          }
+
+          const damp = Math.pow(0.08, dt);
+          obj.bombVx *= damp;
+          obj.bombVz *= damp;
+          if (Math.hypot(obj.bombVx, obj.bombVz) < 0.2) { obj.bombVx = 0; obj.bombVz = 0; }
+          obj.group.position.set(obj.x, obj.y || 0, obj.z);
+          gridUpdate(obj);
+        }
       }
 
       if (obj.swallowing) {
@@ -2738,12 +3638,14 @@ function advance(dt,clockDt,now){
         const tx = obj.swallowBy ? obj.swallowBy.x : obj.startX;
         const slime = obj.swallowBy;
         const r = slime.effectiveRadius;
+        const syBase = obj.startY || 0;
+        const tyBase = slime.y || 0;
         // Lift into the visible front of the jelly, then disappear inside it.
         const tz = slime.z + r*(1.24 - .45*ease);
         const pull = 1 - Math.pow(1-p, 3);
         obj.group.position.set(
           obj.startX + (tx + .18*r*Math.tanh(slime.vx/11) - obj.startX) * pull,
-          r*(.72*pull + .22*Math.sin(Math.PI*p)),
+          syBase + (tyBase - syBase) * pull + r*(.72*pull + .22*Math.sin(Math.PI*p)),
           obj.startZ + (tz - obj.startZ) * pull
         );
         obj.group.rotation.x = obj.tiltDirX * Math.min(1.15, p * 1.5);
@@ -2769,13 +3671,14 @@ function advance(dt,clockDt,now){
         obj.group.rotation.z = 0;
       }
 
+      const baseObjY = obj.y || 0;
       if (obj.hopTimer > 0) {
         obj.hopTimer = Math.max(0, obj.hopTimer - dt);
         const hp = Math.sin((obj.hopTimer / 0.3) * Math.PI);
-        obj.group.position.y = hp * Math.min(0.55, obj.size * 0.25);
+        obj.group.position.y = baseObjY + hp * Math.min(0.55, obj.size * 0.25);
         obj.group.scale.setScalar(1 + hp * 0.09);
-      } else if (obj.group.position.y !== 0) {
-        obj.group.position.y = 0;
+      } else if (obj.group.position.y !== baseObjY) {
+        obj.group.position.y = baseObjY;
         obj.group.scale.setScalar(1);
       }
     }
@@ -2789,7 +3692,7 @@ function advance(dt,clockDt,now){
       const t = p.life / p.maxLife;
       p.vy -= 14 * dt;
       p.mesh.position.x += p.vx * dt;
-      p.mesh.position.y = Math.max(0.04, p.mesh.position.y + p.vy * dt);
+      p.mesh.position.y = Math.max((p.floorY || 0) + 0.04, p.mesh.position.y + p.vy * dt);
       p.mesh.position.z += p.vz * dt;
       p.mesh.rotation.x += p.rot * dt;
       p.mesh.rotation.y += p.rot * dt;
@@ -2812,7 +3715,7 @@ function advance(dt,clockDt,now){
       }
     }
 
-    // 7. Visual states, Camera, Fog & Shadow Frustum
+    // 7. Visual states, Camera (with smooth elevation follow!), Fog & Shadow Frustum
     updateObjectVisualStates(player.effectiveRadius);
 
     const aspect = window.innerWidth / window.innerHeight;
@@ -2828,6 +3731,7 @@ function advance(dt,clockDt,now){
     camState.x += (player.x - camState.x) * Math.min(1, dt * 8.0);
     camState.z += (player.z - (2.6*Math.max(0,1-elapsedMatch/4)+.7) - camState.z) * Math.min(1, dt * 8.0);
     camState.y += (desiredHeight - camState.y) * camLerp;
+    camState.targetY += ((player.y || 0) - camState.targetY) * (dt === 0 ? 1 : Math.min(1, dt * 6.0));
     camState.back += (desiredBack - camState.back) * camLerp;
     camState.fogNear += (desiredFogNear - camState.fogNear) * camLerp;
     camState.fogFar += (desiredFogFar - camState.fogFar) * camLerp;
@@ -2844,8 +3748,8 @@ function advance(dt,clockDt,now){
     sunLight.shadow.camera.top = shadowSpan;
     sunLight.shadow.camera.bottom = -shadowSpan;
     sunLight.shadow.camera.updateProjectionMatrix();
-    sunLight.target.position.set(sx, 0, sz);
-    sunLight.position.set(sx + 32, 62, sz + 26);
+    sunLight.target.position.set(sx, camState.targetY, sz);
+    sunLight.position.set(sx + 32, 62 + camState.targetY, sz + 26);
 
     let shakeX = 0, shakeZ = 0;
     if (!options.steady && camShake > 0.005) {
@@ -2856,8 +3760,8 @@ function advance(dt,clockDt,now){
       camShake = 0;
     }
 
-    camera.position.set(camState.x + shakeX, camState.y, camState.z + camState.back + shakeZ);
-    camera.lookAt(camState.x, 0, camState.z - r * 0.14);
+    camera.position.set(camState.x + shakeX, camState.y + camState.targetY, camState.z + camState.back + shakeZ);
+    camera.lookAt(camState.x, camState.targetY, camState.z - r * 0.14);
 
     // 8. HUD & Off-screen Presence System
     hudSyncTimer += dt;
@@ -2895,12 +3799,12 @@ onResize();
 setupMenu(options,{
   sound,
   playing:()=>gameState==='playing',
-  pause:()=>{clearInput();gameState='paused';sound.ctx?.suspend()},
+  pause:()=>{clearInput();gameState='paused';sound.pauseBGM();sound.ctx?.suspend()},
   resume:()=>{
     if(gameState!=='paused')return;
-    sound.unlock();lastTime=performance.now();gameState='playing';domEl.focus();
+    sound.unlock();sound.resumeBGM();lastTime=performance.now();gameState='playing';domEl.focus();
   },
-  quit:()=>{screens('menu');sound.unlock();playBtn.focus()}
+  quit:()=>{screens('menu');sound.stopBGM();sound.unlock();playBtn.focus()}
 });
 playBtn.disabled=false;
 requestAnimationFrame(tick);

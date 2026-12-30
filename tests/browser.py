@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     click('#settings')
     page.locator('input').first.check()
     click('#close')
-    for stage_id,stage in enumerate(['plaza','canal','ring']):
+    for stage_id,stage in enumerate(['plaza','canal','ring','hill','pinball']):
         choice('place',stage_id)
         for mode_id,mode in enumerate(['versus','solo','onelife']):
             level_id=(mode_id+stage_id)%3

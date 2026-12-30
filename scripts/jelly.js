@@ -127,6 +127,10 @@ export function createJelly(group,i,night){
       ring.material.opacity=state===0?0:.85;
       ring.scale.setScalar(state<0?1.1+.08*Math.sin(time*9):1);
     }
+    const air=Math.max(0,(e.y||0)-(e.groundY||0));
+    const invScale=Math.max(.1,group.scale.y||1);
+    shade.position.y=.024-air/invScale;
+    shade.scale.setScalar((night?3.95:2.75)*Math.max(.45,1-air*.07));
   };
 }
 
@@ -150,16 +154,17 @@ export function trails(scene){
     },
     tick(dt,entities,night){
       for(const [id,e] of entities.entries()){
-        if(!e.alive||Math.hypot(e.vx,e.vz)<2)continue;
+        if(!e.alive||((e.y||0)-(e.groundY||0))>.35||Math.hypot(e.vx,e.vz)<2)continue;
         e.drip=(e.drip||0)-dt;
         if(e.drip>0)continue;
         e.drip=.04;
         const d=drops[cursor++%capacity];
-        d.x=e.x;d.z=e.z;d.life=1;d.id=id;
+        d.x=e.x;d.y=e.groundY||0;d.z=e.z;d.life=1;d.id=id;
         d.r=e.effectiveRadius*(.95+.14*Math.sin(cursor*3.3));
         if(cursor%3===0){
           const bead=drops[cursor++%capacity];
           bead.x=e.x+Math.cos(cursor*8)*d.r*.85;
+          bead.y=d.y;
           bead.z=e.z+Math.sin(cursor*8)*d.r*.85;
           bead.r=d.r*.28;
           bead.life=.82;
@@ -170,7 +175,7 @@ export function trails(scene){
       for(const d of drops){
         if(d.life<=0)continue;
         d.life=Math.max(0,d.life-dt/(night?2.5:1.1));
-        tmp.position.set(d.x,.019,d.z);
+        tmp.position.set(d.x,(d.y||0)+.019,d.z);
         tmp.scale.setScalar(d.r*Math.sqrt(d.life)*1.56);
         tmp.updateMatrix();
         mesh.setMatrixAt(mesh.count,tmp.matrix);
