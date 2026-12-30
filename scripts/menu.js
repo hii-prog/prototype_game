@@ -1,11 +1,11 @@
 const $=id=>document.getElementById(id);
 const modes={versus:['Versus','CPU 3体と60秒で大きさを競おう'],solo:['Solo','ひとりで街を食べた割合に挑戦'],onelife:['1 Life','CPU対戦。自分が食べられたら終了！']};
 const stages={
-  plaza:['Gummy Park','グミとケーキのお菓子の街'],
-  canal:['Swiss Soda','白い街と運河にかかる3本の橋'],
-  ring:['Night Festival','夜祭りの明かりと光のしずく'],
-  hill:['Parfait Hill','3段テラスと坂道・ジャンプ台の丘'],
-  pinball:['Pop Pinball','弾くバンパーと加速レーンのピンボール盤']
+  plaza:['Gummy Park','観覧車とケーキ塔がそびえるお菓子の街'],
+  canal:['Swiss Soda','白い運河の街と灯台の3本橋'],
+  ring:['Night Festival','大鳥居と五重塔が輝く夜祭りの街'],
+  hill:['Parfait Hill','3段テラスと急坂・飛び降り衝撃波の丘'],
+  pinball:['Pop Pinball','透けるガラス床とバンパー＆加速レーン盤']
 };
 const difficulties={Easy:['Easy','らくらく吸いこみ・磁石6秒'],Normal:['Normal','少し近づいて食べよう・磁石5秒'],Hard:['Hard','狙いを定めて食べよう・磁石4秒']};
 
@@ -78,11 +78,10 @@ export function setupMenu(options,{sound,pause,resume,quit,playing}){
     a.href='classic.html';a.textContent='元の SWALLOW v3 を開く';list.append(a);
   };
   $('help').onclick=()=>show('あそびかた',`
-    <p>青いスライムがきみだよ！ 画面をドラッグするか、矢印キー・WASD で動こう。</p>
-    <p>小さなものを食べて大きくなろう。ぴょんと跳ねたら食べられる合図。5コンボでスピードアップ！</p>
-    <p>緑の輪の相手は食べられるよ。赤い輪が近づいたら逃げよう。最初の15秒は安全！</p>
-    <p>◆ 磁石で引き寄せ、金の星で加速、紫の玉で一時的に大きくなるよ。トゲ爆弾は小さいと押せて、大きいと破裂してごちそう玉が飛び散るよ！</p>
-    <p>★ 丘ステージは坂道やジャンプ台で上の段へ！ ピンボール盤はスターバンパーや加速レーンでスライムも爆弾も跳ね飛ばせるよ。残り15秒はゴールデンタイム！</p>`);
+    <p>青いスライムがきみだよ！ ドラッグ／WASDで移動、<b>短タップ・Space・DASHボタン</b>でバーストダッシュ！</p>
+    <p>下り坂で加速すると+15%大きいものも弾き食べ！ 高台から飛び降りると着地衝撃波で周囲を吹き飛ばせるよ。</p>
+    <p><b>逆転ワザ</b>：バースト体当たりやダイブ衝撃波を1位に当てると質量を削ってごちそう玉が飛び出すよ！ 下位アイテムは追尾ボム・ジャイアントキラー・ボルテックスに強化！</p>
+    <p>残り40秒・25秒・15秒で新しい構造物や超巨大黄金タワーが出現！ 小さくても3回体当たりか爆弾で崩せるよ。</p>`);
   $('audio').onclick=$('sound-btn').onclick=()=>{sound.unlock();sound.toggleMute();refresh()};
   function interrupt(){
     if(!playing())return;

@@ -587,12 +587,12 @@ class SoundEngine {
   }
 
   // Multi-layer size & material differentiated swallow foley (harmonically synced to stage key!)
-  playSwallow(combo = 1, size = 0.6, isLandmark = false, isDrop = false) {
+  playSwallow(combo = 1, size = 0.6, isLandmark = false, isDrop = false, tierLevel = 1) {
     if (!this.canPlaySfx()) return;
     const now = this.ctx.currentTime;
     const idx = Math.min(Math.max(combo - 1, 0), this.scale.length - 1);
-    const isLarge = size >= 1.95;
-    const isMedium = size >= 1.05 && size < 1.95;
+    const isLarge = size >= 1.95 || tierLevel >= 4;
+    const isMedium = (size >= 1.05 && size < 1.95) || tierLevel === 3;
     const pitchScale = isLandmark ? 0.65 : isLarge ? 0.74 : isMedium ? 0.88 : 1.0;
     const f = this.scale[idx] * pitchScale;
 
@@ -894,6 +894,8 @@ class SoundEngine {
     if (!this.canPlaySfx()) return;
     const s = this.scale;
     const seq =
+      kind === 'giant'  ? [s[0] * 0.5, s[0], s[2], s[4], s[7]] :
+      kind === 'vortex' ? [s[1], s[3], s[5], s[7], s[9]] :
       kind === 'surge'  ? [s[0] * 0.75, s[0], s[2], s[5]] :
       kind === 'magnet' ? [s[1], s[3], s[6]] :
                           [s[2], s[4], s[7]];
@@ -1059,6 +1061,129 @@ class SoundEngine {
     this.stopBGM();
     const s = this.scale;
     this.playChord(isWin ? [s[0], s[2], s[3], s[5], s[7]] : [s[3] * 0.75, s[2] * 0.75, s[0] * 0.75], 0.12);
+  }
+
+  playBurst(isGiant = false) {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = isGiant ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(isGiant ? 135 : 320, now);
+    osc.frequency.exponentialRampToValueAtTime(isGiant ? 68 : 760, now + 0.18);
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(isGiant ? 520 : 2200, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(isGiant ? 0.22 : 0.15, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    osc.connect(f); f.connect(g);
+    this.connectOut(g, 0, true);
+    osc.start(now); osc.stop(now + 0.24);
+
+    if (this.noiseBuf) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isGiant ? 620 : 1400, now);
+      bp.frequency.exponentialRampToValueAtTime(isGiant ? 180 : 3200, now + 0.16);
+      bp.Q.value = 1.4;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(0.11, now + 0.015);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      n.connect(bp); bp.connect(ng);
+      this.connectOut(ng, 0, true);
+      n.start(now); n.stop(now + 0.2);
+    }
+  }
+
+  playDiveSlam(size = 2.0) {
+    if (!this.canPlaySfx()) return;
+    this.duckBGM(0.45, 0.34);
+    const now = this.ctx.currentTime;
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(Math.max(85, 160 - size * 10), now);
+    sub.frequency.exponentialRampToValueAtTime(32, now + 0.32);
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.linearRampToValueAtTime(0.32, now + 0.01);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    sub.connect(sg);
+    this.connectOut(sg, 0, false);
+    sub.start(now); sub.stop(now + 0.38);
+
+    const ring = this.ctx.createOscillator();
+    const rg = this.ctx.createGain();
+    ring.type = 'triangle';
+    ring.frequency.setValueAtTime(this.scale[2] || 520, now + 0.02);
+    ring.frequency.exponentialRampToValueAtTime((this.scale[0] || 390) * 0.5, now + 0.26);
+    rg.gain.setValueAtTime(0.0001, now + 0.02);
+    rg.gain.linearRampToValueAtTime(0.12, now + 0.04);
+    rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    ring.connect(rg);
+    this.connectOut(rg, 0, true);
+    ring.start(now + 0.02); ring.stop(now + 0.3);
+  }
+
+  playLeaderChip() {
+    if (!this.canPlaySfx()) return;
+    this.duckBGM(0.42, 0.32);
+    const s = this.scale;
+    this.playChord([s[2], s[4], s[6], s[8]], 0.14);
+  }
+
+  playPhaseSpawn() {
+    if (!this.canPlaySfx()) return;
+    this.duckBGM(0.55, 0.30);
+    const now = this.ctx.currentTime;
+    const rum = this.ctx.createOscillator();
+    const rg = this.ctx.createGain();
+    rum.type = 'triangle';
+    rum.frequency.setValueAtTime(62, now);
+    rum.frequency.exponentialRampToValueAtTime(118, now + 0.34);
+    rg.gain.setValueAtTime(0.0001, now);
+    rg.gain.linearRampToValueAtTime(0.18, now + 0.06);
+    rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+    rum.connect(rg);
+    this.connectOut(rg, 0, false);
+    rum.start(now); rum.stop(now + 0.4);
+    const s = this.scale;
+    this.playChord([s[0], s[2], s[4]], 0.10);
+  }
+
+  playHomingLaunch() {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(1120, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(660, now + 0.32);
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 1800;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    osc.connect(f); f.connect(g);
+    this.connectOut(g, 0, true);
+    osc.start(now); osc.stop(now + 0.36);
+  }
+
+  playClimaxHit(hitsLeft = 2) {
+    if (!this.canPlaySfx()) return;
+    const s = this.scale;
+    if (hitsLeft <= 0) {
+      this.playBombPop();
+      this.playChord([s[0], s[2], s[4], s[7], s[9]], 0.15);
+    } else {
+      const idx = Math.min(s.length - 1, (3 - hitsLeft) * 2);
+      this.playChord([s[idx], s[Math.min(s.length - 1, idx + 2)]], 0.14);
+    }
   }
 }
 
