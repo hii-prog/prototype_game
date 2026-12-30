@@ -62,6 +62,64 @@
       touch-action: none;
     }
 
+    /* Edge Presence Aura Layer (Off-Screen Rival & Drop Sensing) */
+    #presence-threat-glow {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 220px;
+      height: 220px;
+      margin-left: -110px;
+      margin-top: -110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(22, 22, 26, 0.42) 0%, rgba(22, 22, 26, 0.14) 44%, transparent 72%);
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.12s ease;
+    }
+
+    .edge-marker {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      margin-left: -11px;
+      margin-top: -11px;
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.14s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .edge-marker.show {
+      opacity: 1;
+    }
+
+    #marker-threat svg {
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 2px 6px rgba(22, 22, 26, 0.25));
+    }
+
+    #marker-prey svg {
+      width: 16px;
+      height: 16px;
+      filter: drop-shadow(0 2px 6px rgba(0, 158, 145, 0.3));
+    }
+
+    #marker-drop svg {
+      width: 18px;
+      height: 18px;
+      filter: drop-shadow(0 2px 8px rgba(0, 158, 145, 0.45));
+    }
+
     /* HUD */
     #hud {
       position: fixed;
@@ -109,7 +167,7 @@
 
     .hud-sub {
       display: flex;
-      justify-content: flex-start;
+      justify-content: space-between;
       align-items: center;
       gap: 6px;
     }
@@ -212,7 +270,6 @@
       height: 15px;
     }
 
-    /* Compact standings / solo progress bar */
     #mini-standings {
       display: flex;
       gap: 4px;
@@ -244,6 +301,48 @@
       color: var(--accent-dark);
     }
 
+    /* Active Buff Indicator (right sub-bar, minimal icon + countdown) */
+    #buff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #faf9f6;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      transform: translateY(-4px) scale(0.94);
+      transition: opacity 0.16s ease, transform 0.16s ease, background-color 0.2s ease;
+    }
+
+    #buff-pill.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #buff-pill.accent {
+      background: var(--accent);
+    }
+
+    #buff-pill .buff-bar {
+      width: 28px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(250, 249, 246, 0.25);
+      overflow: hidden;
+    }
+
+    #buff-pill .buff-fill {
+      height: 100%;
+      width: 100%;
+      background: #faf9f6;
+      transform-origin: left center;
+    }
+
     /* Bottom indicators */
     .hud-bottom {
       display: flex;
@@ -253,11 +352,11 @@
       pointer-events: none;
     }
 
-    #tier-toast {
+    #event-toast {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 5px 13px;
       border-radius: 999px;
       background: var(--accent);
       color: #faf9f6;
@@ -266,12 +365,18 @@
       letter-spacing: 0.1em;
       opacity: 0;
       transform: translateY(8px) scale(0.92);
-      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 6px 18px rgba(0, 158, 145, 0.28);
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
     }
 
-    #tier-toast.show {
+    #event-toast.show {
       opacity: 1;
       transform: translateY(0) scale(1);
+    }
+
+    #event-toast.dark {
+      background: var(--ink);
+      box-shadow: 0 6px 18px rgba(22, 22, 26, 0.25);
     }
 
     #combo-badge {
@@ -383,25 +488,6 @@
       will-change: transform;
     }
 
-    /* Offscreen Threat Arrow */
-    #threat-arrow {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      width: 16px;
-      height: 16px;
-      margin-left: -8px;
-      margin-top: -8px;
-      pointer-events: none;
-      z-index: 9;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-    }
-
-    #threat-arrow.show {
-      opacity: 0.85;
-    }
-
     /* Overlays (Start / Result) */
     .overlay {
       position: fixed;
@@ -424,14 +510,14 @@
 
     .card {
       width: 100%;
-      max-width: 344px;
+      max-width: 348px;
       background: var(--paper);
       border: 1px solid var(--ink-line);
       border-radius: 22px;
-      padding: 28px 24px 24px;
+      padding: 24px 22px 22px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 16px;
       box-shadow: 0 24px 60px rgba(22, 22, 26, 0.1);
     }
 
@@ -442,8 +528,8 @@
     }
 
     .brand-mark {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: radial-gradient(circle at 38% 36%, #2c2c34 0%, #16161a 60%, #09090b 100%);
       box-shadow: 0 0 0 3px var(--accent);
@@ -457,7 +543,7 @@
     }
 
     .title-block h1 {
-      font-size: 40px;
+      font-size: 38px;
       font-weight: 900;
       letter-spacing: -0.045em;
       line-height: 0.94;
@@ -465,7 +551,7 @@
     }
 
     .title-specs {
-      margin-top: 14px;
+      margin-top: 11px;
       display: flex;
       align-items: center;
       gap: 14px;
@@ -493,8 +579,14 @@
       background: var(--ink-line);
     }
 
-    /* 3-way Mode Segmented Control */
-    .mode-switch {
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 3-way Segmented Controls (Stage & Mode) */
+    .seg-switch {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       padding: 3px;
@@ -503,12 +595,12 @@
       gap: 3px;
     }
 
-    .mode-btn {
+    .seg-btn {
       appearance: none;
       border: none;
       background: transparent;
       color: var(--ink-muted);
-      height: 36px;
+      height: 34px;
       border-radius: 9px;
       font-family: inherit;
       font-size: 10px;
@@ -522,27 +614,37 @@
       transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
 
-    .mode-btn.active {
+    .seg-btn.active {
       background: var(--paper);
       color: var(--ink);
       box-shadow: 0 1px 4px rgba(22, 22, 26, 0.1);
     }
 
-    .mode-btn svg {
+    .seg-btn svg {
       width: 12px;
       height: 12px;
       flex-shrink: 0;
     }
 
-    .mode-btn.active svg {
+    .seg-btn.active svg {
       color: var(--accent);
+    }
+
+    .seg-num {
+      opacity: 0.5;
+      font-weight: 700;
+    }
+
+    .seg-btn.active .seg-num {
+      color: var(--accent);
+      opacity: 1;
     }
 
     .cta-btn {
       appearance: none;
       border: none;
       width: 100%;
-      height: 52px;
+      height: 50px;
       border-radius: 14px;
       background: var(--accent);
       color: #faf9f6;
@@ -571,12 +673,12 @@
     /* Result Screen */
     .result-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
     }
 
     .result-rank {
-      font-size: 54px;
+      font-size: 52px;
       font-weight: 900;
       letter-spacing: -0.05em;
       line-height: 0.9;
@@ -591,10 +693,22 @@
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.1em;
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
       border: 1px solid var(--ink-line);
       color: var(--ink-muted);
+    }
+
+    .result-tag.win {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .result-tag.lose {
+      background: rgba(22, 22, 26, 0.08);
+      border-color: rgba(22, 22, 26, 0.2);
+      color: var(--ink);
     }
 
     .stats-grid {
@@ -604,13 +718,13 @@
     }
 
     .stat-cell {
-      padding: 10px 8px;
+      padding: 9px 8px;
       border: 1px solid var(--ink-line);
       border-radius: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
     .stat-label {
@@ -621,7 +735,7 @@
     }
 
     .stat-val {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--ink);
@@ -630,7 +744,7 @@
     .board {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .board.hidden {
@@ -641,10 +755,10 @@
       display: grid;
       grid-template-columns: 36px 1fr auto;
       align-items: center;
-      padding: 9px 12px;
+      padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--ink-line);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
     }
 
@@ -670,16 +784,16 @@
       letter-spacing: -0.02em;
     }
 
-    @media (max-height: 640px) {
+    @media (max-height: 660px) {
       .card {
-        padding: 20px 18px 18px;
-        gap: 14px;
+        padding: 18px 18px 16px;
+        gap: 12px;
       }
       .title-block h1 {
-        font-size: 34px;
+        font-size: 32px;
       }
       .result-rank {
-        font-size: 44px;
+        font-size: 42px;
       }
     }
   </style>
@@ -688,15 +802,28 @@
   <div id="canvas-wrap"></div>
   <div id="screen-fx"></div>
 
+  <!-- Off-screen Presence Indicators -->
+  <div id="presence-threat-glow" aria-hidden="true"></div>
+  <div id="marker-threat" class="edge-marker" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none">
+      <path d="M10 1.5L18.5 17H1.5L10 1.5Z" fill="#16161a" stroke="#faf9f6" stroke-width="1.5" stroke-linejoin="round" />
+    </svg>
+  </div>
+  <div id="marker-prey" class="edge-marker" aria-hidden="true">
+    <svg viewBox="0 0 16 16" fill="none">
+      <path d="M8 1.5L14 13.5L8 10.6L2 13.5L8 1.5Z" fill="#009e91" />
+    </svg>
+  </div>
+  <div id="marker-drop" class="edge-marker" aria-hidden="true">
+    <svg viewBox="0 0 18 18" fill="none">
+      <path d="M9 1L17 9L9 17L1 9L9 1Z" fill="#009e91" stroke="#faf9f6" stroke-width="1.6" />
+    </svg>
+  </div>
+
   <!-- Floating Virtual Joystick -->
   <div id="joystick" aria-hidden="true">
     <div id="joystick-knob"></div>
   </div>
-
-  <!-- Offscreen Larger Rival Threat Arrow -->
-  <svg id="threat-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <path d="M8 1L14.5 13.5H1.5L8 1Z" fill="#16161a" />
-  </svg>
 
   <!-- Minimal Swiss HUD -->
   <div id="hud" class="hidden">
@@ -725,7 +852,7 @@
               <circle cx="8" cy="8" r="5.5" />
               <path d="M4.2 11.8L11.8 4.2" />
             </svg>
-            <span id="size-val">1.7</span>
+            <span id="size-val">1.5</span>
           </div>
           <button id="sound-btn" class="pill" type="button" aria-label="Toggle Sound">
             <svg id="sound-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -742,11 +869,15 @@
 
       <div class="hud-sub">
         <div id="mini-standings" aria-label="Standings"></div>
+        <div id="buff-pill" aria-label="Active Item">
+          <span id="buff-label">SURGE</span>
+          <span class="buff-bar"><span id="buff-fill" class="buff-fill"></span></span>
+        </div>
       </div>
     </div>
 
     <div class="hud-bottom">
-      <div id="tier-toast"><span>↑</span><span id="tier-toast-val">LV 2</span></div>
+      <div id="event-toast"><span id="event-toast-icon">↑</span><span id="event-toast-val">LV 2</span></div>
       <div id="combo-badge"><span class="accent">×</span><span id="combo-val">2</span></div>
       <div id="respawn-indicator">
         <span id="respawn-val">2.0</span>
@@ -759,7 +890,7 @@
     <div class="card">
       <div class="brand-row">
         <div class="brand-mark"></div>
-        <div class="brand-meta">60S · V2</div>
+        <div class="brand-meta">60S · V3</div>
       </div>
 
       <div class="title-block">
@@ -781,36 +912,49 @@
           </span>
           <span class="spec-item">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-              <circle cx="8" cy="8" r="6" />
-              <path d="M8 4.5V8l2.5 1.5" stroke-linecap="round" />
+              <path d="M8 2L14 8L8 14L2 8L8 2Z" />
             </svg>
-            60S
+            ITEMS
           </span>
         </div>
       </div>
 
       <div class="divider"></div>
 
-      <div class="mode-switch" role="group" aria-label="Game Mode">
-        <button class="mode-btn" data-mode="solo" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-            <circle cx="8" cy="8" r="5.5" />
-            <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
-          </svg>
-          SOLO
-        </button>
-        <button class="mode-btn active" data-mode="versus" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-            <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          VERSUS
-        </button>
-        <button class="mode-btn" data-mode="onelife" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-            <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
-          </svg>
-          1 LIFE
-        </button>
+      <div class="control-stack">
+        <div class="seg-switch" role="group" aria-label="Stage">
+          <button class="seg-btn stage-btn active" data-stage="plaza" type="button">
+            <span class="seg-num">01</span>PLAZA
+          </button>
+          <button class="seg-btn stage-btn" data-stage="canal" type="button">
+            <span class="seg-num">02</span>CANAL
+          </button>
+          <button class="seg-btn stage-btn" data-stage="ring" type="button">
+            <span class="seg-num">03</span>RING
+          </button>
+        </div>
+
+        <div class="seg-switch" role="group" aria-label="Game Mode">
+          <button class="seg-btn mode-btn" data-mode="solo" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="8" cy="8" r="5.5" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+            </svg>
+            SOLO
+          </button>
+          <button class="seg-btn mode-btn active" data-mode="versus" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            VERSUS
+          </button>
+          <button class="seg-btn mode-btn" data-mode="onelife" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+            </svg>
+            1 LIFE
+          </button>
+        </div>
       </div>
 
       <button id="play-btn" class="cta-btn" type="button">
@@ -827,7 +971,7 @@
     <div class="card">
       <div class="result-head">
         <div id="result-rank" class="result-rank win">1ST</div>
-        <div id="result-tag" class="result-tag">TIME UP</div>
+        <div id="result-tag" class="result-tag win">WIN</div>
       </div>
 
       <div class="stats-grid">
@@ -847,26 +991,40 @@
 
       <div id="result-board" class="board"></div>
 
-      <div class="mode-switch" role="group" aria-label="Game Mode">
-        <button class="mode-btn" data-mode="solo" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-            <circle cx="8" cy="8" r="5.5" />
-            <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
-          </svg>
-          SOLO
-        </button>
-        <button class="mode-btn active" data-mode="versus" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-            <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          VERSUS
-        </button>
-        <button class="mode-btn" data-mode="onelife" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-            <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
-          </svg>
-          1 LIFE
-        </button>
+      <div class="control-stack">
+        <div class="seg-switch" role="group" aria-label="Stage">
+          <button class="seg-btn stage-btn active" data-stage="plaza" type="button">
+            <span class="seg-num">01</span>PLAZA
+          </button>
+          <button class="seg-btn stage-btn" data-stage="canal" type="button">
+            <span class="seg-num">02</span>CANAL
+          </button>
+          <button class="seg-btn stage-btn" data-stage="ring" type="button">
+            <span class="seg-num">03</span>RING
+          </button>
+        </div>
+
+        <div class="seg-switch" role="group" aria-label="Game Mode">
+          <button class="seg-btn mode-btn" data-mode="solo" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="8" cy="8" r="5.5" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+            </svg>
+            SOLO
+          </button>
+          <button class="seg-btn mode-btn active" data-mode="versus" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5v3h-3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            VERSUS
+          </button>
+          <button class="seg-btn mode-btn" data-mode="onelife" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+            </svg>
+            1 LIFE
+          </button>
+        </div>
       </div>
 
       <button id="replay-btn" class="cta-btn" type="button">
@@ -892,7 +1050,7 @@
       inkMid: 0x52525c,
       accent: 0x009e91,
       accentDeep: 0x007e73,
-      accentLight: 0x22b5a8,
+      accentBright: 0x24c7b8,
       stone1: 0xf6f5f0,
       stone2: 0xeae8e0,
       stone3: 0xdedbd2,
@@ -907,21 +1065,28 @@
     const MATCH_DURATION = 60;
     const START_RADIUS = 1.50;
     const MAX_RADIUS = 15.0;
-    const EAT_RATIO = 0.90;         // Objects with size < radius * 0.90 can be swallowed
-    const NEAR_RATIO = 1.34;        // Objects up to radius * 1.34 wobble when bumped!
-    const RIVAL_EAT_RATIO = 1.28;   // Fair 28% size advantage needed to swallow a rival
-    const GRACE_SECONDS = 15.0;     // First 15s: CPUs never hunt the player
+    const EAT_RATIO = 0.90;
+    const NEAR_RATIO = 1.34;
+    const RIVAL_EAT_RATIO = 1.28;
+    const GRACE_SECONDS = 15.0;
+    const DROP_TRIGGER_TIME = 25.0; // Comeback high-mass monolith drop at 25s remaining!
     const RANK_LABELS = ['1ST', '2ND', '3RD', '4TH'];
 
     // =========================================================================
-    // PROCEDURAL WEB AUDIO ENGINE
+    // TACTILE SWISS WEB AUDIO ENGINE (Multi-layer Foley + Fever Delay + Stereo)
     // =========================================================================
     class SoundEngine {
       constructor() {
         this.ctx = null;
         this.muted = false;
+        this.master = null;
+        this.delayIn = null;
+        this.delayWet = null;
+        this.noiseBuf = null;
         this.lastKnockAt = 0;
-        // C5 pentatonic upward for joyful combo climbing
+        this.lastHeartAt = 0;
+        this.lastRumbleAt = 0;
+        // C5 pentatonic upward
         this.scale = [
           523.25, 587.33, 659.25, 783.99, 880.0,
           1046.5, 1174.66, 1318.51, 1567.98, 1760.0,
@@ -934,10 +1099,46 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
           this.ctx = new AudioCtx();
+
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.9;
+          this.master.connect(this.ctx.destination);
+
+          // Lightweight Fever Shimmer Delay Bus
+          this.delayIn = this.ctx.createGain();
+          this.delayIn.gain.value = 0.0; // modulated during fever / buffs
+          const delay = this.ctx.createDelay(0.5);
+          delay.delayTime.value = 0.145;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2200;
+          const fb = this.ctx.createGain();
+          fb.gain.value = 0.28;
+          this.delayWet = this.ctx.createGain();
+          this.delayWet.gain.value = 0.34;
+
+          this.delayIn.connect(delay);
+          delay.connect(lp);
+          lp.connect(fb);
+          fb.connect(delay);
+          lp.connect(this.delayWet);
+          this.delayWet.connect(this.master);
+
+          // Pre-build 0.35s white noise buffer once (zero GC during play)
+          const len = Math.floor(this.ctx.sampleRate * 0.35);
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
+      }
+
+      setFeverMix(active) {
+        if (!this.ctx || !this.delayIn) return;
+        const now = this.ctx.currentTime;
+        this.delayIn.gain.setTargetAtTime(active ? 0.55 : 0.06, now, 0.12);
       }
 
       toggleMute() {
@@ -945,290 +1146,368 @@
         return this.muted;
       }
 
-      playPop(combo = 1, size = 1) {
+      connectOut(node, pan = 0, sendDelay = false) {
+        let dest = this.master;
+        if (this.ctx.createStereoPanner && Math.abs(pan) > 0.02) {
+          const p = this.ctx.createStereoPanner();
+          p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
+          p.connect(this.master);
+          if (sendDelay && this.delayIn) p.connect(this.delayIn);
+          node.connect(p);
+          return;
+        }
+        node.connect(dest);
+        if (sendDelay && this.delayIn) node.connect(this.delayIn);
+      }
+
+      playClick() {
+        if (this.muted || !this.ctx || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2400, now);
+        bp.Q.value = 3.2;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+        src.connect(bp); bp.connect(g);
+        this.connectOut(g, 0, false);
+        src.start(now);
+        src.stop(now + 0.022);
+      }
+
+      // Multi-layer size & material differentiated swallow foley
+      playSwallow(combo = 1, size = 0.6, isLandmark = false, isDrop = false) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const idx = Math.min(Math.max(combo - 1, 0), this.scale.length - 1);
-        const pitchScale = size > 2.4 ? 0.72 : size > 1.3 ? 0.86 : 1.0;
+        const isLarge = size >= 1.95;
+        const isMedium = size >= 1.05 && size < 1.95;
+        const pitchScale = isLandmark ? 0.65 : isLarge ? 0.74 : isMedium ? 0.88 : 1.0;
         const f = this.scale[idx] * pitchScale;
 
+        // 1. Marimba / tactile melodic core
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f * 0.74, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.18, now + 0.055);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.98, now + 0.125);
+        osc.type = isDrop ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f * 0.78, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(f, now + 0.13);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.15, now + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        gain.gain.linearRampToValueAtTime(isDrop ? 0.18 : 0.145, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + (isLarge ? 0.22 : 0.145));
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        this.connectOut(gain, (Math.random() - 0.5) * 0.18, true);
         osc.start(now);
-        osc.stop(now + 0.15);
+        osc.stop(now + 0.24);
 
-        // Tactile warm thump for cars & buildings
-        if (size >= 1.15) {
+        // Crisp wooden transient click on small props for musical percussion feel
+        if (!isLarge && this.noiseBuf) {
+          const n = this.ctx.createBufferSource();
+          n.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(isMedium ? 1100 : 1900, now);
+          bp.Q.value = 2.0;
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.055, now);
+          ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+          n.connect(bp); bp.connect(ng);
+          this.connectOut(ng, 0, false);
+          n.start(now); n.stop(now + 0.03);
+        }
+
+        // Fever shimmer 5th overtone when combo >= 5 or on bonus monolith drops
+        if (combo >= 5 || isDrop) {
+          const ov = this.ctx.createOscillator();
+          const og = this.ctx.createGain();
+          ov.type = 'sine';
+          ov.frequency.setValueAtTime(f * 1.5, now + 0.015);
+          og.gain.setValueAtTime(0.0001, now + 0.015);
+          og.gain.linearRampToValueAtTime(0.06, now + 0.03);
+          og.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          ov.connect(og);
+          this.connectOut(og, 0, true);
+          ov.start(now + 0.015);
+          ov.stop(now + 0.2);
+        }
+
+        // Medium falling air swoosh
+        if (isMedium && this.noiseBuf) {
+          const sw = this.ctx.createBufferSource();
+          sw.buffer = this.noiseBuf;
+          const fsw = this.ctx.createBiquadFilter();
+          fsw.type = 'bandpass';
+          fsw.frequency.setValueAtTime(920, now);
+          fsw.frequency.exponentialRampToValueAtTime(280, now + 0.13);
+          fsw.Q.value = 1.6;
+          const swg = this.ctx.createGain();
+          swg.gain.setValueAtTime(0.0001, now);
+          swg.gain.linearRampToValueAtTime(0.075, now + 0.015);
+          swg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          sw.connect(fsw); fsw.connect(swg);
+          this.connectOut(swg, 0, false);
+          sw.start(now); sw.stop(now + 0.16);
+        }
+
+        // Large building / landmark sub-bass & soft crumble
+        if (isLarge || isLandmark) {
           const sub = this.ctx.createOscillator();
           const sg = this.ctx.createGain();
           sub.type = 'triangle';
-          sub.frequency.setValueAtTime(size >= 2.2 ? 115 : 155, now);
-          sub.frequency.exponentialRampToValueAtTime(46, now + 0.16);
+          sub.frequency.setValueAtTime(isLandmark ? 96 : 112, now);
+          sub.frequency.exponentialRampToValueAtTime(34, now + (isLandmark ? 0.34 : 0.22));
           sg.gain.setValueAtTime(0.0001, now);
-          sg.gain.linearRampToValueAtTime(Math.min(0.2, 0.09 + size * 0.03), now + 0.012);
-          sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          sg.gain.linearRampToValueAtTime(isLandmark ? 0.28 : 0.2, now + 0.014);
+          sg.gain.exponentialRampToValueAtTime(0.0001, now + (isLandmark ? 0.38 : 0.24));
           sub.connect(sg);
-          sg.connect(this.ctx.destination);
-          sub.start(now);
-          sub.stop(now + 0.19);
+          this.connectOut(sg, 0, false);
+          sub.start(now); sub.stop(now + 0.4);
+
+          if (this.noiseBuf) {
+            const cr = this.ctx.createBufferSource();
+            cr.buffer = this.noiseBuf;
+            const lpf = this.ctx.createBiquadFilter();
+            lpf.type = 'lowpass';
+            lpf.frequency.setValueAtTime(520, now);
+            lpf.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+            const crg = this.ctx.createGain();
+            crg.gain.setValueAtTime(0.0001, now);
+            crg.gain.linearRampToValueAtTime(0.11, now + 0.02);
+            crg.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+            cr.connect(lpf); lpf.connect(crg);
+            this.connectOut(crg, 0, false);
+            cr.start(now); cr.stop(now + 0.26);
+          }
+
+          if (isLandmark) {
+            this.playChord([523.25, 659.25, 783.99, 1046.5], 0.14);
+          }
         }
       }
 
-      playKnock() {
+      playKnock(size = 1.6) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        if (now - this.lastKnockAt < 0.13) return;
+        if (now - this.lastKnockAt < 0.12) return;
         this.lastKnockAt = now;
 
+        const base = Math.max(95, 250 - size * 36);
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const g = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(190, now);
-        osc.frequency.exponentialRampToValueAtTime(95, now + 0.06);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.065, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.52, now + 0.065);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.08, now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(g);
+        this.connectOut(g, 0, false);
+        osc.start(now); osc.stop(now + 0.08);
+      }
+
+      // Off-screen threat proximity heartbeat (55Hz stereo-panned lub-dub)
+      playHeartbeat(intensity = 0.5, pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const interval = 0.72 - intensity * 0.36; // faster as predator nears
+        if (now - this.lastHeartAt < interval) return;
+        this.lastHeartAt = now;
+
+        [0, 0.13].forEach((offset, idx) => {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(idx === 0 ? 64 : 52, t);
+          osc.frequency.exponentialRampToValueAtTime(34, t + 0.11);
+          const vol = (0.04 + intensity * 0.13) * (idx === 0 ? 1.0 : 0.72);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+          osc.connect(g);
+          this.connectOut(g, pan, false);
+          osc.start(t); osc.stop(t + 0.14);
+        });
+      }
+
+      // Distant stereo-panned rumble when off-screen rival devours a building
+      playDistantRumble(attenuation = 0.5, pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastRumbleAt < 0.35) return;
+        this.lastRumbleAt = now;
+
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(82, now);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.11 * attenuation, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+        osc.connect(g);
+        this.connectOut(g, pan, false);
+        osc.start(now); osc.stop(now + 0.32);
+      }
+
+      playItem(kind) {
+        if (this.muted || !this.ctx) return;
+        const seq =
+          kind === 'surge'  ? [392, 523.25, 783.99, 1046.5] :
+          kind === 'magnet' ? [587.33, 783.99, 1174.66] :
+                              [659.25, 880.0, 1318.51];
+        this.playChord(seq, 0.12);
+      }
+
+      playDropImpact() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Falling shimmer + resonant landing
+        const w = this.ctx.createOscillator();
+        const wg = this.ctx.createGain();
+        w.type = 'sine';
+        w.frequency.setValueAtTime(1180, now);
+        w.frequency.exponentialRampToValueAtTime(220, now + 0.32);
+        wg.gain.setValueAtTime(0.0001, now);
+        wg.gain.linearRampToValueAtTime(0.09, now + 0.03);
+        wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        w.connect(wg);
+        this.connectOut(wg, 0, true);
+        w.start(now); w.stop(now + 0.36);
+
+        const t = now + 0.28;
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(110, t);
+        sub.frequency.exponentialRampToValueAtTime(38, t + 0.35);
+        sg.gain.setValueAtTime(0.0001, t);
+        sg.gain.linearRampToValueAtTime(0.22, t + 0.015);
+        sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        sub.connect(sg);
+        this.connectOut(sg, 0, false);
+        sub.start(t); sub.stop(t + 0.4);
+      }
+
+      playChord(freqs, vol = 0.11) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        freqs.forEach((f, i) => {
+          const t = now + i * 0.045;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+          osc.connect(g);
+          this.connectOut(g, 0, true);
+          osc.start(t); osc.stop(t + 0.26);
+        });
       }
 
       playLevelUp() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 783.99, 1046.5].forEach((f, i) => {
-          const t = now + i * 0.05;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.11, t + 0.014);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.25);
-        });
+        this.playChord([523.25, 783.99, 1046.5], 0.11);
       }
 
-      playRivalEat() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 1046.5, 1318.5].forEach((f, i) => {
-          const t = now + i * 0.04;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(f, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.13, t + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.22);
-        });
+      playRivalEat(isBounty = false) {
+        this.playChord(isBounty ? [523.25, 659.25, 783.99, 1046.5, 1567.98] : [523.25, 659.25, 1046.5, 1318.5], 0.13);
       }
 
       playEaten() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const g = this.ctx.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(48, now + 0.36);
-
+        osc.frequency.exponentialRampToValueAtTime(46, now + 0.38);
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.setValueAtTime(840, now);
-        filter.frequency.exponentialRampToValueAtTime(140, now + 0.36);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.42);
+        filter.frequency.exponentialRampToValueAtTime(140, now + 0.38);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.15, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        osc.connect(filter); filter.connect(g);
+        this.connectOut(g, 0, false);
+        osc.start(now); osc.stop(now + 0.44);
       }
 
-      playTick() {
+      playTick(secLeft = 10) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
+        const freq = secLeft <= 5 ? 980 + (5 - secLeft) * 65 : 880;
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const g = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(960, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.08, now + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.055);
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(secLeft <= 3 ? 0.1 : 0.07, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        osc.connect(g);
+        this.connectOut(g, 0, false);
+        osc.start(now); osc.stop(now + 0.055);
       }
 
       playFinish(isWin) {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const seq = isWin ? [523.25, 659.25, 783.99, 1046.5] : [440, 392, 329.63];
-        seq.forEach((f, i) => {
-          const t = now + i * 0.075;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.3);
-        });
+        this.playChord(isWin ? [523.25, 659.25, 783.99, 1046.5] : [440, 392, 329.63], 0.12);
       }
     }
 
     const sound = new SoundEngine();
 
     // =========================================================================
-    // PROCEDURAL TEXTURES (Swiss City Masterplan + Architectural Windows + Abyss)
+    // PROCEDURAL TEXTURES FOR ALL 3 ARCHITECTURAL STAGES
     // =========================================================================
-    function createCityGroundTexture() {
+    const groundTextures = {};
+
+    function createStageGroundTexture(stageId) {
+      if (groundTextures[stageId]) return groundTextures[stageId];
       const size = 2048;
       const cv = document.createElement('canvas');
       cv.width = size;
       cv.height = size;
       const ctx = cv.getContext('2d');
 
-      const worldSpan = ARENA_HALF * 2; // 132 units
+      const worldSpan = ARENA_HALF * 2;
       const toPx = (u) => ((u + ARENA_HALF) / worldSpan) * size;
       const scalePx = (len) => (len / worldSpan) * size;
 
-      // 1. Archival warm Swiss paper base
+      // Archival Swiss paper base
       ctx.fillStyle = '#f3f2ee';
       ctx.fillRect(0, 0, size, size);
 
-      // Subtle architectural blueprint grid
+      // Subtle drafting grid
       ctx.strokeStyle = 'rgba(22, 22, 26, 0.032)';
       ctx.lineWidth = 1.5;
-      const gridStep = 4;
-      for (let g = -ARENA_HALF; g <= ARENA_HALF; g += gridStep) {
+      for (let g = -ARENA_HALF; g <= ARENA_HALF; g += 4) {
         const p = toPx(g);
         ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
       }
 
-      // Helper for rounded rect in world units
       const fillBlock = (x, z, w, h, color, r = 1.2) => {
-        const px = toPx(x - w / 2);
-        const pz = toPx(z - h / 2);
-        const pw = scalePx(w);
-        const ph = scalePx(h);
-        const pr = scalePx(r);
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.roundRect(px, pz, pw, ph, pr);
+        ctx.roundRect(toPx(x - w / 2), toPx(z - h / 2), scalePx(w), scalePx(h), scalePx(r));
         ctx.fill();
       };
 
       const strokeBlock = (x, z, w, h, color, lw = 2, r = 1.2) => {
-        const px = toPx(x - w / 2);
-        const pz = toPx(z - h / 2);
-        const pw = scalePx(w);
-        const ph = scalePx(h);
-        const pr = scalePx(r);
         ctx.strokeStyle = color;
         ctx.lineWidth = lw;
         ctx.beginPath();
-        ctx.roundRect(px, pz, pw, ph, pr);
+        ctx.roundRect(toPx(x - w / 2), toPx(z - h / 2), scalePx(w), scalePx(h), scalePx(r));
         ctx.stroke();
       };
 
-      // 2. Main Boulevard Road Network (Cross avenues + outer ring avenue)
-      const drawRoadRect = (x, z, w, h) => {
-        const px = toPx(x - w / 2);
-        const pz = toPx(z - h / 2);
-        ctx.fillStyle = '#dfddd4';
-        ctx.fillRect(px, pz, scalePx(w), scalePx(h));
-      };
-
-      // Inner ring road around central park (at +-21) & cross boulevards
-      drawRoadRect(0, 0, 124, 9.6);      // East-West main boulevard
-      drawRoadRect(0, 0, 9.6, 124);      // North-South main boulevard
-      drawRoadRect(0, -56, 124, 7.6);    // North perimeter road
-      drawRoadRect(0, 56, 124, 7.6);     // South perimeter road
-      drawRoadRect(-56, 0, 7.6, 124);    // West perimeter road
-      drawRoadRect(56, 0, 7.6, 124);     // East perimeter road
-
-      // Sidewalk kerbs along main roads
-      ctx.strokeStyle = 'rgba(22, 22, 26, 0.14)';
-      ctx.lineWidth = 2.5;
-      const roadLines = [-4.8, 4.8];
-      roadLines.forEach((o) => {
-        ctx.beginPath();
-        ctx.moveTo(toPx(-62), toPx(o)); ctx.lineTo(toPx(62), toPx(o));
-        ctx.moveTo(toPx(o), toPx(-62)); ctx.lineTo(toPx(o), toPx(62));
-        ctx.stroke();
-      });
-
-      // Road center dashes
-      ctx.save();
-      ctx.strokeStyle = '#faf9f5';
-      ctx.lineWidth = 3.5;
-      ctx.setLineDash([scalePx(2.2), scalePx(2.2)]);
-      ctx.beginPath();
-      ctx.moveTo(toPx(-52), toPx(0)); ctx.lineTo(toPx(52), toPx(0));
-      ctx.moveTo(toPx(0), toPx(-52)); ctx.lineTo(toPx(0), toPx(52));
-      ctx.stroke();
-      ctx.restore();
-
-      // 3. Central Park Plaza (overlaps center cleanly as a Swiss civic roundabout park!)
-      fillBlock(0, 0, 34, 34, '#faf9f5', 4.5);
-      strokeBlock(0, 0, 34, 34, 'rgba(22, 22, 26, 0.15)', 3, 4.5);
-      // Refined architectural sage-paper lawn inside park
-      fillBlock(0, 0, 29.5, 29.5, '#dde6de', 3.4);
-
-      // Park cardinal promenade paths
-      ctx.strokeStyle = '#f5f4f0';
-      ctx.lineWidth = scalePx(2.8);
-      ctx.beginPath();
-      ctx.moveTo(toPx(-15), toPx(0)); ctx.lineTo(toPx(15), toPx(0));
-      ctx.moveTo(toPx(0), toPx(-15)); ctx.lineTo(toPx(0), toPx(15));
-      ctx.stroke();
-
-      // Central circular courtyard plaza with subtle Swiss architectural ring mosaic
-      ctx.fillStyle = '#f7f6f2';
-      ctx.beginPath();
-      ctx.arc(toPx(0), toPx(0), scalePx(7.4), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 158, 145, 0.30)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(22, 22, 26, 0.08)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(toPx(0), toPx(0), scalePx(4.2), 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Crosswalks at the 4 park entrances
       const drawCrosswalk = (cx, cz, horiz) => {
         ctx.fillStyle = '#faf9f6';
         for (let s = -2; s <= 2; s++) {
@@ -1239,68 +1518,239 @@
           }
         }
       };
-      drawCrosswalk(-19, 0, true);
-      drawCrosswalk(19, 0, true);
-      drawCrosswalk(0, -19, false);
-      drawCrosswalk(0, 19, false);
 
-      // 4. Four Distinct Architectural Quadrants (subtle paper plinth pads)
-      // SE: Parking & Market Plaza (x: 28, z: 28)
-      fillBlock(31, 31, 38, 38, '#efeee9', 2.0);
-      strokeBlock(31, 31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
-      // Parking bay markings in SE
-      ctx.strokeStyle = 'rgba(22, 22, 26, 0.14)';
-      ctx.lineWidth = 2;
-      for (let row = 0; row < 2; row++) {
-        const rz = 21 + row * 12;
-        for (let bay = 0; bay < 5; bay++) {
-          const bx = 17 + bay * 6.5;
-          ctx.strokeRect(toPx(bx - 2.2), toPx(rz - 3.0), scalePx(4.4), scalePx(6.0));
+      if (stageId === 'plaza') {
+        // STAGE 01: PLAZA (Classic Swiss City Masterplan)
+        const drawRoad = (x, z, w, h) => {
+          ctx.fillStyle = '#dfddd4';
+          ctx.fillRect(toPx(x - w / 2), toPx(z - h / 2), scalePx(w), scalePx(h));
+        };
+        drawRoad(0, 0, 124, 9.6);
+        drawRoad(0, 0, 9.6, 124);
+        drawRoad(0, -56, 124, 7.6);
+        drawRoad(0, 56, 124, 7.6);
+        drawRoad(-56, 0, 7.6, 124);
+        drawRoad(56, 0, 7.6, 124);
+
+        ctx.strokeStyle = 'rgba(22, 22, 26, 0.14)';
+        ctx.lineWidth = 2.5;
+        [-4.8, 4.8].forEach((o) => {
+          ctx.beginPath();
+          ctx.moveTo(toPx(-62), toPx(o)); ctx.lineTo(toPx(62), toPx(o));
+          ctx.moveTo(toPx(o), toPx(-62)); ctx.lineTo(toPx(o), toPx(62));
+          ctx.stroke();
+        });
+
+        ctx.save();
+        ctx.strokeStyle = '#faf9f5';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([scalePx(2.2), scalePx(2.2)]);
+        ctx.beginPath();
+        ctx.moveTo(toPx(-52), toPx(0)); ctx.lineTo(toPx(52), toPx(0));
+        ctx.moveTo(toPx(0), toPx(-52)); ctx.lineTo(toPx(0), toPx(52));
+        ctx.stroke();
+        ctx.restore();
+
+        // Central Park
+        fillBlock(0, 0, 34, 34, '#faf9f5', 4.5);
+        strokeBlock(0, 0, 34, 34, 'rgba(22, 22, 26, 0.15)', 3, 4.5);
+        fillBlock(0, 0, 29.5, 29.5, '#dde6de', 3.4);
+
+        ctx.strokeStyle = '#f5f4f0';
+        ctx.lineWidth = scalePx(2.8);
+        ctx.beginPath();
+        ctx.moveTo(toPx(-15), toPx(0)); ctx.lineTo(toPx(15), toPx(0));
+        ctx.moveTo(toPx(0), toPx(-15)); ctx.lineTo(toPx(0), toPx(15));
+        ctx.stroke();
+
+        ctx.fillStyle = '#f7f6f2';
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(7.4), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 158, 145, 0.30)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(22, 22, 26, 0.08)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(4.2), 0, Math.PI * 2);
+        ctx.stroke();
+
+        drawCrosswalk(-19, 0, true);
+        drawCrosswalk(19, 0, true);
+        drawCrosswalk(0, -19, false);
+        drawCrosswalk(0, 19, false);
+
+        // 4 District plinths
+        fillBlock(31, 31, 38, 38, '#efeee9', 2.0);
+        strokeBlock(31, 31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
+        ctx.strokeStyle = 'rgba(22, 22, 26, 0.14)';
+        ctx.lineWidth = 2;
+        for (let row = 0; row < 2; row++) {
+          const rz = 21 + row * 12;
+          for (let bay = 0; bay < 5; bay++) {
+            const bx = 17 + bay * 6.5;
+            ctx.strokeRect(toPx(bx - 2.2), toPx(rz - 3.0), scalePx(4.4), scalePx(6.0));
+          }
         }
+        fillBlock(-31, 31, 38, 38, '#f6f5f0', 2.0);
+        strokeBlock(-31, 31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
+        fillBlock(-31, 31, 14, 14, '#dde6de', 7);
+        fillBlock(-31, -31, 38, 38, '#f5f4ef', 2.0);
+        strokeBlock(-31, -31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
+        fillBlock(31, -31, 38, 38, '#eceae3', 2.0);
+        strokeBlock(31, -31, 38, 38, 'rgba(22, 22, 26, 0.11)', 2, 2.0);
+      } else if (stageId === 'canal') {
+        // STAGE 02: CANAL (Twin Islands Linked by 3 Architectural Bridges)
+        // North & South Island Plinths
+        fillBlock(0, -37, 118, 46, '#f6f5f0', 2.5);
+        fillBlock(0, 37, 118, 46, '#f6f5f0', 2.5);
+
+        // Canal-side boulevards
+        ctx.fillStyle = '#dfddd4';
+        ctx.fillRect(toPx(-60), toPx(-18), scalePx(120), scalePx(8));
+        ctx.fillRect(toPx(-60), toPx(10), scalePx(120), scalePx(8));
+
+        // Central Teal-Tinted Architectural Water Canal (z in [-8, 8])
+        ctx.fillStyle = '#cfe5e2';
+        ctx.fillRect(toPx(-66), toPx(-8), scalePx(132), scalePx(16));
+        // Subtle architectural water contour lines
+        ctx.strokeStyle = 'rgba(0, 158, 145, 0.18)';
+        ctx.lineWidth = 2;
+        [-4.5, 0, 4.5].forEach((wz) => {
+          ctx.beginPath();
+          ctx.moveTo(toPx(-66), toPx(wz));
+          ctx.lineTo(toPx(66), toPx(wz));
+          ctx.stroke();
+        });
+
+        // Concrete canal embankments
+        ctx.strokeStyle = 'rgba(22, 22, 26, 0.35)';
+        ctx.lineWidth = 5;
+        [-8.1, 8.1].forEach((ez) => {
+          ctx.beginPath();
+          ctx.moveTo(toPx(-66), toPx(ez)); ctx.lineTo(toPx(66), toPx(ez));
+          ctx.stroke();
+        });
+
+        // 3 Architectural Bridges crossing the canal!
+        // Grand Central Civic Bridge Plaza (x in [-11, 11])
+        fillBlock(0, 0, 22, 20, '#faf9f5', 1.4);
+        strokeBlock(0, 0, 22, 20, 'rgba(22, 22, 26, 0.25)', 3.5, 1.4);
+        ctx.strokeStyle = 'rgba(0, 158, 145, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(6.5), 0, Math.PI * 2);
+        ctx.stroke();
+
+        // West & East Traffic Bridges (x = -38, x = +38, width 12)
+        [-38, 38].forEach((bx) => {
+          fillBlock(bx, 0, 12, 20, '#e5e3da', 0.8);
+          strokeBlock(bx, 0, 12, 20, 'rgba(22, 22, 26, 0.24)', 3, 0.8);
+          ctx.save();
+          ctx.strokeStyle = '#faf9f6';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([scalePx(1.8), scalePx(1.8)]);
+          ctx.beginPath();
+          ctx.moveTo(toPx(bx), toPx(-14)); ctx.lineTo(toPx(bx), toPx(14));
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // North & South Park Gardens
+        fillBlock(0, -34, 34, 20, '#dde6de', 3);
+        fillBlock(0, 34, 34, 20, '#dde6de', 3);
+
+        // Road center dashes along embankments
+        ctx.save();
+        ctx.strokeStyle = '#faf9f6';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([scalePx(2.4), scalePx(2.4)]);
+        ctx.beginPath();
+        ctx.moveTo(toPx(-56), toPx(-14)); ctx.lineTo(toPx(56), toPx(-14));
+        ctx.moveTo(toPx(-56), toPx(14)); ctx.lineTo(toPx(56), toPx(14));
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // STAGE 03: RING (Concentric Swiss Arena — Outer Parks -> Central Citadel!)
+        // Outer lush park ring (r = 58)
+        ctx.fillStyle = '#dde6de';
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(59), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer circular boulevard (r = 45)
+        ctx.strokeStyle = '#dfddd4';
+        ctx.lineWidth = scalePx(9.5);
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(44), 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Mid residential ring (r = 39)
+        ctx.fillStyle = '#f5f4ef';
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(39), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner ring road (r = 25)
+        ctx.strokeStyle = '#dfddd4';
+        ctx.lineWidth = scalePx(7.5);
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(25), 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Cardinal radial spokes
+        ctx.strokeStyle = '#dfddd4';
+        ctx.lineWidth = scalePx(7);
+        ctx.beginPath();
+        ctx.moveTo(toPx(-58), toPx(0)); ctx.lineTo(toPx(58), toPx(0));
+        ctx.moveTo(toPx(0), toPx(-58)); ctx.lineTo(toPx(0), toPx(58));
+        ctx.stroke();
+
+        // Central Citadel Monolith Plaza (r = 18)
+        ctx.fillStyle = '#eae8e0';
+        ctx.beginPath();
+        ctx.arc(toPx(0), toPx(0), scalePx(19), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 158, 145, 0.35)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // 4 Outer Spawn Park Courtyards at N/S/E/W (r = 46)
+        [[0, 46], [0, -46], [46, 0], [-46, 0]].forEach(([px, pz]) => {
+          ctx.fillStyle = '#faf9f5';
+          ctx.beginPath();
+          ctx.arc(toPx(px), toPx(pz), scalePx(8.5), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0, 158, 145, 0.28)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        });
       }
 
-      // SW: Café & Courtyard Promenade (x: -31, z: 31)
-      fillBlock(-31, 31, 38, 38, '#f6f5f0', 2.0);
-      strokeBlock(-31, 31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
-      fillBlock(-31, 31, 14, 14, '#e5ebe6', 7);
-
-      // NW: Modernist Residential Block (x: -31, z: -31)
-      fillBlock(-31, -31, 38, 38, '#f5f4ef', 2.0);
-      strokeBlock(-31, -31, 38, 38, 'rgba(22, 22, 26, 0.09)', 2, 2.0);
-
-      // NE: Civic Downtown / Skyline Plinth (x: 31, z: -31)
-      fillBlock(31, -31, 38, 38, '#eceae3', 2.0);
-      strokeBlock(31, -31, 38, 38, 'rgba(22, 22, 26, 0.11)', 2, 2.0);
-
-      // 5. Outer Architectural Frame & Drafting Ticks
+      // Outer architectural frame
       strokeBlock(0, 0, ARENA_HALF * 2 - 2, ARENA_HALF * 2 - 2, 'rgba(22, 22, 26, 0.28)', 4, 0.5);
 
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
+      groundTextures[stageId] = tex;
       return tex;
     }
 
     function createWindowFacadeTexture(baseHex, windowHex, style = 'grid') {
-      const w = 128;
-      const h = 256;
+      const w = 128, h = 256;
       const cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = h;
+      cv.width = w; cv.height = h;
       const ctx = cv.getContext('2d');
-
       ctx.fillStyle = baseHex;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle architectural concrete floor seams
       ctx.fillStyle = 'rgba(22, 22, 26, 0.06)';
-      for (let y = 24; y < h - 18; y += 28) {
-        ctx.fillRect(0, y, w, 2);
-      }
+      for (let y = 24; y < h - 18; y += 28) ctx.fillRect(0, y, w, 2);
 
       ctx.fillStyle = windowHex;
       if (style === 'ribbon') {
-        // Swiss modernist horizontal ribbon windows
         for (let y = 16; y < h - 32; y += 28) {
           ctx.fillRect(10, y, w - 20, 12);
           ctx.fillStyle = baseHex;
@@ -1309,24 +1759,15 @@
           ctx.fillStyle = windowHex;
         }
       } else if (style === 'vertical') {
-        // High-rise vertical curtain fins
-        for (let x = 12; x < w - 12; x += 20) {
-          ctx.fillRect(x, 14, 10, h - 38);
-        }
+        for (let x = 12; x < w - 12; x += 20) ctx.fillRect(x, 14, 10, h - 38);
         ctx.fillStyle = baseHex;
-        for (let y = 44; y < h - 32; y += 36) {
-          ctx.fillRect(0, y, w, 6);
-        }
+        for (let y = 44; y < h - 32; y += 36) ctx.fillRect(0, y, w, 6);
       } else {
-        // Crisp square fenestration grid
         for (let y = 16; y < h - 34; y += 28) {
-          for (let x = 14; x < w - 16; x += 26) {
-            ctx.fillRect(x, y, 16, 14);
-          }
+          for (let x = 14; x < w - 16; x += 26) ctx.fillRect(x, y, 16, 14);
         }
       }
 
-      // Ground-floor architectural plinth band
       ctx.fillStyle = 'rgba(22, 22, 26, 0.1)';
       ctx.fillRect(0, h - 20, w, 20);
 
@@ -1339,25 +1780,19 @@
     function createAbyssTexture() {
       const s = 256;
       const cv = document.createElement('canvas');
-      cv.width = s;
-      cv.height = s;
+      cv.width = s; cv.height = s;
       const ctx = cv.getContext('2d');
-      ctx.clearRect(0, 0, s, s);
-
-      // Offset inner gradient creates convincing 3D cylindrical pit depth!
       const grad = ctx.createRadialGradient(s * 0.5, s * 0.56, s * 0.08, s * 0.5, s * 0.5, s * 0.49);
       grad.addColorStop(0.0, '#070709');
       grad.addColorStop(0.55, '#121216');
       grad.addColorStop(0.84, '#24242b');
       grad.addColorStop(0.95, '#34343e');
       grad.addColorStop(1.0, '#16161a');
-
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(s / 2, s / 2, s * 0.49, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle curved inner wall shadow arc at top edge
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -1379,11 +1814,15 @@
     const badgeIconCrown = document.getElementById('badge-icon-crown');
     const badgeIconPct = document.getElementById('badge-icon-pct');
     const miniStandings = document.getElementById('mini-standings');
+    const buffPill = document.getElementById('buff-pill');
+    const buffLabel = document.getElementById('buff-label');
+    const buffFill = document.getElementById('buff-fill');
     const timerBox = document.getElementById('timer-box');
     const timerVal = document.getElementById('timer-val');
     const sizeVal = document.getElementById('size-val');
-    const tierToast = document.getElementById('tier-toast');
-    const tierToastVal = document.getElementById('tier-toast-val');
+    const eventToast = document.getElementById('event-toast');
+    const eventToastIcon = document.getElementById('event-toast-icon');
+    const eventToastVal = document.getElementById('event-toast-val');
     const comboBadge = document.getElementById('combo-badge');
     const comboVal = document.getElementById('combo-val');
     const respawnIndicator = document.getElementById('respawn-indicator');
@@ -1391,7 +1830,11 @@
     const screenFx = document.getElementById('screen-fx');
     const joystickEl = document.getElementById('joystick');
     const joystickKnob = document.getElementById('joystick-knob');
-    const threatArrow = document.getElementById('threat-arrow');
+
+    const threatGlowEl = document.getElementById('presence-threat-glow');
+    const markerThreatEl = document.getElementById('marker-threat');
+    const markerPreyEl = document.getElementById('marker-prey');
+    const markerDropEl = document.getElementById('marker-drop');
 
     const startOverlay = document.getElementById('start-overlay');
     const resultOverlay = document.getElementById('result-overlay');
@@ -1409,13 +1852,14 @@
     const statCombo = document.getElementById('stat-combo');
     const resultBoard = document.getElementById('result-board');
     const modeBtns = document.querySelectorAll('.mode-btn');
+    const stageBtns = document.querySelectorAll('.stage-btn');
 
     // =========================================================================
     // THREE.JS SCENE & STUDIO MAQUETTE LIGHTING + SOFT SHADOWS
     // =========================================================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(COLORS.bg);
-    scene.fog = new THREE.Fog(COLORS.bg, 30, 82);
+    scene.fog = new THREE.Fog(COLORS.bg, 30, 84);
 
     const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 320);
     camera.position.set(0, 20, 15);
@@ -1434,7 +1878,6 @@
     renderer.toneMappingExposure = 1.08;
     canvasWrap.appendChild(renderer.domElement);
 
-    // Warm sunlit architectural studio lighting
     const hemiLight = new THREE.HemisphereLight(0xfffefb, 0xd8d7ce, 1.32);
     scene.add(hemiLight);
 
@@ -1447,37 +1890,28 @@
     sunLight.shadow.camera.far = 180;
     sunLight.shadow.bias = -0.0005;
     sunLight.shadow.normalBias = 0.04;
-    const SHADOW_EXTENT = 34;
-    sunLight.shadow.camera.left = -SHADOW_EXTENT;
-    sunLight.shadow.camera.right = SHADOW_EXTENT;
-    sunLight.shadow.camera.top = SHADOW_EXTENT;
-    sunLight.shadow.camera.bottom = -SHADOW_EXTENT;
     scene.add(sunLight);
     scene.add(sunLight.target);
 
-    // Cool subtle architectural rim fill
     const fillLight = new THREE.DirectionalLight(0xe4f3f1, 0.42);
     fillLight.position.set(-40, 28, -32);
     scene.add(fillLight);
 
-    // Outer infinite paper skirt (blends seamlessly with fog)
-    const skirtGeo = new THREE.PlaneGeometry(520, 520);
-    const skirtMat = new THREE.MeshBasicMaterial({ color: COLORS.bg });
-    const skirt = new THREE.Mesh(skirtGeo, skirtMat);
+    const skirt = new THREE.Mesh(
+      new THREE.PlaneGeometry(520, 520),
+      new THREE.MeshBasicMaterial({ color: COLORS.bg })
+    );
     skirt.rotation.x = -Math.PI / 2;
     skirt.position.y = -0.04;
     scene.add(skirt);
 
-    // Masterplan urban ground (unlit MeshBasicMaterial keeps archival #f3f2ee crisp!)
-    const cityGroundTex = createCityGroundTexture();
     const groundGeo = new THREE.PlaneGeometry(ARENA_HALF * 2, ARENA_HALF * 2);
-    const groundMat = new THREE.MeshBasicMaterial({ map: cityGroundTex });
+    const groundMat = new THREE.MeshBasicMaterial({ map: createStageGroundTexture('plaza') });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
     scene.add(ground);
 
-    // Dedicated soft shadow receiver plane right above ground (pure crisp shadows without muddying paper color!)
     const shadowPlane = new THREE.Mesh(
       groundGeo,
       new THREE.ShadowMaterial({ color: 0x16161a, opacity: 0.145 })
@@ -1497,19 +1931,22 @@
       cone: new THREE.ConeGeometry(0.58, 1.25, 8),
       sphere: new THREE.SphereGeometry(0.52, 10, 8),
       dodeca: new THREE.DodecahedronGeometry(0.55, 0),
-      octa: new THREE.OctahedronGeometry(0.55, 0),
+      octa: new THREE.OctahedronGeometry(0.6, 0),
       holeDisc: new THREE.CircleGeometry(1, 36),
       holeCollar: new THREE.RingGeometry(0.95, 1.13, 36),
       holeRimShadow: new THREE.RingGeometry(1.11, 1.22, 36),
       pulseRing: new THREE.RingGeometry(1.0, 1.14, 36),
+      crownRing: new THREE.RingGeometry(1.18, 1.26, 36),
+      itemRing: new THREE.RingGeometry(0.85, 1.05, 24),
       particle: new THREE.BoxGeometry(0.24, 0.24, 0.24)
     };
     GEOS.holeDisc.rotateX(-Math.PI / 2);
     GEOS.holeCollar.rotateX(-Math.PI / 2);
     GEOS.holeRimShadow.rotateX(-Math.PI / 2);
     GEOS.pulseRing.rotateX(-Math.PI / 2);
+    GEOS.crownRing.rotateX(-Math.PI / 2);
+    GEOS.itemRing.rotateX(-Math.PI / 2);
 
-    // Pre-generate crisp window facade textures for each visual state (pale, near, ink, teal)
     const facadeTex = {
       paleGrid: createWindowFacadeTexture('#f2f0ea', '#cbc8be', 'grid'),
       paleRibbon: createWindowFacadeTexture('#ebe9e1', '#c4c1b7', 'ribbon'),
@@ -1522,101 +1959,66 @@
       tealVert: createWindowFacadeTexture('#008a7e', '#57cfc4', 'vertical')
     };
 
-    const makeStd = (opts) => new THREE.MeshStandardMaterial({
-      roughness: 0.86,
-      metalness: 0.03,
-      ...opts
-    });
+    const makeStd = (opts) => new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.03, ...opts });
 
     const MATS = {
-      // Non-edible (too big -> wall obstacle): bright museum architectural maquette tones
-      pale: [
-        makeStd({ color: COLORS.stone1 }),
-        makeStd({ color: COLORS.stone2 }),
-        makeStd({ color: COLORS.stone3 })
-      ],
+      pale: [makeStd({ color: COLORS.stone1 }), makeStd({ color: COLORS.stone2 }), makeStd({ color: COLORS.stone3 })],
       paleCanopy: makeStd({ color: COLORS.canopyPale }),
       paleRoof: makeStd({ color: 0xfbfaf7 }),
-      paleFacade: [
-        makeStd({ map: facadeTex.paleGrid }),
-        makeStd({ map: facadeTex.paleRibbon }),
-        makeStd({ map: facadeTex.paleVert })
-      ],
+      paleFacade: [makeStd({ map: facadeTex.paleGrid }), makeStd({ map: facadeTex.paleRibbon }), makeStd({ map: facadeTex.paleVert })],
 
-      // Almost edible (radius * 0.92 .. 1.32 -> wobbles on bump!): subtle tinted stone hint
       near: makeStd({ color: COLORS.nearStone }),
       nearRoof: makeStd({ color: COLORS.nearRoof }),
       nearCanopy: makeStd({ color: COLORS.canopyNear }),
-      nearFacade: [
-        makeStd({ map: facadeTex.nearGrid }),
-        makeStd({ map: facadeTex.nearRibbon })
-      ],
+      nearFacade: [makeStd({ map: facadeTex.nearGrid }), makeStd({ map: facadeTex.nearRibbon })],
 
-      // Edible small/regular: crisp matte Swiss graphite ink (preserves 3D bevel facets)
-      edibleInk: [
-        makeStd({ color: 0x22222a, roughness: 0.74 }),
-        makeStd({ color: 0x2e2e38, roughness: 0.74 })
-      ],
+      edibleInk: [makeStd({ color: 0x22222a, roughness: 0.74 }), makeStd({ color: 0x2e2e38, roughness: 0.74 })],
       edibleInkRoof: makeStd({ color: 0x484855, roughness: 0.70 }),
-      edibleInkFacade: [
-        makeStd({ map: facadeTex.inkGrid, roughness: 0.74 }),
-        makeStd({ map: facadeTex.inkVert, roughness: 0.74 })
-      ],
+      edibleInkFacade: [makeStd({ map: facadeTex.inkGrid, roughness: 0.74 }), makeStd({ map: facadeTex.inkVert, roughness: 0.74 })],
 
-      // Prime edible (biggest juicy targets right now): signature Swiss Teal!
       edibleTeal: makeStd({ color: COLORS.accent, roughness: 0.68 }),
       edibleTealDeep: makeStd({ color: COLORS.accentDeep, roughness: 0.72 }),
       edibleTealRoof: makeStd({ color: 0x26b9ac, roughness: 0.65 }),
-      edibleTealFacade: [
-        makeStd({ map: facadeTex.tealGrid, roughness: 0.7 }),
-        makeStd({ map: facadeTex.tealVert, roughness: 0.7 })
-      ],
+      edibleTealFacade: [makeStd({ map: facadeTex.tealGrid, roughness: 0.7 }), makeStd({ map: facadeTex.tealVert, roughness: 0.7 })],
 
-      // Accent dark detail parts (tires, trunks, windows)
+      dropTeal: makeStd({ color: COLORS.accentBright, emissive: 0x00524b, emissiveIntensity: 0.35, roughness: 0.45 }),
+      dropCap: makeStd({ color: 0xfaf9f6, roughness: 0.5 }),
+
       darkDetail: makeStd({ color: COLORS.wheel, roughness: 0.8 }),
       trunkPale: makeStd({ color: 0x9b9990, roughness: 0.9 }),
 
-      // Hole visual materials
       abyss: new THREE.MeshBasicMaterial({ map: createAbyssTexture(), transparent: true }),
-      rimShadow: new THREE.MeshBasicMaterial({
-        color: COLORS.ink,
-        transparent: true,
-        opacity: 0.14,
-        depthWrite: false
-      }),
+      rimShadow: new THREE.MeshBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.14, depthWrite: false }),
+      crownTeal: new THREE.MeshBasicMaterial({ color: COLORS.accent, transparent: true, opacity: 0.55, depthWrite: false }),
+      itemTeal: makeStd({ color: COLORS.accent, emissive: 0x005850, emissiveIntensity: 0.28, roughness: 0.35 }),
+      itemInk: makeStd({ color: COLORS.ink, emissive: 0x004640, emissiveIntensity: 0.25, roughness: 0.4 }),
+      itemRingMat: new THREE.MeshBasicMaterial({ color: COLORS.accent, transparent: true, opacity: 0.5, depthWrite: false }),
+
       particleTeal: new THREE.MeshBasicMaterial({ color: COLORS.accent }),
       particleInk: new THREE.MeshBasicMaterial({ color: COLORS.ink }),
-      particleStone: new THREE.MeshBasicMaterial({ color: 0xc9c7be })
+      particlePaper: new THREE.MeshBasicMaterial({ color: 0xfaf9f6 })
     };
 
     // =========================================================================
-    // SPATIAL HASH GRID (O(1) nearby lookup for 350+ objects at 60fps)
+    // SPATIAL HASH GRID & PARTICLE POOL
     // =========================================================================
     const CELL_SIZE = 10;
     const spatialGrid = new Map();
-
-    function cellKey(cx, cz) {
-      return (cx + 32) * 64 + (cz + 32);
-    }
+    const cellKey = (cx, cz) => (cx + 32) * 64 + (cz + 32);
 
     function gridInsert(obj) {
-      const cx = Math.floor(obj.x / CELL_SIZE);
-      const cz = Math.floor(obj.z / CELL_SIZE);
-      const k = cellKey(cx, cz);
+      const k = cellKey(Math.floor(obj.x / CELL_SIZE), Math.floor(obj.z / CELL_SIZE));
       obj._cellKey = k;
-      let bucket = spatialGrid.get(k);
-      if (!bucket) {
-        bucket = [];
-        spatialGrid.set(k, bucket);
-      }
-      bucket.push(obj);
+      let b = spatialGrid.get(k);
+      if (!b) { b = []; spatialGrid.set(k, b); }
+      b.push(obj);
     }
 
     function gridRemove(obj) {
-      const bucket = spatialGrid.get(obj._cellKey);
-      if (!bucket) return;
-      const idx = bucket.indexOf(obj);
-      if (idx !== -1) bucket.splice(idx, 1);
+      const b = spatialGrid.get(obj._cellKey);
+      if (!b) return;
+      const idx = b.indexOf(obj);
+      if (idx !== -1) b.splice(idx, 1);
     }
 
     function gridUpdate(obj) {
@@ -1624,41 +2026,31 @@
       if (k !== obj._cellKey) {
         gridRemove(obj);
         obj._cellKey = k;
-        let bucket = spatialGrid.get(k);
-        if (!bucket) {
-          bucket = [];
-          spatialGrid.set(k, bucket);
-        }
-        bucket.push(obj);
+        let b = spatialGrid.get(k);
+        if (!b) { b = []; spatialGrid.set(k, b); }
+        b.push(obj);
       }
     }
 
     const _nearbyBuf = [];
-    function queryNearby(x, z, searchRadius) {
+    function queryNearby(x, z, r) {
       _nearbyBuf.length = 0;
-      const minX = Math.floor((x - searchRadius) / CELL_SIZE);
-      const maxX = Math.floor((x + searchRadius) / CELL_SIZE);
-      const minZ = Math.floor((z - searchRadius) / CELL_SIZE);
-      const maxZ = Math.floor((z + searchRadius) / CELL_SIZE);
+      const minX = Math.floor((x - r) / CELL_SIZE), maxX = Math.floor((x + r) / CELL_SIZE);
+      const minZ = Math.floor((z - r) / CELL_SIZE), maxZ = Math.floor((z + r) / CELL_SIZE);
       for (let cx = minX; cx <= maxX; cx++) {
         for (let cz = minZ; cz <= maxZ; cz++) {
-          const bucket = spatialGrid.get(cellKey(cx, cz));
-          if (!bucket) continue;
-          for (let i = 0; i < bucket.length; i++) {
-            _nearbyBuf.push(bucket[i]);
-          }
+          const b = spatialGrid.get(cellKey(cx, cz));
+          if (!b) continue;
+          for (let i = 0; i < b.length; i++) _nearbyBuf.push(b[i]);
         }
       }
       return _nearbyBuf;
     }
 
-    // =========================================================================
-    // PARTICLE POOL (Zero-GC Swiss Geometric Dust / Debris Burst)
-    // =========================================================================
     const fxGroup = new THREE.Group();
     scene.add(fxGroup);
 
-    const PARTICLE_COUNT = 54;
+    const PARTICLE_COUNT = 60;
     const particles = [];
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       const mesh = new THREE.Mesh(GEOS.particle, MATS.particleTeal);
@@ -1676,10 +2068,10 @@
         const spd = (1.6 + Math.random() * 3.4) * spread;
         p.active = true;
         p.life = 0;
-        p.maxLife = 0.28 + Math.random() * 0.2;
+        p.maxLife = 0.28 + Math.random() * 0.22;
         p.vx = Math.cos(ang) * spd;
         p.vz = Math.sin(ang) * spd;
-        p.vy = 2.6 + Math.random() * 2.8;
+        p.vy = 2.6 + Math.random() * 3.0;
         p.rot = (Math.random() - 0.5) * 10;
         p.baseScale = scale * (0.65 + Math.random() * 0.7);
         p.mesh.material = mat;
@@ -1690,16 +2082,16 @@
     }
 
     // =========================================================================
-    // WORLD OBJECTS: DESIGNED SWISS MINIATURE CITY
+    // WORLD PROPS, 3 STAGES, CONVOYS, LANDMARKS & COMEBACK DROP
     // =========================================================================
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
     const objects = [];
-    const movingObjects = []; // Gentle cruising cars & strolling park figures
+    const movingObjects = [];
+    const dropObjects = []; // High-mass comeback monoliths active on field
     let initialTotalObjects = 1;
 
-    // Each prop mesh carries role: 'body' | 'roof' | 'canopy' | 'facade' | 'detail'
     function buildArchitecturalProp(kind, size) {
       const group = new THREE.Group();
       const parts = [];
@@ -1727,7 +2119,6 @@
         add(GEOS.box, 'body', size * 1.15, size * 0.58, size * 1.15, 0, size * 0.29, 0);
         add(GEOS.dodeca, 'canopy', size * 0.92, size * 0.72, size * 0.92, 0, size * 0.85, 0);
       } else if (kind === 'person') {
-        // Minimalist architectural scale figure
         add(GEOS.cylLow, 'body', size * 0.48, size * 1.05, size * 0.48, 0, size * 0.52, 0);
         add(GEOS.sphere, 'roof', size * 0.46, size * 0.46, size * 0.46, 0, size * 1.24, 0);
       } else if (kind === 'bench') {
@@ -1751,11 +2142,9 @@
         add(GEOS.cylLow, 'body', size * 0.7, size * 0.12, size * 0.7, 0, size * 0.56, 0);
         add(GEOS.cone, 'roof', size * 1.42, size * 0.42, size * 1.42, 0, size * 1.42, 0);
       } else if (kind === 'car') {
-        // Sleek Dieter Rams–style minimalist vehicle
         add(GEOS.box, 'body', size * 1.72, size * 0.46, size * 0.92, 0, size * 0.35, 0);
         add(GEOS.box, 'roof', size * 0.94, size * 0.38, size * 0.78, -size * 0.08, size * 0.74, 0);
         add(GEOS.box, 'detail', size * 0.98, size * 0.26, size * 0.72, -size * 0.08, size * 0.72, 0);
-        // 4 subtle wheel blocks
         const wx = size * 0.52, wz = size * 0.46;
         add(GEOS.cylLow, 'detail', size * 0.32, size * 0.14, size * 0.32, -wx, size * 0.16, wz, 0, false).rotation.x = Math.PI / 2;
         add(GEOS.cylLow, 'detail', size * 0.32, size * 0.14, size * 0.32, wx, size * 0.16, wz, 0, false).rotation.x = Math.PI / 2;
@@ -1770,13 +2159,11 @@
         add(GEOS.cone, 'canopy', size * 1.15, size * 1.45, size * 1.15, 0, size * 1.55, 0);
         add(GEOS.cone, 'canopy', size * 0.82, size * 1.1, size * 0.82, 0, size * 2.25, 0);
       } else if (kind === 'house') {
-        // Modernist Swiss villa / stepped residence
         add(GEOS.box, 'facade', size * 1.38, size * 1.32, size * 1.18, 0, size * 0.66, 0);
         add(GEOS.box, 'roof', size * 1.46, size * 0.12, size * 1.26, 0, size * 1.36, 0);
         add(GEOS.box, 'body', size * 0.74, size * 0.66, size * 0.74, size * 0.22, size * 1.72, -size * 0.1);
         add(GEOS.box, 'roof', size * 0.82, size * 0.1, size * 0.82, size * 0.22, size * 2.08, -size * 0.1);
       } else if (kind === 'arch') {
-        // Civic modernist gateway / colonnade
         add(GEOS.box, 'body', size * 0.38, size * 1.75, size * 0.76, -size * 0.48, size * 0.875, 0);
         add(GEOS.box, 'body', size * 0.38, size * 1.75, size * 0.76, size * 0.48, size * 0.875, 0);
         add(GEOS.box, 'roof', size * 1.48, size * 0.42, size * 0.86, 0, size * 1.92, 0);
@@ -1785,11 +2172,20 @@
         add(GEOS.box, 'roof', size * 1.42, size * 0.14, size * 1.32, 0, size * 2.1, 0);
         add(GEOS.box, 'body', size * 0.44, size * 0.32, size * 0.44, -size * 0.22, size * 2.32, size * 0.16);
       } else if (kind === 'tower') {
-        // Stepped Zurich high-rise landmark
         add(GEOS.box, 'facade', size * 1.26, size * 2.45, size * 1.26, 0, size * 1.225, 0);
         add(GEOS.box, 'roof', size * 1.34, size * 0.14, size * 1.34, 0, size * 2.5, 0);
         add(GEOS.box, 'facade', size * 0.84, size * 1.15, size * 0.84, 0, size * 3.12, 0);
         add(GEOS.box, 'roof', size * 0.92, size * 0.12, size * 0.92, 0, size * 3.74, 0);
+      } else if (kind === 'landmark') {
+        // Signature Swiss Civic Monument / Clocktower Obelisk
+        add(GEOS.box, 'body', size * 1.48, size * 0.7, size * 1.48, 0, size * 0.35, 0);
+        add(GEOS.box, 'facade', size * 1.04, size * 2.8, size * 1.04, 0, size * 2.1, 0);
+        add(GEOS.box, 'roof', size * 1.16, size * 0.2, size * 1.16, 0, size * 3.55, 0);
+        add(GEOS.octa, 'roof', size * 0.85, size * 1.35, size * 0.85, 0, size * 4.35, 0);
+      } else if (kind === 'dropcube') {
+        // Glowing Comeback High-Mass Teal Monolith
+        add(GEOS.box, 'drop', size * 1.12, size * 1.5, size * 1.12, 0, size * 0.75, 0);
+        add(GEOS.box, 'dropcap', size * 1.22, size * 0.16, size * 1.22, 0, size * 1.56, 0);
       } else {
         // Twin monolith tower
         add(GEOS.box, 'body', size * 1.42, size * 0.65, size * 1.15, 0, size * 0.325, 0);
@@ -1801,9 +2197,9 @@
       return { group, parts, shadeIdx };
     }
 
-    function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null) {
+    function addCityObject(kind, size, x, z, rotY = 0, massMult = 1.0, motion = null, extra = {}) {
       const { group, parts, shadeIdx } = buildArchitecturalProp(kind, size);
-      group.position.set(x, 0, z);
+      group.position.set(x, extra.startY || 0, z);
       group.rotation.y = rotY;
       worldGroup.add(group);
 
@@ -1813,13 +2209,17 @@
         shadeIdx,
         kind,
         size,
-        colliderR: size * 0.66, // Tight architectural footprint for clean sliding collisions
+        colliderR: size * 0.66,
         mass: size * size * massMult,
         x,
         z,
         rotY,
-        visualState: -1, // 0: pale wall, 1: near wobble hint, 2: ink edible, 3: teal prime edible
+        visualState: -1,
         hopTimer: 0,
+        dropY: extra.startY || 0,
+        dropVel: 0,
+        isLandmark: !!extra.isLandmark,
+        isDrop: !!extra.isDrop,
         wobbleAngle: 0,
         wobbleVel: 0,
         wobbleAxisX: 0,
@@ -1839,185 +2239,418 @@
       objects.push(obj);
       gridInsert(obj);
       if (motion) movingObjects.push(obj);
+      if (obj.isDrop) dropObjects.push(obj);
       return obj;
     }
 
     function clearWorld() {
-      for (let i = 0; i < objects.length; i++) {
-        worldGroup.remove(objects[i].group);
-      }
+      for (let i = 0; i < objects.length; i++) worldGroup.remove(objects[i].group);
       objects.length = 0;
       movingObjects.length = 0;
+      dropObjects.length = 0;
       spatialGrid.clear();
     }
 
-    function buildSwissCity() {
+    function buildStage(stageId) {
       clearWorld();
+      groundMat.map = createStageGroundTexture(stageId);
+      groundMat.needsUpdate = true;
 
-      // -----------------------------------------------------------------------
-      // ZONE 1: CENTRAL PARK (Instant gratification opening zone around 0,0)
-      // -----------------------------------------------------------------------
-      // Inner ring of tiny bollards & cones right around player spawn (instant 10+ combo!)
+      if (stageId === 'plaza') {
+        buildStagePlaza();
+      } else if (stageId === 'canal') {
+        buildStageCanal();
+      } else {
+        buildStageRing();
+      }
+      initialTotalObjects = objects.length;
+    }
+
+    function buildStagePlaza() {
+      // Central Park opening ring
       for (let i = 0; i < 14; i++) {
         const a = (i / 14) * Math.PI * 2;
         const r = 4.6 + (i % 2) * 1.4;
         addCityObject(i % 2 === 0 ? 'bollard' : 'cone', 0.42 + (i % 3) * 0.05, Math.cos(a) * r, Math.sin(a) * r, a, 0.72);
       }
-
-      // Park benches arranged along the 4 inner plaza arcs
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const r = 8.4;
-        addCityObject('bench', 0.68, Math.cos(a) * r, Math.sin(a) * r, -a + Math.PI / 2, 0.82);
+        addCityObject('bench', 0.68, Math.cos(a) * 8.4, Math.sin(a) * 8.4, -a + Math.PI / 2, 0.82);
       }
-
-      // Dense park shrubs, planters & benches in the 4 park quadrants (clean non-overlapping spacing)
-      const parkQuads = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-      parkQuads.forEach(([sx, sz]) => {
-        // Neat rows of small planters along outer park edges
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
         for (let k = 0; k < 3; k++) {
           addCityObject('planter', 0.48, sx * (4.8 + k * 2.5), sz * 13.0, 0, 0.78);
           addCityObject('cone', 0.42, sx * 13.0, sz * (4.8 + k * 2.5), 0, 0.72);
         }
-        // Shrubs & landmark corner pine tree (tree unlocks at LV 2 right after park sweep!)
         addCityObject('bush', 0.82, sx * 7.8, sz * 9.8, Math.random() * 6, 0.88);
         addCityObject('bush', 0.88, sx * 10.2, sz * 6.8, Math.random() * 6, 0.88);
         addCityObject('tree', 1.48, sx * 12.2, sz * 12.2, Math.random() * 6, 0.98);
         addCityObject('lamp', 0.74, sx * 15.2, sz * 3.8, sx > 0 ? Math.PI : 0, 0.82);
       });
-
-      // Strolling minimalist pedestrians around the park ring!
       for (let i = 0; i < 10; i++) {
         const ang = (i / 10) * Math.PI * 2;
         const rad = 6.6 + (i % 2) * 3.8;
         addCityObject('person', 0.46, Math.cos(ang) * rad, Math.sin(ang) * rad, ang, 0.85, {
-          type: 'orbit',
-          cx: 0,
-          cz: 0,
-          r: rad,
-          angle: ang,
-          speed: (i % 2 === 0 ? 1 : -1) * (0.28 + Math.random() * 0.14)
+          type: 'orbit', cx: 0, cz: 0, r: rad, angle: ang, speed: (i % 2 === 0 ? 1 : -1) * (0.28 + Math.random() * 0.14)
         });
       }
 
-      // -----------------------------------------------------------------------
-      // ZONE 2: MAIN BOULEVARDS (Satisfying linear lines of lamps, cones & cruising cars!)
-      // -----------------------------------------------------------------------
+      // Main Boulevards + 3-vehicle Convoys!
       for (let d = 22; d <= 52; d += 5.5) {
         addCityObject('lamp', 0.76, d, -5.6, Math.PI / 2, 0.82);
         addCityObject('lamp', 0.76, -d, 5.6, -Math.PI / 2, 0.82);
         addCityObject('lamp', 0.76, -5.6, -d, 0, 0.82);
         addCityObject('lamp', 0.76, 5.6, d, Math.PI, 0.82);
-
         addCityObject('bollard', 0.46, d, 5.4, 0, 0.72);
         addCityObject('bollard', 0.46, -d, -5.4, 0, 0.72);
         addCityObject('bollard', 0.46, 5.4, -d, 0, 0.72);
         addCityObject('bollard', 0.46, -5.4, d, 0, 0.72);
       }
 
-      // Cruising minimalist vehicles on boulevards (unlock right after opening park sweep!)
-      const lanes = [
-        { axis: 'x', fixed: 2.2, min: 21, max: 54, dir: 1 },
-        { axis: 'x', fixed: -2.2, min: -54, max: -21, dir: -1 },
-        { axis: 'z', fixed: 2.2, min: 21, max: 54, dir: 1 },
-        { axis: 'z', fixed: -2.2, min: -54, max: -21, dir: -1 }
+      // Moving convoys (3 tightly spaced cars per boulevard!)
+      const convoys = [
+        { axis: 'x', fixed: 2.2, min: 20, max: 56, dir: 1 },
+        { axis: 'x', fixed: -2.2, min: -56, max: -20, dir: -1 },
+        { axis: 'z', fixed: 2.2, min: 20, max: 56, dir: 1 },
+        { axis: 'z', fixed: -2.2, min: -56, max: -20, dir: -1 }
       ];
-      lanes.forEach((lane, idx) => {
-        for (let c = 0; c < 2; c++) {
-          const t = lane.min + (lane.max - lane.min) * (0.25 + c * 0.5);
+      convoys.forEach((lane, idx) => {
+        for (let c = 0; c < 3; c++) {
+          const t = lane.min + 8 + c * 5.2;
           const x = lane.axis === 'x' ? t : lane.fixed;
           const z = lane.axis === 'z' ? t : lane.fixed;
           const rotY = lane.axis === 'x' ? (lane.dir > 0 ? 0 : Math.PI) : (lane.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
-          addCityObject(c === 0 ? 'car' : 'van', c === 0 ? 1.46 : 1.66, x, z, rotY, 1.05, {
-            type: 'lane',
-            axis: lane.axis,
-            min: lane.min,
-            max: lane.max,
-            dir: lane.dir,
-            speed: 3.4 + (idx % 2) * 0.9
+          addCityObject(c === 1 ? 'van' : 'car', c === 1 ? 1.62 : 1.44, x, z, rotY, 1.05, {
+            type: 'lane', axis: lane.axis, min: lane.min, max: lane.max, dir: lane.dir, speed: 3.6 + (idx % 2) * 0.7
           });
         }
       });
 
-      // -----------------------------------------------------------------------
-      // ZONE 3: SE QUADRANT — PARKING & MARKET PLAZA (Cars, Vans, Kiosks)
-      // -----------------------------------------------------------------------
+      // SE Parking & Market
       for (let row = 0; row < 2; row++) {
         const rz = 21 + row * 12;
         for (let bay = 0; bay < 5; bay++) {
           const bx = 17 + bay * 6.5;
           const isVan = (row + bay) % 4 === 0;
-          addCityObject(isVan ? 'van' : 'car', isVan ? 1.68 : 1.46, bx, rz, Math.PI / 2, 1.05);
+          addCityObject(isVan ? 'van' : 'car', isVan ? 1.66 : 1.46, bx, rz, Math.PI / 2, 1.05);
         }
       }
-      // Market stalls, cones & umbrellas along south edge of SE plaza
       for (let i = 0; i < 6; i++) {
         addCityObject(i % 2 === 0 ? 'kiosk' : 'umbrella', i % 2 === 0 ? 1.02 : 0.88, 16 + i * 5.8, 43.5, 0, 0.92);
         addCityObject('cone', 0.48, 15 + i * 5.8, 15.2, 0, 0.72);
       }
       addCityObject('midrise', 2.65, 44, 43, 0, 1.18);
 
-      // -----------------------------------------------------------------------
-      // ZONE 4: SW QUADRANT — CAFÉ COURTYARD & PROMENADE (Easy medium snacks!)
-      // -----------------------------------------------------------------------
+      // SW Café Courtyard
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
         addCityObject(i % 2 === 0 ? 'umbrella' : 'bench', i % 2 === 0 ? 0.84 : 0.70, -31 + Math.cos(a) * 9.5, 31 + Math.sin(a) * 9.5, -a, 0.88);
         addCityObject('planter', 0.52, -31 + Math.cos(a + 0.35) * 6.2, 31 + Math.sin(a + 0.35) * 6.2, 0, 0.75);
       }
-      const swSpots = [
+      [
         ['kiosk', 1.06, -18, 19], ['kiosk', 1.12, -18, 31], ['tree', 1.52, -18, 43],
         ['tree', 1.56, -44, 19], ['house', 2.05, -43, 31], ['house', 2.25, -43, 44],
         ['house', 1.98, -31, 45], ['arch', 2.15, -31, 17], ['car', 1.48, -22, 14]
-      ];
-      swSpots.forEach(([k, s, x, z]) => addCityObject(k, s, x, z, Math.random() * 0.4, 1.05));
+      ].forEach(([k, s, x, z]) => addCityObject(k, s, x, z, Math.random() * 0.4, 1.05));
 
-      // -----------------------------------------------------------------------
-      // ZONE 5: NW QUADRANT — MODERNIST RESIDENTIAL DISTRICT (Tier 3–4 Houses & Trees)
-      // -----------------------------------------------------------------------
-      const nwGrid = [
+      // NW Modernist Residential
+      [
         ['house', 1.95, -20, -20], ['house', 2.18, -32, -20], ['house', 2.38, -44, -20],
         ['house', 2.08, -20, -32], ['arch',  2.42, -32, -32], ['midrise', 2.75, -44, -32],
         ['house', 2.22, -20, -44], ['midrise', 2.85, -32, -44], ['midrise', 3.05, -44, -44]
-      ];
-      nwGrid.forEach(([k, s, x, z], idx) => {
+      ].forEach(([k, s, x, z], idx) => {
         addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), 1.12);
         addCityObject('bush', 0.86, x + 4.4, z + 3.6, 0, 0.85);
         addCityObject('tree', 1.52, x - 4.2, z + 4.2, 0, 0.96);
       });
-      for (let i = 0; i < 4; i++) {
-        addCityObject('car', 1.48, -16 - i * 8, -13.5, 0, 1.04);
-      }
+      for (let i = 0; i < 4; i++) addCityObject('car', 1.48, -16 - i * 8, -13.5, 0, 1.04);
 
-      // -----------------------------------------------------------------------
-      // ZONE 6: NE QUADRANT — CIVIC DOWNTOWN SKYLINE (Tier 4–5 Climax Towers!)
-      // -----------------------------------------------------------------------
-      const neGrid = [
+      // NE Downtown Skyline + Signature Landmark Clocktower!
+      [
         ['midrise', 2.55, 20, -19], ['midrise', 2.88, 32, -19], ['tower', 3.55, 44, -19],
-        ['midrise', 2.78, 20, -31], ['tower',   3.85, 32, -31], ['twin',  4.45, 44, -31],
-        ['tower',   3.45, 20, -44], ['twin',    4.25, 32, -44], ['tower', 5.05, 44, -44]
-      ];
-      neGrid.forEach(([k, s, x, z], idx) => {
-        addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), 1.28);
+        ['midrise', 2.78, 20, -31], ['landmark', 3.65, 32, -31], ['twin', 4.35, 44, -31],
+        ['tower',   3.45, 20, -44], ['twin',    4.15, 32, -44], ['tower', 4.85, 44, -44]
+      ].forEach(([k, s, x, z], idx) => {
+        addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), k === 'landmark' ? 2.1 : 1.28, null, { isLandmark: k === 'landmark' });
         addCityObject('planter', 0.56, x - 4.6, z + 4.8, 0, 0.78);
         addCityObject('bench', 0.72, x + 4.4, z + 4.8, 0, 0.82);
       });
 
-      // -----------------------------------------------------------------------
-      // ZONE 7: OUTER PERIMETER TREES & SCATTERED PROPS (Zero barren edges!)
-      // -----------------------------------------------------------------------
       for (let p = -56; p <= 56; p += 9.5) {
         addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, p, -61.5, p, 0.98);
         addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, p, 61.5, p, 0.98);
         addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, -61.5, p, p, 0.98);
         addCityObject('tree', 1.54 + (Math.abs(p) % 3) * 0.14, 61.5, p, p, 0.98);
       }
+    }
 
-      initialTotalObjects = objects.length;
+    function buildStageCanal() {
+      // STAGE 02: CANAL — Grand Central Bridge Plaza (0,0) + North/South Islands + 3 Bridges!
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        addCityObject(i % 2 === 0 ? 'bollard' : 'cone', 0.44, Math.cos(a) * 5.2, Math.sin(a) * 5.2, a, 0.75);
+      }
+      // Bridge promenade lamps & benches
+      [-8.5, 8.5].forEach((bx) => {
+        for (let bz = -7; bz <= 7; bz += 4.5) {
+          addCityObject('lamp', 0.74, bx, bz, bx > 0 ? Math.PI : 0, 0.82);
+        }
+      });
+
+      // Canal embankment promenades (North z=-10.2, South z=+10.2) — super satisfying long lines!
+      for (let x = -54; x <= 54; x += 5.5) {
+        if (Math.abs(x) < 11 || Math.abs(Math.abs(x) - 38) < 6.5) continue;
+        addCityObject('bollard', 0.46, x, -9.8, 0, 0.72);
+        addCityObject('bollard', 0.46, x, 9.8, 0, 0.72);
+        addCityObject('bench', 0.70, x, -19.5, 0, 0.84);
+        addCityObject('bench', 0.70, x, 19.5, Math.PI, 0.84);
+      }
+
+      // Canal-side traffic convoys (4 moving cars per side!)
+      [
+        { fixed: -14, min: -56, max: 56, dir: 1 },
+        { fixed: 14,  min: -56, max: 56, dir: -1 }
+      ].forEach((lane) => {
+        for (let g = 0; g < 2; g++) {
+          for (let c = 0; c < 3; c++) {
+            const x = -46 + g * 54 + c * 5.0;
+            addCityObject(c === 1 ? 'van' : 'car', c === 1 ? 1.62 : 1.44, x, lane.fixed, lane.dir > 0 ? 0 : Math.PI, 1.05, {
+              type: 'lane', axis: 'x', min: lane.min, max: lane.max, dir: lane.dir, speed: 3.9
+            });
+          }
+        }
+      });
+
+      // Parked cars neatly queued on the West & East Bridges (x = -38, +38)!
+      [-38, 38].forEach((bx) => {
+        for (let bz = -6; bz <= 6; bz += 4.0) {
+          addCityObject('car', 1.46, bx + (bz === 0 ? -1.8 : 1.8), bz, Math.PI / 2, 1.06);
+        }
+      });
+
+      // North & South Park Gardens (z = +-34)
+      [-1, 1].forEach((sz) => {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          addCityObject(i % 2 === 0 ? 'umbrella' : 'planter', i % 2 === 0 ? 0.84 : 0.52, Math.cos(a) * 8.5, sz * 34 + Math.sin(a) * 6.5, a, 0.85);
+        }
+        addCityObject('bush', 0.88, -11, sz * 30, 0, 0.88);
+        addCityObject('bush', 0.88, 11, sz * 30, 0, 0.88);
+        addCityObject('tree', 1.50, -14, sz * 38, 0, 0.98);
+        addCityObject('tree', 1.50, 14, sz * 38, 0, 0.98);
+        addCityObject('kiosk', 1.04, 0, sz * 26, 0, 0.92);
+        // Strolling people in both parks
+        for (let p = 0; p < 5; p++) {
+          const ang = (p / 5) * Math.PI * 2;
+          addCityObject('person', 0.46, Math.cos(ang) * 5.2, sz * 34 + Math.sin(ang) * 5.2, ang, 0.85, {
+            type: 'orbit', cx: 0, cz: sz * 34, r: 5.2, angle: ang, speed: sz * 0.34
+          });
+        }
+      });
+
+      // South Island West/East: Modernist Villas & Shops
+      [
+        ['house', 1.98, -28, 30], ['house', 2.18, -46, 30], ['arch', 2.25, -28, 46], ['midrise', 2.72, -46, 46],
+        ['house', 2.02,  28, 30], ['house', 2.24,  46, 30], ['midrise', 2.65, 28, 46], ['tower', 3.45, 46, 46]
+      ].forEach(([k, s, x, z], idx) => {
+        addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), 1.15);
+        addCityObject('tree', 1.52, x + 5.2, z - 4.4, 0, 0.98);
+      });
+
+      // North Island West/East: Skyline Towers & Grand Canal Landmark!
+      [
+        ['midrise', 2.62, -28, -30], ['tower', 3.55, -46, -30], ['tower', 3.85, -28, -47], ['twin', 4.35, -46, -47],
+        ['midrise', 2.68,  28, -30], ['tower', 3.65,  46, -30], ['landmark', 3.75, 28, -47], ['twin', 4.55, 46, -47]
+      ].forEach(([k, s, x, z], idx) => {
+        addCityObject(k, s, x, z, (idx % 2) * (Math.PI / 2), k === 'landmark' ? 2.1 : 1.25, null, { isLandmark: k === 'landmark' });
+        addCityObject('planter', 0.54, x - 4.5, z + 5.0, 0, 0.78);
+      });
+    }
+
+    function buildStageRing() {
+      // STAGE 03: RING — Inverted Concentric Arena! Outer Parks -> Central Citadel!
+      // 4 Outer Spawn Park Courtyards packed with immediate opening combos
+      [[0, 46], [0, -46], [46, 0], [-46, 0]].forEach(([px, pz]) => {
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          addCityObject(i % 2 === 0 ? 'bollard' : 'cone', 0.44, px + Math.cos(a) * 5.0, pz + Math.sin(a) * 5.0, a, 0.75);
+        }
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          addCityObject('bench', 0.68, px + Math.cos(a) * 7.8, pz + Math.sin(a) * 7.8, -a + Math.PI / 2, 0.84);
+        }
+      });
+
+      // Outer lush park ring (r = 53): dense shrubs, planters, umbrellas, trees!
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        const kind = i % 4 === 0 ? 'tree' : i % 4 === 1 ? 'bush' : i % 4 === 2 ? 'umbrella' : 'planter';
+        const sz = kind === 'tree' ? 1.50 : kind === 'bush' ? 0.86 : kind === 'umbrella' ? 0.84 : 0.50;
+        addCityObject(kind, sz, Math.cos(a) * 53.5, Math.sin(a) * 53.5, -a, 0.9);
+      }
+
+      // Outer ring road (r = 44): orbiting minimalist car convoys!
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        addCityObject(i % 3 === 0 ? 'van' : 'car', i % 3 === 0 ? 1.62 : 1.44, Math.cos(a) * 44, Math.sin(a) * 44, -a, 1.05, {
+          type: 'orbit', cx: 0, cz: 0, r: 44, angle: a, speed: 0.095
+        });
+      }
+
+      // Mid ring (r = 33): Modernist Houses, Arches, Kiosks & Lamps
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + 0.19;
+        const kind = i % 4 === 0 ? 'arch' : i % 4 === 1 ? 'kiosk' : 'house';
+        const sz = kind === 'kiosk' ? 1.06 : kind === 'arch' ? 2.18 : 2.02 + (i % 3) * 0.14;
+        addCityObject(kind, sz, Math.cos(a) * 33.5, Math.sin(a) * 33.5, -a, 1.1);
+        addCityObject('lamp', 0.74, Math.cos(a) * 26.5, Math.sin(a) * 26.5, -a, 0.82);
+      }
+
+      // Inner Citadel Ring (r = 13.5): High-rise Towers surrounding the Central Landmark!
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        addCityObject(i % 2 === 0 ? 'midrise' : 'tower', i % 2 === 0 ? 2.75 : 3.55, Math.cos(a) * 13.5, Math.sin(a) * 13.5, -a, 1.25);
+      }
+      // Grand Central Landmark Monument at (0, 0)!
+      addCityObject('landmark', 4.15, 0, 0, Math.PI / 4, 2.4, null, { isLandmark: true });
+
+      // Strolling figures along inner boulevard (r = 21)
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        addCityObject('person', 0.46, Math.cos(a) * 21, Math.sin(a) * 21, -a, 0.85, {
+          type: 'orbit', cx: 0, cz: 0, r: 21, angle: a, speed: -0.18
+        });
+      }
     }
 
     // =========================================================================
-    // ENTITIES (PLAYER + 3 PERSONALITY-TUNED CPU RIVALS)
+    // FIELD POWER-UP ITEMS (MAGNET / SURGE / RUSH) & 25S COMEBACK DROP
+    // =========================================================================
+    const itemsGroup = new THREE.Group();
+    scene.add(itemsGroup);
+    const fieldItems = []; // { mesh, ring, kind, x, z, phase, alive }
+    let itemSpawnTimer = 0;
+    let dropTriggered = false;
+
+    const ITEM_TYPES = [
+      { kind: 'magnet', label: 'MAGNET', dur: 6.0 },
+      { kind: 'surge',  label: 'SURGE',  dur: 5.0 },
+      { kind: 'rush',   label: 'RUSH',   dur: 5.0 }
+    ];
+
+    function getStageItemSpots() {
+      if (currentStage === 'canal') {
+        return [
+          { x: -24, z: -14 }, { x: 24, z: -14 }, { x: -24, z: 14 }, { x: 24, z: 14 },
+          { x: 0, z: -22 }, { x: 0, z: 22 }, { x: -38, z: 0 }, { x: 38, z: 0 }
+        ];
+      }
+      if (currentStage === 'ring') {
+        return [
+          { x: 28, z: 28 }, { x: -28, z: 28 }, { x: 28, z: -28 }, { x: -28, z: -28 },
+          { x: 0, z: 25 }, { x: 0, z: -25 }, { x: 25, z: 0 }, { x: -25, z: 0 }
+        ];
+      }
+      return [
+        { x: -22, z: 0 }, { x: 22, z: 0 }, { x: 0, z: -22 }, { x: 0, z: 22 },
+        { x: 28, z: 28 }, { x: -28, z: 28 }, { x: -28, z: -28 }, { x: 28, z: -28 }
+      ];
+    }
+
+    function clearFieldItems() {
+      for (let i = 0; i < fieldItems.length; i++) {
+        itemsGroup.remove(fieldItems[i].group);
+      }
+      fieldItems.length = 0;
+    }
+
+    function spawnFieldItem(forcedKind = null, forcedPos = null) {
+      if (fieldItems.length >= 3) return;
+      const spots = getStageItemSpots();
+      let chosen = forcedPos || spots[Math.floor(Math.random() * spots.length)];
+      if (!forcedPos) {
+        for (let tries = 0; tries < 8; tries++) {
+          const cand = spots[Math.floor(Math.random() * spots.length)];
+          const occupied = fieldItems.some((it) => Math.hypot(it.x - cand.x, it.z - cand.z) < 10);
+          if (!occupied) { chosen = cand; break; }
+        }
+      }
+
+      const def = forcedKind
+        ? ITEM_TYPES.find((t) => t.kind === forcedKind)
+        : ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
+
+      const group = new THREE.Group();
+      const crystal = new THREE.Mesh(GEOS.octa, def.kind === 'surge' ? MATS.itemInk : MATS.itemTeal);
+      crystal.scale.set(1.25, 1.75, 1.25);
+      crystal.position.y = 1.75;
+      crystal.castShadow = true;
+      group.add(crystal);
+
+      // Subtle architectural vertical light spire for effortless long-range readability
+      const beam = new THREE.Mesh(
+        GEOS.cylLow,
+        new THREE.MeshBasicMaterial({
+          color: def.kind === 'surge' ? COLORS.ink : COLORS.accent,
+          transparent: true,
+          opacity: 0.14,
+          depthWrite: false
+        })
+      );
+      beam.scale.set(0.32, 4.6, 0.32);
+      beam.position.y = 2.3;
+      group.add(beam);
+
+      const ring = new THREE.Mesh(GEOS.itemRing, MATS.itemRingMat);
+      ring.position.y = 0.05;
+      ring.scale.setScalar(1.45);
+      group.add(ring);
+
+      group.position.set(chosen.x, 0, chosen.z);
+      itemsGroup.add(group);
+
+      fieldItems.push({
+        group,
+        crystal,
+        ring,
+        kind: def.kind,
+        label: def.label,
+        dur: def.dur,
+        x: chosen.x,
+        z: chosen.z,
+        phase: Math.random() * Math.PI * 2,
+        alive: true
+      });
+    }
+
+    function triggerComebackDrop() {
+      dropTriggered = true;
+      // Pick an open plaza spot depending on stage
+      const dropCenter =
+        currentStage === 'canal' ? { x: 0, z: 0 } :
+        currentStage === 'ring'  ? { x: 0, z: 25 } :
+                                   { x: 0, z: 0 };
+
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const dx = dropCenter.x + Math.cos(a) * 4.4;
+        const dz = dropCenter.z + Math.sin(a) * 4.4;
+        // Small edible size (1.12) with 3.4x massive growth value!
+        const obj = addCityObject('dropcube', 1.12, dx, dz, a, 3.4, null, { isDrop: true, startY: 22 + i * 2.2 });
+        obj.visualState = 99;
+        for (let p = 0; p < obj.parts.length; p++) {
+          obj.parts[p].mesh.material = obj.parts[p].role === 'dropcap' ? MATS.dropCap : MATS.dropTeal;
+        }
+      }
+
+      sound.playDropImpact();
+      spawnPulse(dropCenter.x, dropCenter.z, 3.5, COLORS.accent);
+      showEventToast('◆', 'BONUS DROP', false);
+      camShake = Math.max(camShake, 0.35);
+    }
+
+    // =========================================================================
+    // ENTITIES (PLAYER + 3 CPU RIVALS + LEADER CROWN + SURGE SUPPORT)
     // =========================================================================
     const entitiesGroup = new THREE.Group();
     scene.add(entitiesGroup);
@@ -2025,34 +2658,31 @@
     const entities = [];
     const pulses = [];
 
-    function spawnPulse(x, z, startRadius, colorHex = COLORS.accent) {
+    function spawnPulse(x, z, startRadius, colorHex = COLORS.accent, dur = 0.38) {
       const mat = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.7,
         depthWrite: false
       });
       const mesh = new THREE.Mesh(GEOS.pulseRing, mat);
       mesh.position.set(x, 0.055, z);
       mesh.scale.setScalar(startRadius);
       entitiesGroup.add(mesh);
-      pulses.push({ mesh, mat, t: 0, dur: 0.36, startRadius });
+      pulses.push({ mesh, mat, t: 0, dur, startRadius });
     }
 
     function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
       const group = new THREE.Group();
 
-      // Soft outer ground drop lip
       const rimShadow = new THREE.Mesh(GEOS.holeRimShadow, MATS.rimShadow);
       rimShadow.position.y = 0.022;
       group.add(rimShadow);
 
-      // 3D Optical depth abyss disc
       const disc = new THREE.Mesh(GEOS.holeDisc, MATS.abyss);
       disc.position.y = 0.028;
       group.add(disc);
 
-      // Crisp architectural collar ring
       const collarMat = new THREE.MeshBasicMaterial({
         color: isPlayer ? COLORS.accent : COLORS.inkMid
       });
@@ -2060,9 +2690,14 @@
       collar.position.y = 0.036;
       group.add(collar);
 
-      // Subtle combo fever aura ring (player only)
-      let aura = null;
-      let auraMat = null;
+      // Subtle leader crown double-ring
+      const crownRing = new THREE.Mesh(GEOS.crownRing, MATS.crownTeal);
+      crownRing.position.y = 0.034;
+      crownRing.visible = false;
+      group.add(crownRing);
+
+      // Fever / Buff aura ring (player)
+      let aura = null, auraMat = null;
       if (isPlayer) {
         auraMat = new THREE.MeshBasicMaterial({
           color: COLORS.accent,
@@ -2076,7 +2711,7 @@
         group.add(aura);
       }
 
-      // Danger double-ring halo (shown on CPUs >= 1.28x larger than player)
+      // Danger double-ring halo (CPUs bigger than player)
       const dangerMat = new THREE.MeshBasicMaterial({
         color: COLORS.ink,
         transparent: true,
@@ -2098,6 +2733,7 @@
         isPlayer,
         group,
         collarMat,
+        crownRing,
         aura,
         auraMat,
         dangerHalo,
@@ -2108,6 +2744,7 @@
         vz: 0,
         radius: START_RADIUS,
         targetRadius: START_RADIUS,
+        effectiveRadius: START_RADIUS,
         maxRadius: START_RADIUS,
         bounceScale: 1,
         bounceVel: 0,
@@ -2115,9 +2752,13 @@
         alive: true,
         respawnTimer: 0,
         invulnTimer: 0,
-        pullTimer: 0,       // 0.42s escape grace before rival swallows player
+        pullTimer: 0,
         shrinkAnim: 0,
         swallowTarget: null,
+        buffKind: null,    // 'magnet' | 'surge' | 'rush'
+        buffTimer: 0,
+        buffDur: 1,
+        isLeader: false,
         aiDirX: 0,
         aiDirZ: 0,
         aiDecisionTimer: 0,
@@ -2126,25 +2767,71 @@
       };
     }
 
-    function initEntities() {
-      for (let i = 0; i < entities.length; i++) {
-        entitiesGroup.remove(entities[i].group);
+    function getStageSpawns() {
+      if (currentStage === 'canal') {
+        return [
+          { x: 0, z: 0 },     // Player on Grand Central Bridge Plaza!
+          { x: -24, z: -14 },
+          { x: 24, z: 14 },
+          { x: -24, z: 14 }
+        ];
       }
+      if (currentStage === 'ring') {
+        return [
+          { x: 0, z: 46 },    // Player in South Outer Park Courtyard!
+          { x: -46, z: 0 },
+          { x: 46, z: 0 },
+          { x: 0, z: -46 }
+        ];
+      }
+      return [
+        { x: 0, z: 0 },       // Player in Central Park!
+        { x: -36, z: 0 },
+        { x: 36, z: 0 },
+        { x: 0, z: 36 }
+      ];
+    }
+
+    function initEntities() {
+      for (let i = 0; i < entities.length; i++) entitiesGroup.remove(entities[i].group);
       entities.length = 0;
 
-      // Player starts right in the heart of Central Park!
-      entities.push(createEntity('you', 'YOU', true, 0, 0));
+      const sp = getStageSpawns();
+      entities.push(createEntity('you', 'YOU', true, sp[0].x, sp[0].z));
 
       if (gameMode !== 'solo') {
-        // 3 personality-tuned CPUs start cleanly on open boulevards (never stacked on top of cars!)
-        entities.push(createEntity('cpu1', 'CPU 1', false, -36, 0, { speedMult: 0.72, decisionDelay: 0.95, aggro: 0.35 }));
-        entities.push(createEntity('cpu2', 'CPU 2', false,  36, 0, { speedMult: 0.80, decisionDelay: 0.75, aggro: 0.55 }));
-        entities.push(createEntity('cpu3', 'CPU 3', false,  0, 36, { speedMult: 0.86, decisionDelay: 0.62, aggro: 0.75 }));
+        entities.push(createEntity('cpu1', 'CPU 1', false, sp[1].x, sp[1].z, { speedMult: 0.72, decisionDelay: 0.95, aggro: 0.35 }));
+        entities.push(createEntity('cpu2', 'CPU 2', false, sp[2].x, sp[2].z, { speedMult: 0.80, decisionDelay: 0.75, aggro: 0.55 }));
+        entities.push(createEntity('cpu3', 'CPU 3', false, sp[3].x, sp[3].z, { speedMult: 0.86, decisionDelay: 0.62, aggro: 0.75 }));
       }
     }
 
     // =========================================================================
-    // INPUT: RESPONSIVE SHORT-THROW VIRTUAL JOYSTICK + WASD / ARROWS
+    // CANAL STAGE TERRAIN COLLISION (Keep entities on land & 3 bridges!)
+    // =========================================================================
+    function resolveStageTerrain(ent) {
+      if (currentStage !== 'canal') return;
+      // Canal water band: z in [-8, 8], EXCEPT on the 3 bridges:
+      // Center bridge: |x| <= 10.6, West bridge: |x + 38| <= 5.6, East bridge: |x - 38| <= 5.6
+      const onCenter = Math.abs(ent.x) <= 10.6;
+      const onWest = Math.abs(ent.x + 38) <= 5.6;
+      const onEast = Math.abs(ent.x - 38) <= 5.6;
+      if (onCenter || onWest || onEast) return;
+
+      const waterHalf = 8.0 + ent.effectiveRadius * 0.85;
+      if (Math.abs(ent.z) < waterHalf) {
+        if (ent.z >= 0) {
+          ent.z = waterHalf;
+          if (ent.vz < 0) ent.vz = 0;
+        } else {
+          ent.z = -waterHalf;
+          if (ent.vz > 0) ent.vz = 0;
+        }
+      }
+    }
+
+    // =========================================================================
+    // INPUT: SHORT-THROW FLOATING VIRTUAL JOYSTICK + WASD / ARROWS
     // =========================================================================
     const input = {
       joyActive: false,
@@ -2155,7 +2842,7 @@
       joyY: 0,
       keys: new Set()
     };
-    const JOY_MAX_R = 34; // Short-throw for effortless thumb steering on iPhone
+    const JOY_MAX_R = 34;
 
     function updateJoystickVisual(dx, dy) {
       joystickEl.style.transform = `translate3d(${input.originX}px, ${input.originY}px, 0)`;
@@ -2174,7 +2861,6 @@
       input.originY = e.clientY;
       input.joyX = 0;
       input.joyY = 0;
-
       joystickEl.classList.add('visible');
       updateJoystickVisual(0, 0);
     }
@@ -2188,7 +2874,6 @@
       if (dist > JOY_MAX_R) {
         const nx = dx / dist;
         const ny = dy / dist;
-        // Tight dynamic anchor follow makes instant U-turns effortless!
         if (dist > JOY_MAX_R * 1.25) {
           input.originX = e.clientX - nx * JOY_MAX_R * 1.25;
           input.originY = e.clientY - ny * JOY_MAX_R * 1.25;
@@ -2221,12 +2906,8 @@
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerEnd);
     window.addEventListener('pointercancel', handlePointerEnd);
-    domEl.addEventListener('touchstart', (e) => {
-      if (gameState === 'playing') e.preventDefault();
-    }, { passive: false });
-    domEl.addEventListener('touchmove', (e) => {
-      if (gameState === 'playing') e.preventDefault();
-    }, { passive: false });
+    domEl.addEventListener('touchstart', (e) => { if (gameState === 'playing') e.preventDefault(); }, { passive: false });
+    domEl.addEventListener('touchmove', (e) => { if (gameState === 'playing') e.preventDefault(); }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
@@ -2246,29 +2927,27 @@
     });
 
     function getPlayerInputDir() {
-      let ix = 0;
-      let iz = 0;
+      let ix = 0, iz = 0;
       if (input.keys.has('KeyA') || input.keys.has('ArrowLeft')) ix -= 1;
       if (input.keys.has('KeyD') || input.keys.has('ArrowRight')) ix += 1;
       if (input.keys.has('KeyW') || input.keys.has('ArrowUp')) iz -= 1;
       if (input.keys.has('KeyS') || input.keys.has('ArrowDown')) iz += 1;
-
       if (ix !== 0 || iz !== 0) {
         const len = Math.hypot(ix, iz);
         return { x: ix / len, z: iz / len, mag: 1 };
       }
       if (input.joyActive) {
-        const mag = Math.min(1, Math.hypot(input.joyX, input.joyY));
-        return { x: input.joyX, z: input.joyY, mag };
+        return { x: input.joyX, z: input.joyY, mag: Math.min(1, Math.hypot(input.joyX, input.joyY)) };
       }
       return { x: 0, z: 0, mag: 0 };
     }
 
     // =========================================================================
-    // GAME STATE, MODES & LEVEL MILESTONES
+    // GAME STATE, MODES, STAGES & EVENT TOASTS
     // =========================================================================
-    let gameState = 'menu';     // 'menu' | 'playing' | 'result'
+    let gameState = 'menu';
     let gameMode = 'versus';    // 'solo' | 'versus' | 'onelife'
+    let currentStage = 'plaza'; // 'plaza' | 'canal' | 'ring'
     let timeLeft = MATCH_DURATION;
     let elapsedMatch = 0;
     let lastWholeSec = MATCH_DURATION;
@@ -2279,35 +2958,53 @@
     let fxTimer = 0;
     let hudSyncTimer = 0;
     let currentTierLevel = 1;
-    let tierToastTimer = 0;
+    let eventToastTimer = 0;
 
     const TIER_MILESTONES = [
-      { r: 2.15, label: 'LV 2' }, // Cars & Trees
-      { r: 3.15, label: 'LV 3' }, // Houses & Arches
-      { r: 4.55, label: 'LV 4' }, // Mid-Rise & Towers
-      { r: 6.40, label: 'LV 5' }  // Skyline Monoliths
+      { r: 2.10, label: 'LV 2' },
+      { r: 3.10, label: 'LV 3' },
+      { r: 4.50, label: 'LV 4' },
+      { r: 6.30, label: 'LV 5' }
     ];
 
-    const camState = {
-      x: 0,
-      z: 0,
-      y: 19,
-      back: 14,
-      fogNear: 30,
-      fogFar: 82
-    };
+    const camState = { x: 0, z: 0, y: 19, back: 14, fogNear: 30, fogFar: 84 };
+
+    function showEventToast(icon, text, dark = false) {
+      eventToastIcon.textContent = icon;
+      eventToastVal.textContent = text;
+      eventToast.classList.toggle('dark', dark);
+      eventToast.classList.add('show');
+      eventToastTimer = 1.9;
+    }
 
     function setGameMode(mode) {
       gameMode = mode;
-      modeBtns.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.mode === mode);
-      });
+      modeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === mode));
+    }
+
+    function setStage(stageId) {
+      currentStage = stageId;
+      stageBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.stage === stageId));
+      if (gameState !== 'playing') {
+        buildStage(stageId);
+        initEntities();
+        updateObjectVisualStates(START_RADIUS, true);
+      }
     }
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         sound.unlock();
+        sound.playClick();
         setGameMode(btn.dataset.mode);
+      });
+    });
+
+    stageBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick();
+        setStage(btn.dataset.stage);
       });
     });
 
@@ -2316,10 +3013,12 @@
       const muted = sound.toggleMute();
       soundIconOn.style.display = muted ? 'none' : 'block';
       soundIconOff.style.display = muted ? 'block' : 'none';
+      if (!muted) sound.playClick();
     });
 
     function startMatch() {
       sound.unlock();
+      sound.playClick();
       gameState = 'playing';
       timeLeft = MATCH_DURATION;
       elapsedMatch = 0;
@@ -2330,7 +3029,9 @@
       camShake = 0;
       fxTimer = 0;
       currentTierLevel = 1;
-      tierToastTimer = 0;
+      eventToastTimer = 0;
+      itemSpawnTimer = 4.0; // First field item appears quickly at ~4s
+      dropTriggered = false;
 
       for (let i = 0; i < pulses.length; i++) {
         entitiesGroup.remove(pulses[i].mesh);
@@ -2343,12 +3044,22 @@
         particles[i].mesh.visible = false;
       }
 
-      buildSwissCity();
+      clearFieldItems();
+      buildStage(currentStage);
       initEntities();
+      // Place 1 starter item right at the opening exit + 2 across the city!
+      const starterItemPos =
+        currentStage === 'canal' ? { x: 0, z: -13.5 } :
+        currentStage === 'ring'  ? { x: 11.5, z: 44.5 } :
+                                   { x: 10.5, z: 0 };
+      spawnFieldItem('magnet', starterItemPos);
+      spawnFieldItem('rush');
+      spawnFieldItem('surge');
       updateObjectVisualStates(START_RADIUS, true);
 
-      camState.x = 0;
-      camState.z = 0;
+      const p = entities[0];
+      camState.x = p.x;
+      camState.z = p.z;
       camState.y = 19;
       camState.back = 14;
 
@@ -2363,9 +3074,15 @@
       timerBox.classList.remove('urgent', 'pulse');
       timerVal.textContent = String(MATCH_DURATION);
       comboBadge.classList.remove('show', 'fever');
-      tierToast.classList.remove('show');
+      eventToast.classList.remove('show');
+      buffPill.classList.remove('show');
       respawnIndicator.classList.remove('show');
       screenFx.classList.remove('active');
+      threatGlowEl.style.opacity = '0';
+      markerThreatEl.classList.remove('show');
+      markerPreyEl.classList.remove('show');
+      markerDropEl.classList.remove('show');
+      sound.setFeverMix(false);
       updateHUD(true);
     }
 
@@ -2377,18 +3094,27 @@
       gameState = 'result';
       input.joyActive = false;
       joystickEl.classList.remove('visible');
-      threatArrow.classList.remove('show');
+      threatGlowEl.style.opacity = '0';
+      markerThreatEl.classList.remove('show');
+      markerPreyEl.classList.remove('show');
+      markerDropEl.classList.remove('show');
       respawnIndicator.classList.remove('show');
-      tierToast.classList.remove('show');
+      eventToast.classList.remove('show');
+      buffPill.classList.remove('show');
       hud.classList.add('hidden');
+      sound.setFeverMix(false);
 
       const player = entities[0];
       const clearedPct = Math.min(100, Math.round((player.eatenCount / Math.max(1, initialTotalObjects)) * 100));
 
+      resultTag.classList.remove('win', 'lose');
+
       if (gameMode === 'solo') {
+        const grade = clearedPct >= 70 ? 'S' : clearedPct >= 45 ? 'A' : clearedPct >= 25 ? 'B' : 'C';
         resultRank.textContent = clearedPct + '%';
-        resultRank.classList.toggle('win', clearedPct >= 40);
-        resultTag.textContent = clearedPct >= 95 ? 'CLEARED' : 'SOLO';
+        resultRank.classList.toggle('win', clearedPct >= 45);
+        resultTag.textContent = 'RANK ' + grade;
+        resultTag.classList.add(clearedPct >= 45 ? 'win' : 'lose');
         statSize.textContent = player.maxRadius.toFixed(1);
         statMidLabel.textContent = 'EATEN';
         statEaten.textContent = String(player.eatenCount);
@@ -2396,11 +3122,16 @@
         resultBoard.classList.add('hidden');
         sound.playFinish(clearedPct >= 35);
       } else {
+        const isEliminated = reasonTag === 'EATEN';
         const sorted = [...entities].sort((a, b) => b.radius - a.radius);
         const myRankIdx = sorted.findIndex((e) => e.isPlayer);
-        resultRank.textContent = RANK_LABELS[myRankIdx] || '4TH';
-        resultRank.classList.toggle('win', myRankIdx === 0);
-        resultTag.textContent = reasonTag;
+        const isWin = !isEliminated && myRankIdx === 0;
+
+        resultRank.textContent = isEliminated ? 'OUT' : (RANK_LABELS[myRankIdx] || '4TH');
+        resultRank.classList.toggle('win', isWin);
+        resultTag.textContent = isEliminated ? 'DEFEAT' : isWin ? 'WIN' : 'LOSE';
+        resultTag.classList.add(isWin ? 'win' : 'lose');
+
         statSize.textContent = player.maxRadius.toFixed(1);
         statMidLabel.textContent = 'EATEN';
         statEaten.textContent = String(player.eatenCount);
@@ -2418,47 +3149,38 @@
           `;
           resultBoard.appendChild(row);
         });
-        sound.playFinish(myRankIdx === 0);
+        sound.playFinish(isWin);
       }
 
       resultOverlay.classList.remove('hidden');
     }
 
     // =========================================================================
-    // 3-STAGE ARCHITECTURAL VISUAL STATE (Wall -> Near Wobble -> Edible Ink/Teal)
+    // 3-STAGE ARCHITECTURAL VISUAL STATE
     // =========================================================================
     function applyPropVisualState(obj, state) {
+      if (obj.isDrop) return; // Bonus monolith keeps glowing teal look
       const s = obj.shadeIdx;
       for (let i = 0; i < obj.parts.length; i++) {
         const { mesh, role } = obj.parts[i];
-        if (role === 'detail') {
-          mesh.material = MATS.darkDetail;
-          continue;
-        }
-        if (role === 'trunk') {
-          mesh.material = state >= 2 ? MATS.edibleInk[0] : MATS.trunkPale;
-          continue;
-        }
+        if (role === 'detail') { mesh.material = MATS.darkDetail; continue; }
+        if (role === 'trunk')  { mesh.material = state >= 2 ? MATS.edibleInk[0] : MATS.trunkPale; continue; }
 
         if (state === 0) {
-          // Pale architectural wall
           if (role === 'facade') mesh.material = MATS.paleFacade[s % 3];
           else if (role === 'roof') mesh.material = MATS.paleRoof;
           else if (role === 'canopy') mesh.material = MATS.paleCanopy;
           else mesh.material = MATS.pale[s % 3];
         } else if (state === 1) {
-          // Almost edible (subtle cool-teal stone hint)
           if (role === 'facade') mesh.material = MATS.nearFacade[s % 2];
           else if (role === 'roof') mesh.material = MATS.nearRoof;
           else if (role === 'canopy') mesh.material = MATS.nearCanopy;
           else mesh.material = MATS.near;
         } else if (state === 2) {
-          // Edible smaller item: deep matte Swiss ink
           if (role === 'facade') mesh.material = MATS.edibleInkFacade[s % 2];
           else if (role === 'roof') mesh.material = MATS.edibleInkRoof;
           else mesh.material = MATS.edibleInk[s % 2];
         } else {
-          // Prime edible (biggest juicy targets right now): signature Swiss Teal
           if (role === 'facade') mesh.material = MATS.edibleTealFacade[s % 2];
           else if (role === 'roof') mesh.material = MATS.edibleTealRoof;
           else mesh.material = s === 0 ? MATS.edibleTealDeep : MATS.edibleTeal;
@@ -2466,86 +3188,93 @@
       }
     }
 
-    function updateObjectVisualStates(playerRadius, immediate = false) {
-      const edibleThresh = playerRadius * EAT_RATIO;
-      const nearThresh = playerRadius * NEAR_RATIO;
-      const primeLower = playerRadius * 0.46;
+    function updateObjectVisualStates(effectiveRadius, immediate = false) {
+      const edibleThresh = effectiveRadius * EAT_RATIO;
+      const nearThresh = effectiveRadius * NEAR_RATIO;
+      const primeLower = effectiveRadius * 0.46;
 
       for (let i = 0; i < objects.length; i++) {
         const obj = objects[i];
-        if (!obj.alive || obj.swallowing) continue;
+        if (!obj.alive || obj.swallowing || obj.isDrop) continue;
 
         let nextState = 0;
-        if (obj.size < edibleThresh) {
-          nextState = obj.size >= primeLower ? 3 : 2;
-        } else if (obj.size < nearThresh) {
-          nextState = 1;
-        }
+        if (obj.size < edibleThresh) nextState = obj.size >= primeLower ? 3 : 2;
+        else if (obj.size < nearThresh) nextState = 1;
 
         if (nextState !== obj.visualState) {
           const newlyEdible = obj.visualState < 2 && nextState >= 2;
           obj.visualState = nextState;
           applyPropVisualState(obj, nextState);
-          if (!immediate && newlyEdible) {
-            obj.hopTimer = 0.3;
-          }
+          if (!immediate && newlyEdible) obj.hopTimer = 0.3;
         }
       }
     }
 
     // =========================================================================
-    // GROWTH, LEVEL-UP & RIVAL SWALLOW HANDLERS
+    // GROWTH, ITEMS, BOUNTY & RIVAL SWALLOW
     // =========================================================================
     function applyGrowth(entity, massGain) {
-      // Generous early growth for player; fair paced growth for CPUs so matches stay exciting & winnable
       const earlyBoost = entity.targetRadius < 2.6 ? 1.55 : entity.targetRadius < 4.5 ? 1.18 : 0.92;
       const roleMult = entity.isPlayer ? 1.0 : 0.56;
       const scaleDamp = 1 / (1 + entity.targetRadius * 0.048);
       const nextR = Math.sqrt(entity.targetRadius * entity.targetRadius + massGain * 0.72 * earlyBoost * roleMult * scaleDamp);
       entity.targetRadius = Math.min(MAX_RADIUS, nextR);
-      if (entity.targetRadius > entity.maxRadius) {
-        entity.maxRadius = entity.targetRadius;
-      }
+      if (entity.targetRadius > entity.maxRadius) entity.maxRadius = entity.targetRadius;
       entity.eatenCount += 1;
-
-      // Tactile elastic rim bounce
       entity.bounceVel = Math.min(2.2, entity.bounceVel + 1.15);
 
-      // Player tier milestone celebration
       if (entity.isPlayer) {
         for (let m = currentTierLevel - 1; m < TIER_MILESTONES.length; m++) {
           if (entity.targetRadius >= TIER_MILESTONES[m].r) {
             currentTierLevel = m + 2;
-            tierToastVal.textContent = TIER_MILESTONES[m].label;
-            tierToast.classList.add('show');
-            tierToastTimer = 1.6;
+            showEventToast('↑', TIER_MILESTONES[m].label, false);
             sound.playLevelUp();
-            spawnPulse(entity.x, entity.z, entity.radius * 1.15, COLORS.accent);
+            spawnPulse(entity.x, entity.z, entity.effectiveRadius * 1.15, COLORS.accent);
             camShake = Math.max(camShake, 0.24);
           }
         }
       }
     }
 
+    function applyItemBuff(ent, item) {
+      ent.buffKind = item.kind;
+      ent.buffTimer = item.dur;
+      ent.buffDur = item.dur;
+      spawnPulse(item.x, item.z, ent.effectiveRadius * 1.3, COLORS.accent);
+      emitParticles(item.x, item.z, 10, 1.4, MATS.particleTeal, 1.1);
+
+      if (ent.isPlayer) {
+        sound.playItem(item.kind);
+        showEventToast('◆', item.label, item.kind === 'surge');
+        buffLabel.textContent = item.label;
+        buffPill.classList.toggle('accent', item.kind !== 'surge');
+        buffPill.classList.add('show');
+        camShake = Math.max(camShake, 0.22);
+      }
+    }
+
     function handleEntityEaten(predator, victim) {
       if (!victim.alive || victim.invulnTimer > 0) return;
 
+      const isBounty = victim.isLeader && !victim.isPlayer;
       victim.alive = false;
       victim.shrinkAnim = 0.34;
       victim.swallowTarget = predator;
       victim.pullTimer = 0;
 
-      applyGrowth(predator, victim.radius * victim.radius * 0.8);
-      spawnPulse(predator.x, predator.z, predator.radius, predator.isPlayer ? COLORS.accent : COLORS.ink);
-      emitParticles(victim.x, victim.z, 12, victim.radius * 0.9, predator.isPlayer ? MATS.particleTeal : MATS.particleInk, 1.3);
+      const bountyMult = isBounty ? 1.5 : 1.0;
+      applyGrowth(predator, victim.radius * victim.radius * 0.85 * bountyMult);
+      spawnPulse(predator.x, predator.z, predator.effectiveRadius, predator.isPlayer ? COLORS.accent : COLORS.ink, 0.48);
+      emitParticles(victim.x, victim.z, 14, victim.radius * 0.9, predator.isPlayer ? MATS.particleTeal : MATS.particleInk, 1.35);
 
       if (predator.isPlayer) {
-        comboCount += 3;
+        comboCount += isBounty ? 5 : 3;
         if (comboCount > maxCombo) maxCombo = comboCount;
-        comboTimer = 2.2;
+        comboTimer = 2.4;
         showCombo();
-        sound.playRivalEat();
-        camShake = Math.max(camShake, 0.42);
+        sound.playRivalEat(isBounty);
+        if (isBounty) showEventToast('★', 'LEADER KO', false);
+        camShake = Math.max(camShake, isBounty ? 0.55 : 0.4);
       }
 
       if (victim.isPlayer) {
@@ -2555,6 +3284,9 @@
         screenFx.classList.add('active');
         comboCount = 0;
         comboBadge.classList.remove('show', 'fever');
+        victim.buffKind = null;
+        victim.buffTimer = 0;
+        buffPill.classList.remove('show');
 
         if (gameMode === 'onelife') {
           victim.respawnTimer = 0.72;
@@ -2568,11 +3300,7 @@
     }
 
     function respawnEntity(ent) {
-      // Pick a safe boulevard/plaza spot away from other entities
-      const candidates = [
-        { x: 0, z: 0 }, { x: -24, z: 0 }, { x: 24, z: 0 }, { x: 0, z: 24 }, { x: 0, z: -24 },
-        { x: -30, z: 30 }, { x: 30, z: 30 }, { x: -30, z: -30 }
-      ];
+      const candidates = getStageSpawns().concat(getStageItemSpots());
       let best = candidates[0];
       let bestMinD = -1;
       for (let c = 0; c < candidates.length; c++) {
@@ -2583,10 +3311,7 @@
           const d = Math.hypot(candidates[c].x - other.x, candidates[c].z - other.z);
           if (d < minD) minD = d;
         }
-        if (minD > bestMinD) {
-          bestMinD = minD;
-          best = candidates[c];
-        }
+        if (minD > bestMinD) { bestMinD = minD; best = candidates[c]; }
       }
 
       ent.x = best.x;
@@ -2596,6 +3321,7 @@
       const resetR = Math.max(START_RADIUS, ent.radius * 0.74);
       ent.radius = resetR;
       ent.targetRadius = resetR;
+      ent.effectiveRadius = resetR;
       ent.alive = true;
       ent.shrinkAnim = 0;
       ent.swallowTarget = null;
@@ -2606,9 +3332,7 @@
       ent.group.scale.setScalar(ent.radius);
       spawnPulse(ent.x, ent.z, ent.radius, ent.isPlayer ? COLORS.accent : COLORS.inkMid);
 
-      if (ent.isPlayer) {
-        respawnIndicator.classList.remove('show');
-      }
+      if (ent.isPlayer) respawnIndicator.classList.remove('show');
     }
 
     function showCombo() {
@@ -2619,72 +3343,65 @@
       }
     }
 
-    function getMoveSpeed(radius, isFever = false) {
-      const base = 9.8 + Math.pow(radius, 0.54) * 2.5;
-      return isFever ? base * 1.12 : base;
+    function getMoveSpeed(ent, isFever = false) {
+      let base = 9.8 + Math.pow(ent.radius, 0.54) * 2.5;
+      if (isFever) base *= 1.12;
+      if (ent.buffKind === 'rush') base *= 1.38;
+      return base;
     }
 
     // =========================================================================
-    // PHYSICAL WALL COLLISION + WOBBLE FOR NON-EDIBLE OBJECTS (Option A!)
+    // PHYSICAL COLLISION + WOBBLE + MAGNET SWALLOWING + OFF-SCREEN RUMBLE
     // =========================================================================
     function resolveEntityObjectPhysics(ent, dt) {
-      const searchR = ent.radius + 6.5;
+      const effR = ent.effectiveRadius;
+      const magnetBoost = ent.buffKind === 'magnet' ? 1.85 : 1.0;
+      const searchR = effR * magnetBoost + 6.5;
       const nearby = queryNearby(ent.x, ent.z, searchR);
-      const edibleThresh = ent.radius * EAT_RATIO;
-      const nearThresh = ent.radius * NEAR_RATIO;
+      const edibleThresh = effR * EAT_RATIO;
+      const nearThresh = effR * NEAR_RATIO;
 
       for (let i = 0; i < nearby.length; i++) {
         const obj = nearby[i];
-        if (!obj.alive || obj.swallowing) continue;
+        if (!obj.alive || obj.swallowing || obj.dropY > 0.6) continue;
 
         const dx = ent.x - obj.x;
         const dz = ent.z - obj.z;
         const distSq = dx * dx + dz * dz;
 
         if (obj.size >= edibleThresh) {
-          // TOO BIG: Solid obstacle! Smooth circular push-out & slide (never ghosts through!)
-          const minSep = ent.radius * 0.92 + obj.colliderR;
+          // Physical wall collision + smooth sliding
+          const minSep = effR * 0.92 + obj.colliderR;
           if (distSq < minSep * minSep) {
             const dist = Math.sqrt(distSq) || 0.001;
             const nx = dx / dist;
             const nz = dz / dist;
             const overlap = minSep - dist;
-
             ent.x += nx * overlap;
             ent.z += nz * overlap;
 
-            // Cancel inward velocity component so entity glides effortlessly around corners
             const vn = ent.vx * nx + ent.vz * nz;
             if (vn < 0) {
               ent.vx -= vn * nx;
               ent.vz -= vn * nz;
             }
 
-            // Almost-edible wobble feedback when player bumps it!
             if (ent.isPlayer && obj.size < nearThresh) {
               obj.wobbleAxisX = -nz;
               obj.wobbleAxisZ = nx;
               obj.wobbleVel = Math.max(obj.wobbleVel, 6.2);
-              sound.playKnock();
-              emitParticles(
-                obj.x + nx * obj.colliderR,
-                obj.z + nz * obj.colliderR,
-                2,
-                0.7,
-                MATS.particleTeal,
-                0.7
-              );
+              sound.playKnock(obj.size);
+              emitParticles(obj.x + nx * obj.colliderR, obj.z + nz * obj.colliderR, 2, 0.7, MATS.particleTeal, 0.7);
             }
           }
         } else {
-          // EDIBLE: Gentle rim magnet pull + realistic tip-and-drop swallowing!
-          const magnetR = ent.radius * 1.16 + obj.size * 0.12;
+          // Edible: rim magnet pull (boosted by MAGNET item!) + realistic tip-and-drop
+          const magnetR = (effR * 1.18 + obj.size * 0.14) * magnetBoost;
           if (distSq < magnetR * magnetR) {
             const dist = Math.sqrt(distSq) || 0.001;
-            const captureR = Math.max(ent.radius * 0.96 - obj.size * 0.14, ent.radius * 0.58);
+            const captureR = Math.max(effR * 0.96 - obj.size * 0.14, effR * 0.58) * (ent.buffKind === 'magnet' ? 1.25 : 1.0);
 
             if (dist < captureR) {
-              // Begin swallow fall!
               obj.swallowing = true;
               obj.swallowTime = 0;
               obj.swallowBy = ent;
@@ -2696,24 +3413,48 @@
               applyGrowth(ent, obj.mass);
 
               if (ent.isPlayer) {
-                comboCount += 1;
+                comboCount += obj.isDrop ? 2 : 1;
                 if (comboCount > maxCombo) maxCombo = comboCount;
-                comboTimer = 1.65;
+                comboTimer = 1.7;
                 showCombo();
-                sound.playPop(comboCount, obj.size);
-                const pMat = obj.visualState === 3 ? MATS.particleTeal : MATS.particleInk;
-                emitParticles(obj.x, obj.z, obj.size > 1.8 ? 8 : 4, Math.min(2.2, obj.size * 0.8 + 0.4), pMat, Math.min(1.6, 0.7 + obj.size * 0.22));
-                if (obj.size >= 1.6) {
-                  spawnPulse(ent.x, ent.z, ent.radius, COLORS.accent);
-                  camShake = Math.max(camShake, Math.min(0.32, obj.size * 0.07));
+                sound.playSwallow(comboCount, obj.size, obj.isLandmark, obj.isDrop);
+                const pMat = obj.isDrop ? MATS.particlePaper : obj.visualState === 3 ? MATS.particleTeal : MATS.particleInk;
+                emitParticles(obj.x, obj.z, obj.size > 1.8 || obj.isDrop ? 9 : 4, Math.min(2.4, obj.size * 0.8 + 0.5), pMat, Math.min(1.6, 0.7 + obj.size * 0.22));
+                if (obj.isLandmark) {
+                  showEventToast('★', 'LANDMARK', false);
+                  spawnPulse(ent.x, ent.z, effR * 1.6, COLORS.accent, 0.55);
+                  camShake = Math.max(camShake, 0.55);
+                } else if (obj.size >= 1.6 || obj.isDrop) {
+                  spawnPulse(ent.x, ent.z, effR, COLORS.accent);
+                  camShake = Math.max(camShake, Math.min(0.32, obj.size * 0.075));
+                }
+              } else if (obj.size >= 2.1) {
+                // Off-screen presence leak when a rival swallows a building nearby!
+                const player = entities[0];
+                if (player && player.alive) {
+                  const rDist = Math.hypot(ent.x - player.x, ent.z - player.z);
+                  if (rDist < 42) {
+                    const att = Math.max(0.15, 1 - rDist / 42);
+                    const pan = THREE.MathUtils.clamp((ent.x - player.x) / 26, -0.9, 0.9);
+                    sound.playDistantRumble(att, pan);
+                    spawnPulse(ent.x, ent.z, effR * 1.4, COLORS.ink, 0.55);
+                  }
                 }
               }
             } else {
-              // Subtle lean toward the hole rim before dropping in (Donut County feel!)
+              // Pull smoothly toward hole when Magnet active, or lean over rim
+              if (ent.buffKind === 'magnet') {
+                const pullSpd = 12.5 * dt;
+                obj.x += (dx / dist) * pullSpd;
+                obj.z += (dz / dist) * pullSpd;
+                obj.group.position.x = obj.x;
+                obj.group.position.z = obj.z;
+                gridUpdate(obj);
+              }
               const pullFactor = 1 - (dist - captureR) / Math.max(0.01, magnetR - captureR);
               obj.wobbleAxisX = -(dz / dist);
               obj.wobbleAxisZ = dx / dist;
-              obj.wobbleAngle = Math.max(obj.wobbleAngle, pullFactor * 0.22);
+              obj.wobbleAngle = Math.max(obj.wobbleAngle, pullFactor * 0.24);
             }
           }
         }
@@ -2721,27 +3462,22 @@
     }
 
     // =========================================================================
-    // PERSONALITY-TUNED CPU AI (Fair, Fun, Grace Period & Soft Pacing)
+    // CPU AI (Fair Pacing, Bridge Navigation & Drop Seeking)
     // =========================================================================
     function updateCPU(cpu, dt) {
-      // Brief opening warm-up so player gets first-mover momentum on thumb touch
       if (elapsedMatch < 1.2) {
         cpu.vx *= 0.85;
         cpu.vz *= 0.85;
         return;
       }
+
       cpu.aiDecisionTimer -= dt;
       const player = entities[0];
       const canHuntPlayer = elapsedMatch >= GRACE_SECONDS;
 
-      let steerX = 0;
-      let steerZ = 0;
-      let mode = 'forage';
-
-      let closestThreat = null;
-      let closestThreatDistSq = Infinity;
-      let closestPrey = null;
-      let closestPreyDistSq = Infinity;
+      let steerX = 0, steerZ = 0, mode = 'forage';
+      let closestThreat = null, closestThreatDistSq = Infinity;
+      let closestPrey = null, closestPreyDistSq = Infinity;
 
       for (let i = 0; i < entities.length; i++) {
         const other = entities[i];
@@ -2750,15 +3486,15 @@
         const dz = other.z - cpu.z;
         const dSq = dx * dx + dz * dz;
 
-        if (other.radius > cpu.radius * RIVAL_EAT_RATIO) {
-          const fleeR = (other.radius + cpu.radius) * 3.2 + 7;
+        if (other.effectiveRadius > cpu.effectiveRadius * RIVAL_EAT_RATIO) {
+          const fleeR = (other.effectiveRadius + cpu.effectiveRadius) * 3.2 + 7;
           if (dSq < fleeR * fleeR && dSq < closestThreatDistSq) {
             closestThreatDistSq = dSq;
             closestThreat = other;
           }
-        } else if (cpu.radius > other.radius * RIVAL_EAT_RATIO) {
+        } else if (cpu.effectiveRadius > other.effectiveRadius * RIVAL_EAT_RATIO) {
           if (other.isPlayer && !canHuntPlayer) continue;
-          const chaseR = ((cpu.radius + other.radius) * 3.4 + 6) * cpu.aiProfile.aggro;
+          const chaseR = ((cpu.effectiveRadius + other.effectiveRadius) * 3.4 + 6) * cpu.aiProfile.aggro;
           if (dSq < chaseR * chaseR && dSq < closestPreyDistSq) {
             closestPreyDistSq = dSq;
             closestPrey = other;
@@ -2768,64 +3504,67 @@
 
       if (closestThreat) {
         mode = 'flee';
-        const dx = cpu.x - closestThreat.x;
-        const dz = cpu.z - closestThreat.z;
+        const dx = cpu.x - closestThreat.x, dz = cpu.z - closestThreat.z;
         const d = Math.hypot(dx, dz) || 1;
-        steerX = dx / d;
-        steerZ = dz / d;
+        steerX = dx / d; steerZ = dz / d;
       } else if (closestPrey) {
         mode = 'chase';
-        const dx = closestPrey.x - cpu.x;
-        const dz = closestPrey.z - cpu.z;
+        const dx = closestPrey.x - cpu.x, dz = closestPrey.z - cpu.z;
         const d = Math.hypot(dx, dz) || 1;
-        steerX = dx / d;
-        steerZ = dz / d;
+        steerX = dx / d; steerZ = dz / d;
       } else {
-        if (
-          cpu.aiDecisionTimer <= 0 ||
-          !cpu.aiTargetObj ||
-          !cpu.aiTargetObj.alive ||
-          cpu.aiTargetObj.swallowing ||
-          cpu.aiTargetObj.size >= cpu.radius * EAT_RATIO
-        ) {
-          cpu.aiDecisionTimer = cpu.aiProfile.decisionDelay + Math.random() * 0.45;
-          const maxEdible = cpu.radius * EAT_RATIO;
-          const nearby = queryNearby(cpu.x, cpu.z, 22 + cpu.radius * 3.5);
-          let bestScore = -1;
-          let bestObj = null;
-
-          for (let i = 0; i < nearby.length; i++) {
-            const obj = nearby[i];
-            if (!obj.alive || obj.swallowing || obj.size >= maxEdible) continue;
-            const dx = obj.x - cpu.x;
-            const dz = obj.z - cpu.z;
-            const dist = Math.hypot(dx, dz);
-            // Slightly imperfect noisy scoring so bots feel human, not laser robots
-            const score = ((obj.mass + 0.2) / (dist + 3.5)) * (0.75 + Math.random() * 0.5);
-            if (score > bestScore) {
-              bestScore = score;
-              bestObj = obj;
-            }
+        // Check nearby active drop cubes during late-game climax
+        let targetDrop = null;
+        for (let i = 0; i < dropObjects.length; i++) {
+          const dp = dropObjects[i];
+          if (dp.alive && !dp.swallowing && dp.dropY <= 0.6 && dp.size < cpu.effectiveRadius * EAT_RATIO) {
+            if (Math.hypot(dp.x - cpu.x, dp.z - cpu.z) < 36) { targetDrop = dp; break; }
           }
-          cpu.aiTargetObj = bestObj;
         }
 
-        if (cpu.aiTargetObj) {
-          const dx = cpu.aiTargetObj.x - cpu.x;
-          const dz = cpu.aiTargetObj.z - cpu.z;
+        if (targetDrop) {
+          const dx = targetDrop.x - cpu.x, dz = targetDrop.z - cpu.z;
           const d = Math.hypot(dx, dz) || 1;
-          steerX = dx / d;
-          steerZ = dz / d;
+          steerX = dx / d; steerZ = dz / d;
         } else {
-          // Gentle patrol arc toward center
-          const d = Math.hypot(cpu.x, cpu.z) || 1;
-          steerX = -cpu.x / d;
-          steerZ = -cpu.z / d;
+          if (
+            cpu.aiDecisionTimer <= 0 ||
+            !cpu.aiTargetObj ||
+            !cpu.aiTargetObj.alive ||
+            cpu.aiTargetObj.swallowing ||
+            cpu.aiTargetObj.size >= cpu.effectiveRadius * EAT_RATIO
+          ) {
+            cpu.aiDecisionTimer = cpu.aiProfile.decisionDelay + Math.random() * 0.45;
+            const maxEdible = cpu.effectiveRadius * EAT_RATIO;
+            const nearby = queryNearby(cpu.x, cpu.z, 24 + cpu.effectiveRadius * 3.5);
+            let bestScore = -1, bestObj = null;
+
+            for (let i = 0; i < nearby.length; i++) {
+              const obj = nearby[i];
+              if (!obj.alive || obj.swallowing || obj.size >= maxEdible) continue;
+              // On canal stage, prefer objects on the same island unless already on a bridge
+              if (currentStage === 'canal' && Math.sign(obj.z) !== Math.sign(cpu.z) && Math.abs(cpu.z) > 10 && Math.abs(obj.z) > 10) {
+                continue;
+              }
+              const dist = Math.hypot(obj.x - cpu.x, obj.z - cpu.z);
+              const score = ((obj.mass + 0.2) / (dist + 3.5)) * (0.75 + Math.random() * 0.5);
+              if (score > bestScore) { bestScore = score; bestObj = obj; }
+            }
+            cpu.aiTargetObj = bestObj;
+          }
+
+          if (cpu.aiTargetObj) {
+            const dx = cpu.aiTargetObj.x - cpu.x, dz = cpu.aiTargetObj.z - cpu.z;
+            const d = Math.hypot(dx, dz) || 1;
+            steerX = dx / d; steerZ = dz / d;
+          } else {
+            const d = Math.hypot(cpu.x, cpu.z) || 1;
+            steerX = -cpu.x / d; steerZ = -cpu.z / d;
+          }
         }
       }
 
-      // Soft border guidance
-      const margin = Math.max(8, cpu.radius * 1.4);
+      const margin = Math.max(8, cpu.effectiveRadius * 1.4);
       const limit = ARENA_HALF - margin;
       if (cpu.x > limit) steerX -= (cpu.x - limit) * 0.4;
       if (cpu.x < -limit) steerX += (-limit - cpu.x) * 0.4;
@@ -2833,35 +3572,149 @@
       if (cpu.z < -limit) steerZ += (-limit - cpu.z) * 0.4;
 
       const sLen = Math.hypot(steerX, steerZ);
-      if (sLen > 0.001) {
-        steerX /= sLen;
-        steerZ /= sLen;
-      }
+      if (sLen > 0.001) { steerX /= sLen; steerZ /= sLen; }
 
       const turnRate = mode === 'flee' ? 8.5 : 5.5;
       cpu.aiDirX += (steerX - cpu.aiDirX) * Math.min(1, turnRate * dt);
       cpu.aiDirZ += (steerZ - cpu.aiDirZ) * Math.min(1, turnRate * dt);
 
-      // Subtle invisible rubber-band pacing so player never feels hopelessly outpaced
       let paceFactor = cpu.aiProfile.speedMult;
       if (player && player.alive && cpu.radius > player.radius * 1.15) {
         paceFactor *= 0.70;
       }
 
-      const speed = getMoveSpeed(cpu.radius, false) * paceFactor;
+      const speed = getMoveSpeed(cpu, false) * paceFactor;
       const dLen = Math.hypot(cpu.aiDirX, cpu.aiDirZ) || 1;
       cpu.vx = (cpu.aiDirX / dLen) * speed;
       cpu.vz = (cpu.aiDirZ / dLen) * speed;
     }
 
     // =========================================================================
-    // HUD & THREAT ARROW UPDATES
+    // OFF-SCREEN PRESENCE SYSTEM (Threat Arc + Heartbeat + Prey + Drop Beacon)
+    // =========================================================================
+    const _proj = new THREE.Vector3();
+
+    function projectToEdge(wx, wz, padX = 24, padY = 42) {
+      _proj.set(wx, 0, wz).project(camera);
+      const behind = _proj.z > 1;
+      let px = behind ? -_proj.x : _proj.x;
+      let py = behind ? -_proj.y : _proj.y;
+      const onScreen = !behind && Math.abs(px) < 0.92 && Math.abs(py) < 0.9;
+      if (onScreen) return { onScreen: true, ox: 0, oy: 0, angle: 0, pan: 0 };
+
+      const angle = Math.atan2(-py, px);
+      const hw = window.innerWidth * 0.5 - padX;
+      const hh = window.innerHeight * 0.5 - padY;
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const tx = Math.abs(ca) > 0.001 ? hw / Math.abs(ca) : 1e6;
+      const ty = Math.abs(sa) > 0.001 ? hh / Math.abs(sa) : 1e6;
+      const t = Math.min(tx, ty);
+      return {
+        onScreen: false,
+        ox: ca * t,
+        oy: sa * t,
+        angle,
+        pan: THREE.MathUtils.clamp(ca, -0.9, 0.9)
+      };
+    }
+
+    function updatePresenceSystem(player) {
+      if (!player || !player.alive || gameState !== 'playing') {
+        threatGlowEl.style.opacity = '0';
+        markerThreatEl.classList.remove('show');
+        markerPreyEl.classList.remove('show');
+        markerDropEl.classList.remove('show');
+        return;
+      }
+
+      // 1. Closest off-screen THREAT (larger rival) & PREY (smaller rival)
+      let nearThreat = null, threatDist = Infinity;
+      let nearPrey = null, preyDist = Infinity;
+
+      if (gameMode !== 'solo') {
+        for (let i = 1; i < entities.length; i++) {
+          const cpu = entities[i];
+          if (!cpu.alive) continue;
+          const d = Math.hypot(cpu.x - player.x, cpu.z - player.z);
+          if (cpu.effectiveRadius > player.effectiveRadius * RIVAL_EAT_RATIO && elapsedMatch >= GRACE_SECONDS) {
+            const alertR = (cpu.effectiveRadius + player.effectiveRadius) * 4.5 + 16;
+            if (d < alertR && d < threatDist) { threatDist = d; nearThreat = cpu; }
+          } else if (player.effectiveRadius > cpu.effectiveRadius * RIVAL_EAT_RATIO) {
+            const huntR = (player.effectiveRadius + cpu.effectiveRadius) * 5.0 + 22;
+            if (d < huntR && d < preyDist) { preyDist = d; nearPrey = cpu; }
+          }
+        }
+      }
+
+      if (nearThreat) {
+        const edge = projectToEdge(nearThreat.x, nearThreat.z, 26, 62);
+        const maxRange = (nearThreat.effectiveRadius + player.effectiveRadius) * 4.5 + 16;
+        const intensity = THREE.MathUtils.clamp(1 - threatDist / maxRange, 0.08, 1.0);
+
+        // Heartbeat & subtle tremor even as they enter screen edge!
+        sound.playHeartbeat(intensity, edge.pan);
+        if (intensity > 0.55) {
+          camShake = Math.max(camShake, (intensity - 0.55) * 0.14);
+        }
+
+        if (!edge.onScreen) {
+          const deg = (edge.angle * 180) / Math.PI + 90;
+          const scale = 0.85 + intensity * 0.55;
+          markerThreatEl.style.transform = `translate3d(${edge.ox.toFixed(1)}px, ${edge.oy.toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+          markerThreatEl.classList.add('show');
+
+          const glowX = edge.ox * 1.12;
+          const glowY = edge.oy * 1.12;
+          threatGlowEl.style.transform = `translate3d(${glowX.toFixed(1)}px, ${glowY.toFixed(1)}px, 0) scale(${(0.8 + intensity * 0.9).toFixed(2)})`;
+          threatGlowEl.style.opacity = (intensity * 0.88).toFixed(2);
+        } else {
+          markerThreatEl.classList.remove('show');
+          threatGlowEl.style.opacity = '0';
+        }
+      } else {
+        markerThreatEl.classList.remove('show');
+        threatGlowEl.style.opacity = '0';
+      }
+
+      if (nearPrey) {
+        const edge = projectToEdge(nearPrey.x, nearPrey.z, 24, 62);
+        if (!edge.onScreen) {
+          const deg = (edge.angle * 180) / Math.PI + 90;
+          markerPreyEl.style.transform = `translate3d(${edge.ox.toFixed(1)}px, ${edge.oy.toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg)`;
+          markerPreyEl.classList.add('show');
+        } else {
+          markerPreyEl.classList.remove('show');
+        }
+      } else {
+        markerPreyEl.classList.remove('show');
+      }
+
+      // 2. Active Comeback Drop Beacon
+      let activeDrop = null;
+      for (let i = 0; i < dropObjects.length; i++) {
+        if (dropObjects[i].alive && !dropObjects[i].swallowing) { activeDrop = dropObjects[i]; break; }
+      }
+      if (activeDrop) {
+        const edge = projectToEdge(activeDrop.x, activeDrop.z, 26, 66);
+        if (!edge.onScreen) {
+          markerDropEl.style.transform = `translate3d(${edge.ox.toFixed(1)}px, ${edge.oy.toFixed(1)}px, 0)`;
+          markerDropEl.classList.add('show');
+        } else {
+          markerDropEl.classList.remove('show');
+        }
+      } else {
+        markerDropEl.classList.remove('show');
+      }
+    }
+
+    // =========================================================================
+    // HUD UPDATES
     // =========================================================================
     function updateHUD(force = false) {
       const player = entities[0];
       if (!player) return;
 
-      sizeVal.textContent = player.radius.toFixed(1);
+      sizeVal.textContent = player.effectiveRadius.toFixed(1);
 
       if (gameMode === 'solo') {
         const pct = Math.min(100, Math.round((player.eatenCount / Math.max(1, initialTotalObjects)) * 100));
@@ -2869,6 +3722,10 @@
         rankBadge.classList.add('is-first');
       } else {
         const sorted = [...entities].sort((a, b) => b.radius - a.radius);
+        for (let i = 0; i < sorted.length; i++) {
+          sorted[i].isLeader = (i === 0);
+          sorted[i].crownRing.visible = (i === 0 && sorted[i].alive && elapsedMatch > 3.0);
+        }
         const myRankIdx = sorted.findIndex((e) => e.isPlayer);
         rankText.textContent = RANK_LABELS[myRankIdx] || '4TH';
         rankBadge.classList.toggle('is-first', myRankIdx === 0);
@@ -2881,54 +3738,11 @@
         miniStandings.innerHTML = html;
       }
 
-      if (force) {
-        timerVal.textContent = String(Math.ceil(timeLeft));
-      }
-    }
-
-    const _proj = new THREE.Vector3();
-    function updateThreatArrow(player) {
-      if (gameMode === 'solo' || !player || !player.alive || gameState !== 'playing' || elapsedMatch < GRACE_SECONDS) {
-        threatArrow.classList.remove('show');
-        return;
-      }
-
-      let nearest = null;
-      let bestDistSq = Infinity;
-      for (let i = 1; i < entities.length; i++) {
-        const cpu = entities[i];
-        if (!cpu.alive || cpu.radius <= player.radius * RIVAL_EAT_RATIO) continue;
-        const dx = cpu.x - player.x;
-        const dz = cpu.z - player.z;
-        const dSq = dx * dx + dz * dz;
-        const alertR = (cpu.radius + player.radius) * 4.2 + 12;
-        if (dSq < alertR * alertR && dSq < bestDistSq) {
-          bestDistSq = dSq;
-          nearest = cpu;
-        }
-      }
-
-      if (!nearest) {
-        threatArrow.classList.remove('show');
-        return;
-      }
-
-      _proj.set(nearest.x, 0, nearest.z).project(camera);
-      if (Math.abs(_proj.x) < 0.9 && Math.abs(_proj.y) < 0.9 && _proj.z < 1) {
-        threatArrow.classList.remove('show');
-        return;
-      }
-
-      const angle = Math.atan2(-_proj.y, _proj.x);
-      const rx = Math.min(window.innerWidth * 0.42, 160);
-      const ry = Math.min(window.innerHeight * 0.36, 220);
-      const deg = (angle * 180) / Math.PI + 90;
-      threatArrow.style.transform = `translate3d(${(Math.cos(angle) * rx).toFixed(1)}px, ${(Math.sin(angle) * ry).toFixed(1)}px, 0) rotate(${deg.toFixed(1)}deg)`;
-      threatArrow.classList.add('show');
+      if (force) timerVal.textContent = String(Math.ceil(timeLeft));
     }
 
     // =========================================================================
-    // MAIN SIMULATION LOOP (60fps Optimized)
+    // MAIN SIMULATION LOOP (60fps)
     // =========================================================================
     let lastTime = performance.now();
     let menuAngle = 0.55;
@@ -2938,7 +3752,7 @@
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Update strolling figures & cruising cars even on menu for a living diorama!
+      // Living city motion (convoys + park pedestrians)
       for (let i = 0; i < movingObjects.length; i++) {
         const obj = movingObjects[i];
         if (!obj.alive || obj.swallowing || !obj.motion) continue;
@@ -2968,7 +3782,7 @@
 
       if (gameState === 'menu') {
         menuAngle += dt * 0.12;
-        camera.position.set(Math.sin(menuAngle) * 32, 24, Math.cos(menuAngle) * 32);
+        camera.position.set(Math.sin(menuAngle) * 34, 25, Math.cos(menuAngle) * 34);
         camera.lookAt(0, 0, 0);
         renderer.render(scene, camera);
         return;
@@ -2977,16 +3791,20 @@
       const player = entities[0];
 
       if (gameState === 'playing') {
-        // 1. Timer countdown
+        // 1. Timer + Comeback Drop Trigger at 25s
         elapsedMatch += dt;
         timeLeft = Math.max(0, timeLeft - dt);
         const wholeSec = Math.ceil(timeLeft);
+
+        if (!dropTriggered && timeLeft <= DROP_TRIGGER_TIME) {
+          triggerComebackDrop();
+        }
 
         if (timeLeft <= 10.0) {
           timerBox.classList.add('urgent');
           timerVal.textContent = timeLeft.toFixed(1);
           if (wholeSec < lastWholeSec && wholeSec > 0) {
-            sound.playTick();
+            sound.playTick(wholeSec);
             timerBox.classList.add('pulse');
             setTimeout(() => timerBox.classList.remove('pulse'), 140);
           }
@@ -3001,7 +3819,7 @@
           return;
         }
 
-        // 2. Combo & UI toast decay
+        // 2. Combo, Fever Delay, Toast & Field Item Spawning
         if (comboTimer > 0) {
           comboTimer -= dt;
           if (comboTimer <= 0) {
@@ -3009,18 +3827,51 @@
             comboBadge.classList.remove('show', 'fever');
           }
         }
-        if (tierToastTimer > 0) {
-          tierToastTimer -= dt;
-          if (tierToastTimer <= 0) tierToast.classList.remove('show');
+        if (eventToastTimer > 0) {
+          eventToastTimer -= dt;
+          if (eventToastTimer <= 0) eventToast.classList.remove('show');
         }
         if (fxTimer > 0) {
           fxTimer -= dt;
           if (fxTimer <= 0) screenFx.classList.remove('active');
         }
 
-        // 3. Entity movement, bounce, physics collisions & swallowing
         const isFever = comboCount >= 5;
+        sound.setFeverMix(isFever || !!player.buffKind);
 
+        itemSpawnTimer -= dt;
+        if (itemSpawnTimer <= 0) {
+          itemSpawnTimer = 11.5;
+          spawnFieldItem();
+        }
+
+        // Animate field items & check pickup
+        for (let i = fieldItems.length - 1; i >= 0; i--) {
+          const it = fieldItems[i];
+          it.phase += dt * 3.0;
+          it.crystal.position.y = 1.55 + Math.sin(it.phase) * 0.35;
+          it.crystal.rotation.y += dt * 2.2;
+          it.ring.scale.setScalar(1.28 + Math.sin(it.phase * 1.4) * 0.14);
+
+          let picked = false;
+          for (let e = 0; e < entities.length; e++) {
+            const ent = entities[e];
+            if (!ent.alive) continue;
+            // Prioritize player pickup slightly; CPUs can also grab items later
+            if (!ent.isPlayer && elapsedMatch < 14) continue;
+            const d = Math.hypot(ent.x - it.x, ent.z - it.z);
+            if (d < ent.effectiveRadius + 1.15) {
+              applyItemBuff(ent, it);
+              itemsGroup.remove(it.group);
+              fieldItems.splice(i, 1);
+              picked = true;
+              break;
+            }
+          }
+          if (picked) continue;
+        }
+
+        // 3. Entity updates
         for (let i = 0; i < entities.length; i++) {
           const ent = entities[i];
 
@@ -3033,7 +3884,7 @@
                 ent.z += (ent.swallowTarget.z - ent.z) * Math.min(1, dt * 14);
               }
               ent.group.position.set(ent.x, 0, ent.z);
-              ent.group.scale.setScalar(Math.max(0.01, ent.radius * t));
+              ent.group.scale.setScalar(Math.max(0.01, ent.effectiveRadius * t));
               if (ent.shrinkAnim <= 0) ent.group.visible = false;
             }
 
@@ -3059,26 +3910,40 @@
             ent.group.visible = true;
           }
 
-          // Smooth growth + spring bounce on swallow
+          // Buff countdown & SURGE temporary +32% inflation!
+          if (ent.buffTimer > 0) {
+            ent.buffTimer -= dt;
+            if (ent.isPlayer) {
+              buffFill.style.transform = `scaleX(${Math.max(0, ent.buffTimer / ent.buffDur).toFixed(3)})`;
+            }
+            if (ent.buffTimer <= 0) {
+              ent.buffKind = null;
+              ent.buffTimer = 0;
+              if (ent.isPlayer) buffPill.classList.remove('show');
+            }
+          }
+
           ent.radius += (ent.targetRadius - ent.radius) * Math.min(1, dt * 9.5);
+          const surgeMult = ent.buffKind === 'surge' ? 1.32 : 1.0;
+          ent.effectiveRadius += (ent.radius * surgeMult - ent.effectiveRadius) * Math.min(1, dt * 11);
+
           ent.bounceVel += (1 - ent.bounceScale) * 140 * dt;
           ent.bounceVel *= Math.pow(0.002, dt);
           ent.bounceScale = THREE.MathUtils.clamp(ent.bounceScale + ent.bounceVel * dt, 0.9, 1.18);
-          ent.group.scale.setScalar(ent.radius * ent.bounceScale);
+          ent.group.scale.setScalar(ent.effectiveRadius * ent.bounceScale);
 
           if (ent.isPlayer) {
             const dir = getPlayerInputDir();
-            const speed = getMoveSpeed(ent.radius, isFever);
-            const targetVx = dir.x * speed * dir.mag;
-            const targetVz = dir.z * speed * dir.mag;
+            const speed = getMoveSpeed(ent, isFever);
             const accel = dir.mag > 0.01 ? 22 : 14;
-            ent.vx += (targetVx - ent.vx) * Math.min(1, accel * dt);
-            ent.vz += (targetVz - ent.vz) * Math.min(1, accel * dt);
+            ent.vx += (dir.x * speed * dir.mag - ent.vx) * Math.min(1, accel * dt);
+            ent.vz += (dir.z * speed * dir.mag - ent.vz) * Math.min(1, accel * dt);
 
             if (ent.aura) {
-              const targetOp = isFever ? 0.34 + 0.14 * Math.sin(now * 0.01) : 0;
+              const auraActive = isFever || !!ent.buffKind;
+              const targetOp = auraActive ? 0.36 + 0.14 * Math.sin(now * 0.011) : 0;
               ent.auraMat.opacity += (targetOp - ent.auraMat.opacity) * Math.min(1, dt * 8);
-              ent.aura.scale.setScalar(1.22 + 0.06 * Math.sin(now * 0.01));
+              ent.aura.scale.setScalar((ent.buffKind === 'magnet' ? 1.48 : 1.24) + 0.06 * Math.sin(now * 0.011));
             }
           } else {
             updateCPU(ent, dt);
@@ -3087,20 +3952,19 @@
           ent.x += ent.vx * dt;
           ent.z += ent.vz * dt;
 
-          // Physical collision with larger buildings + magnet swallow of edible props!
+          resolveStageTerrain(ent);
           resolveEntityObjectPhysics(ent, dt);
 
-          const bound = ARENA_HALF - ent.radius * 0.85 - 1.0;
+          const bound = ARENA_HALF - ent.effectiveRadius * 0.85 - 1.0;
           ent.x = THREE.MathUtils.clamp(ent.x, -bound, bound);
           ent.z = THREE.MathUtils.clamp(ent.z, -bound, bound);
           ent.group.position.set(ent.x, 0, ent.z);
 
-          // CPU visual ring feedback
           if (!ent.isPlayer && player.alive) {
-            if (player.radius > ent.radius * RIVAL_EAT_RATIO) {
+            if (player.effectiveRadius > ent.effectiveRadius * RIVAL_EAT_RATIO) {
               ent.collarMat.color.setHex(COLORS.accent);
               ent.dangerMat.opacity = 0;
-            } else if (ent.radius > player.radius * RIVAL_EAT_RATIO && elapsedMatch >= GRACE_SECONDS) {
+            } else if (ent.effectiveRadius > player.effectiveRadius * RIVAL_EAT_RATIO && elapsedMatch >= GRACE_SECONDS) {
               ent.collarMat.color.setHex(COLORS.ink);
               const pulse = 0.28 + 0.24 * Math.sin(now * 0.009);
               ent.dangerMat.opacity = pulse;
@@ -3112,7 +3976,7 @@
           }
         }
 
-        // 4. Entity vs Entity swallowing (with 0.42s escape grace when CPU attacks player)
+        // 4. Entity vs Entity swallowing (with 0.42s escape pull grace!)
         let playerBeingPulled = false;
         for (let i = 0; i < entities.length; i++) {
           const a = entities[i];
@@ -3121,32 +3985,24 @@
             const b = entities[j];
             if (!b.alive) continue;
 
-            const dx = a.x - b.x;
-            const dz = a.z - b.z;
+            const dx = a.x - b.x, dz = a.z - b.z;
             const distSq = dx * dx + dz * dz;
 
-            let pred = null;
-            let vic = null;
-            if (a.radius > b.radius * RIVAL_EAT_RATIO && b.invulnTimer <= 0) {
-              pred = a; vic = b;
-            } else if (b.radius > a.radius * RIVAL_EAT_RATIO && a.invulnTimer <= 0) {
-              pred = b; vic = a;
-            }
+            let pred = null, vic = null;
+            if (a.effectiveRadius > b.effectiveRadius * RIVAL_EAT_RATIO && b.invulnTimer <= 0) { pred = a; vic = b; }
+            else if (b.effectiveRadius > a.effectiveRadius * RIVAL_EAT_RATIO && a.invulnTimer <= 0) { pred = b; vic = a; }
             if (!pred) continue;
             if (vic.isPlayer && elapsedMatch < GRACE_SECONDS) continue;
 
-            const eatR = pred.radius * 0.78;
+            const eatR = pred.effectiveRadius * 0.78;
             if (distSq < eatR * eatR) {
               if (vic.isPlayer) {
                 playerBeingPulled = true;
                 vic.pullTimer += dt;
-                // Gentle pull toward predator so player feels danger and can pull away!
                 vic.x += (pred.x - vic.x) * Math.min(1, dt * 2.6);
                 vic.z += (pred.z - vic.z) * Math.min(1, dt * 2.6);
                 screenFx.classList.add('active');
-                if (vic.pullTimer >= 0.42) {
-                  handleEntityEaten(pred, vic);
-                }
+                if (vic.pullTimer >= 0.42) handleEntityEaten(pred, vic);
               } else {
                 handleEntityEaten(pred, vic);
               }
@@ -3158,24 +4014,33 @@
           if (fxTimer <= 0) screenFx.classList.remove('active');
         }
 
-        // 5. Update object animations (swallow tip-and-drop, wobble spring, newly-edible hop)
+        // 5. Object animations (falling drop monoliths, swallow tip-drop, wobble, unlock hop)
         for (let i = objects.length - 1; i >= 0; i--) {
           const obj = objects[i];
           if (!obj.alive) continue;
+
+          if (obj.dropY > 0) {
+            obj.dropVel += 52 * dt;
+            obj.dropY = Math.max(0, obj.dropY - obj.dropVel * dt);
+            obj.group.position.y = obj.dropY;
+            if (obj.dropY === 0) {
+              emitParticles(obj.x, obj.z, 6, 1.4, MATS.particleTeal, 0.9);
+            }
+            continue;
+          }
 
           if (obj.swallowing) {
             obj.swallowTime += dt;
             const p = Math.min(1, obj.swallowTime / 0.28);
             const ease = p * p;
-
             const tx = obj.swallowBy ? obj.swallowBy.x : obj.startX;
             const tz = obj.swallowBy ? obj.swallowBy.z : obj.startZ;
             const pull = Math.min(1, p * 1.3);
-            const cx = obj.startX + (tx - obj.startX) * pull;
-            const cz = obj.startZ + (tz - obj.startZ) * pull;
-
-            // Tip dramatically over the rim before plunging down!
-            obj.group.position.set(cx, -ease * (obj.size * 2.3 + 1.4), cz);
+            obj.group.position.set(
+              obj.startX + (tx - obj.startX) * pull,
+              -ease * (obj.size * 2.3 + 1.4),
+              obj.startZ + (tz - obj.startZ) * pull
+            );
             obj.group.rotation.x = obj.tiltDirX * Math.min(1.15, p * 1.5);
             obj.group.rotation.z = obj.tiltDirZ * Math.min(1.15, p * 1.5);
             obj.group.scale.setScalar(Math.max(0.06, 1 - ease * 0.82));
@@ -3188,7 +4053,6 @@
             continue;
           }
 
-          // Damped wobble spring on bumped / near-rim objects
           if (Math.abs(obj.wobbleAngle) > 0.002 || Math.abs(obj.wobbleVel) > 0.002) {
             obj.wobbleVel += -obj.wobbleAngle * 110 * dt;
             obj.wobbleVel *= Math.pow(0.008, dt);
@@ -3200,7 +4064,6 @@
             obj.group.rotation.z = 0;
           }
 
-          // Charming hop when object newly unlocks into edible state!
           if (obj.hopTimer > 0) {
             obj.hopTimer = Math.max(0, obj.hopTimer - dt);
             const hp = Math.sin((obj.hopTimer / 0.3) * Math.PI);
@@ -3212,16 +4075,12 @@
           }
         }
 
-        // 6. Update particles
+        // 6. Particles & pulses
         for (let i = 0; i < PARTICLE_COUNT; i++) {
           const p = particles[i];
           if (!p.active) continue;
           p.life += dt;
-          if (p.life >= p.maxLife) {
-            p.active = false;
-            p.mesh.visible = false;
-            continue;
-          }
+          if (p.life >= p.maxLife) { p.active = false; p.mesh.visible = false; continue; }
           const t = p.life / p.maxLife;
           p.vy -= 14 * dt;
           p.mesh.position.x += p.vx * dt;
@@ -3232,7 +4091,6 @@
           p.mesh.scale.setScalar(p.baseScale * (1 - t));
         }
 
-        // 7. Update radial ring pulses
         for (let i = pulses.length - 1; i >= 0; i--) {
           const pl = pulses[i];
           pl.t += dt;
@@ -3243,23 +4101,22 @@
             pulses.splice(i, 1);
           } else {
             const ease = 1 - (1 - p) * (1 - p);
-            pl.mesh.scale.setScalar(pl.startRadius * (1 + ease * 0.62));
+            pl.mesh.scale.setScalar(pl.startRadius * (1 + ease * 0.65));
             pl.mat.opacity = (1 - p) * 0.65;
           }
         }
 
-        // 8. Update 3-stage visual colors for player size
-        updateObjectVisualStates(player.radius);
+        // 7. Visual states, Camera, Fog & Shadow Frustum
+        updateObjectVisualStates(player.effectiveRadius);
 
-        // 9. Smooth Dynamic Camera, Fog & Texel-Snapped Studio Shadow Frustum
         const aspect = window.innerWidth / window.innerHeight;
         const portraitBoost = aspect < 0.85 ? 1.2 : 1.0;
-        const r = player.radius;
+        const r = player.effectiveRadius;
 
         const desiredHeight = (12.8 + r * 4.15) * portraitBoost;
         const desiredBack = (9.4 + r * 3.05) * portraitBoost;
         const desiredFogNear = (28 + r * 5.4) * portraitBoost;
-        const desiredFogFar = (78 + r * 12.0) * portraitBoost;
+        const desiredFogFar = (80 + r * 12.0) * portraitBoost;
 
         const camLerp = Math.min(1, dt * 4.5);
         camState.x += (player.x - camState.x) * Math.min(1, dt * 8.0);
@@ -3272,7 +4129,6 @@
         scene.fog.near = camState.fogNear;
         scene.fog.far = camState.fogFar;
 
-        // Follow player with shadow camera (snapped to avoid shimmer!)
         const shadowSpan = Math.min(76, 28 + r * 5.2);
         const snap = (shadowSpan * 2) / 1024;
         const sx = Math.round(camState.x / snap) * snap;
@@ -3285,8 +4141,7 @@
         sunLight.target.position.set(sx, 0, sz);
         sunLight.position.set(sx + 32, 62, sz + 26);
 
-        let shakeX = 0;
-        let shakeZ = 0;
+        let shakeX = 0, shakeZ = 0;
         if (camShake > 0.005) {
           shakeX = (Math.random() - 0.5) * camShake * (1 + r * 0.16);
           shakeZ = (Math.random() - 0.5) * camShake * (1 + r * 0.16);
@@ -3298,24 +4153,23 @@
         camera.position.set(camState.x + shakeX, camState.y, camState.z + camState.back + shakeZ);
         camera.lookAt(camState.x, 0, camState.z - r * 0.14);
 
-        // 10. HUD & Threat Arrow
+        // 8. HUD & Off-screen Presence System
         hudSyncTimer += dt;
         if (hudSyncTimer >= 0.12) {
           hudSyncTimer = 0;
           updateHUD();
         }
-        updateThreatArrow(player);
+        updatePresenceSystem(player);
       }
 
       renderer.render(scene, camera);
     }
 
     // =========================================================================
-    // RESIZE HANDLER (iPhone Safari dynamic toolbar + orientation)
+    // RESIZE HANDLER
     // =========================================================================
     function onResize() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = window.innerWidth, h = window.innerHeight;
       camera.aspect = w / h;
       camera.fov = w / h < 0.75 ? 48 : 43;
       camera.updateProjectionMatrix();
@@ -3326,8 +4180,8 @@
     window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
     onResize();
 
-    // Boot living miniature city behind Start Card
-    buildSwissCity();
+    // Boot preview stage behind Start Card
+    buildStage('plaza');
     initEntities();
     updateObjectVisualStates(START_RADIUS, true);
     requestAnimationFrame(tick);
