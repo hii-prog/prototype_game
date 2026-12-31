@@ -588,6 +588,7 @@ button:disabled{cursor:wait}
 #start-overlay[data-stage=canal]{--pic:url(assets/canal.webp);--street:#d3c9c8}
 #start-overlay[data-stage=hill]{--pic:url(assets/hill.webp);--sky:#85ddf2;--street:#ffd0bd}
 #start-overlay[data-stage=pinball]{--pic:url(assets/pinball.webp);--sky:#15a7cc;--street:#136f8d}
+#start-overlay[data-stage=maze]{--pic:url(assets/maze.webp);--sky:#79d4f5;--street:#cdebc8}
 .art{background:var(--pic) center center / max(100vw,152dvh) 100% no-repeat;pointer-events:none}
 .tools{display:flex;position:absolute;left:var(--safe-left);right:var(--safe-right);top:var(--safe-top);gap:12px;z-index:1}
 .tools button,.picker button:not(#place),#close,#pause{width:clamp(42px,6.5dvh,58px);aspect-ratio:1;font-size:clamp(19px,3dvh,25px)}
@@ -646,6 +647,7 @@ a{color:#00749d;text-align:center}
   #start-overlay[data-stage=canal]{--pic:url(assets/canal-tall.webp)}
   #start-overlay[data-stage=hill]{--pic:url(assets/hill-tall.webp)}
   #start-overlay[data-stage=pinball]{--pic:url(assets/pinball-tall.webp)}
+  #start-overlay[data-stage=maze]{--pic:url(assets/maze-tall.webp)}
   .art{background-size:max(100vw,53dvh) 100%}
   h1{width:min(95vw,63dvh);top:max(10dvh,calc(var(--safe-top) + 53px))}
   .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:2dvh 4vw;justify-items:center}
@@ -706,7 +708,28 @@ a{color:#00749d;text-align:center}
 #burst-btn svg{width:22px;height:22px;color:#fff9a8}
 #burst-btn.cooling{opacity:.58;filter:saturate(.35);background:linear-gradient(145deg,#78849e,#566078);box-shadow:0 3px 0 #3f4659}
 #burst-btn.active{transform:scale(1.1);background:linear-gradient(145deg,#ffe248,#ff891c);box-shadow:0 4px 0 #d15b0c,0 0 22px #ffca3a99}
-@media(max-width:460px){#burst-btn{width:54px;height:54px;font-size:9px}#burst-btn svg{width:19px;height:19px}}
+#maze-minimap{
+  position:absolute;pointer-events:none;left:var(--safe-left);bottom:max(var(--safe-bottom),14px);
+  width:116px;height:116px;border-radius:18px;overflow:hidden;
+  background:rgba(252,250,244,0.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:2.5px solid rgba(255,255,255,0.94);box-shadow:0 6px 20px rgba(32,24,52,0.18),inset 0 0 0 1px rgba(20,90,72,0.14);
+}
+#minimap-canvas{display:block;width:100%;height:100%}
+.minimap-tag{
+  position:absolute;left:5px;top:5px;padding:2px 5px;border-radius:6px;
+  font:700 8px/1 Fredoka,sans-serif;letter-spacing:.08em;
+  color:#34234a;background:rgba(255,253,248,0.92);
+  box-shadow:0 1px 3px rgba(42,27,54,0.14);pointer-events:none;
+}
+@media(max-width:460px){
+  #burst-btn{width:54px;height:54px;font-size:9px}#burst-btn svg{width:19px;height:19px}
+  #maze-minimap{width:94px;height:94px;border-radius:15px}
+  .minimap-tag{left:4px;top:4px;padding:1px 4px;font-size:7px}
+  #hint{bottom:calc(max(var(--safe-bottom),14px) + 106px);font-size:13px;padding:9px 14px}
+}
+@media(max-height:430px) and (orientation:landscape){
+  #maze-minimap{width:84px;height:84px;border-radius:13px;bottom:8px}
+}
 @media(prefers-reduced-motion:no-preference){
   .main{animation:breathe 3s ease-in-out infinite}
   @keyframes breathe{0%,80%,100%{scale:1}88%{scale:1.04 .97}94%{scale:.99 1.035}}

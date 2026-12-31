@@ -5,7 +5,8 @@ const stages={
   canal:['Swiss Soda','白い運河の街と灯台の3本橋'],
   ring:['Night Festival','大鳥居と五重塔が輝く夜祭りの街'],
   hill:['Parfait Hill','3段テラスと急坂・飛び降り衝撃波の丘'],
-  pinball:['Pop Pinball','透けるガラス床とバンパー＆加速レーン盤']
+  pinball:['Pop Pinball','透けるガラス床とバンパー＆加速レーン盤'],
+  maze:['Wonder Maze','超巨大王宮迷路・スクイーズ＆生垣跨ぎ・ミニマップ']
 };
 const difficulties={Easy:['Easy','らくらく吸いこみ・磁石6秒'],Normal:['Normal','少し近づいて食べよう・磁石5秒'],Hard:['Hard','狙いを定めて食べよう・磁石4秒']};
 
@@ -80,6 +81,7 @@ export function setupMenu(options,{sound,pause,resume,quit,playing}){
   $('help').onclick=()=>show('あそびかた',`
     <p>青いスライムがきみだよ！ ドラッグ／WASDで移動、<b>短タップ・Space・DASHボタン</b>でバーストダッシュ！</p>
     <p>下り坂で加速すると+15%大きいものも弾き食べ！ 高台から飛び降りると着地衝撃波で周囲を吹き飛ばせるよ。</p>
+    <p><b>Wonder Maze</b>：大理石の壁は食べられないよ！ 小さいうちは抜け道とスクイーズで進み、大きくなると緑の生垣を跨げるように。残り40秒・15秒で可動壁が沈んで迷路が開くよ！</p>
     <p><b>逆転ワザ</b>：バースト体当たりやダイブ衝撃波を1位に当てると質量を削ってごちそう玉が飛び出すよ！ 下位アイテムは追尾ボム・ジャイアントキラー・ボルテックスに強化！</p>
     <p>残り40秒・25秒・15秒で新しい構造物や超巨大黄金タワーが出現！ 小さくても3回体当たりか爆弾で崩せるよ。</p>`);
   $('audio').onclick=$('sound-btn').onclick=()=>{sound.unlock();sound.toggleMute();refresh()};

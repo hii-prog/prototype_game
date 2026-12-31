@@ -16,7 +16,9 @@ import {
   buildInstancedScenery,
   createRisingTide,
   createUpdraftVortices,
-  createSpeedStreaks
+  createSpeedStreaks,
+  getMazeWallMaterials,
+  createWarpPortalMesh
 } from './visuals.js';
 
 preloadCC0Models();
@@ -24,7 +26,10 @@ preloadCC0Models();
 const options={mode:'versus',stage:'plaza',level:'Easy',assist:false,low:false,steady:false,bgm:true,sfx:true};
 let difficulty=levels.Easy;
 const COLORS={bg:0xffedcd,ink:0x3f2446,inkMid:0xb760fa,accent:0x0acfd7};
-const ARENA_HALF = 86;
+const BASE_ARENA_HALF = 86;
+let ARENA_HALF = BASE_ARENA_HALF;
+const MAZE_MAX_RADIUS = 10.5;
+const HEDGE_STRADDLE_RADIUS = 4.4;
 const MATCH_DURATION = 60;
 const START_RADIUS = 1.50;
 const MAX_RADIUS = 17.5;
@@ -350,6 +355,91 @@ function createStageGroundTexture(stageId) {
       ctx.arc(toPx(0), toPx(2), scalePx(rr), 0, Math.PI * 2);
       ctx.stroke();
     });
+  } else if (stageId === 'maze') {
+    // STAGE 06: WONDER MAZE — Sunlit Alice-in-Wonderland Royal Palace Garden (±116)!
+    ctx.fillStyle = '#efe3cc';
+    ctx.fillRect(0, 0, size, size);
+
+    // 4 Saturated Pastel Royal Garden Quadrants (vividly distinct even under bright ACES sunlight!)
+    fillBlock(-56, -56, 98, 98, '#f5c7d7', 6); // NW Rose Garden
+    fillBlock(56, -56, 98, 98, '#bee8d4', 6);  // NE Mint Conservatory
+    fillBlock(-56, 56, 98, 98, '#f7df9f', 6);  // SW Golden Tea Terrace
+    fillBlock(56, 56, 98, 98, '#dac6f5', 6);   // SE Lavender Parlor
+
+    // Soft pastel garden flagstone grid inside the 4 quadrants
+    ctx.strokeStyle = 'rgba(255, 252, 245, 0.36)';
+    ctx.lineWidth = 2.5;
+    for (let g = -112; g <= 112; g += 8) {
+      const p = toPx(g);
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+    }
+
+    // Outer Grand Boulevard Warm Sandstone Ring (|x/z| in [94, 112])
+    ctx.strokeStyle = '#e7d7bc';
+    ctx.lineWidth = scalePx(18);
+    ctx.strokeRect(toPx(-103), toPx(-103), scalePx(206), scalePx(206));
+    ctx.strokeStyle = 'rgba(196, 142, 48, 0.48)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(toPx(-103), toPx(-103), scalePx(206), scalePx(206));
+
+    // Grand Royal Cross Arteries (N/S & E/W)
+    ctx.fillStyle = '#f2e6cf';
+    ctx.fillRect(toPx(-11), toPx(-112), scalePx(22), scalePx(224));
+    ctx.fillRect(toPx(-112), toPx(-11), scalePx(224), scalePx(22));
+
+    // Crisp Wonderland checkerboard marble tiles along the Grand Cross
+    ctx.fillStyle = 'rgba(194, 142, 54, 0.22)';
+    for (let u = -108; u < 108; u += 4) {
+      if ((Math.floor(u / 4)) % 2 === 0) {
+        ctx.fillRect(toPx(-4), toPx(u), scalePx(4), scalePx(4));
+        ctx.fillRect(toPx(0), toPx(u + 4), scalePx(4), scalePx(4));
+        ctx.fillRect(toPx(u), toPx(-4), scalePx(4), scalePx(4));
+        ctx.fillRect(toPx(u + 4), toPx(0), scalePx(4), scalePx(4));
+      }
+    }
+
+    // 4 Mid-Courtyard Royal Medallions (Warp Portal landings at (±44, ±44))
+    const qCols = [[-44, -44, '#e85284'], [44, -44, '#24b89e'], [-44, 44, '#de9c26'], [44, 44, '#8354e6']];
+    qCols.forEach(([qx, qz, col]) => {
+      ctx.fillStyle = '#faf0dc';
+      ctx.beginPath();
+      ctx.arc(toPx(qx), toPx(qz), scalePx(10.5), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    });
+
+    // 4 Secret Corner Treasure Alcoves ((±82, ±82))
+    [[-82, -82], [82, -82], [-82, 82], [82, 82]].forEach(([ax, az]) => {
+      fillBlock(ax, az, 15, 15, '#faebc4', 3);
+      strokeBlock(ax, az, 15, 15, '#d99a2b', 5, 3);
+    });
+
+    // Central Royal Marble Courtyard (±24) with Warm Champagne Checkerboard & Rose Compass!
+    fillBlock(0, 0, 48, 48, '#f6e8cc', 5);
+    ctx.fillStyle = 'rgba(218, 174, 96, 0.24)';
+    for (let x = -24; x < 24; x += 4) {
+      for (let z = -24; z < 24; z += 4) {
+        if (((Math.floor(x / 4) + Math.floor(z / 4)) & 1) === 0) {
+          ctx.fillRect(toPx(x), toPx(z), scalePx(4), scalePx(4));
+        }
+      }
+    }
+    strokeBlock(0, 0, 48, 48, 'rgba(202, 146, 42, 0.62)', 5, 5);
+    ctx.fillStyle = '#fae5cf';
+    ctx.beginPath();
+    ctx.arc(toPx(0), toPx(0), scalePx(13.5), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d99a2b';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(235, 76, 126, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(toPx(0), toPx(0), scalePx(8.5), 0, Math.PI * 2);
+    ctx.stroke();
   } else {
     // STAGE 03: RING (Expanded Concentric Festival Arena — Outer Torii & Pagoda Ring!)
     ctx.fillStyle = '#dde6de';
@@ -401,7 +491,7 @@ function createStageGroundTexture(stageId) {
   }
 
   // Outer architectural frame
-  strokeBlock(0, 0, ARENA_HALF * 2 - 2, ARENA_HALF * 2 - 2, stageId === 'pinball' ? '#5cf2ff' : 'rgba(22, 22, 26, 0.28)', stageId === 'pinball' ? 8 : 4, 0.5);
+  strokeBlock(0, 0, ARENA_HALF * 2 - 2, ARENA_HALF * 2 - 2, stageId === 'pinball' ? '#5cf2ff' : stageId === 'maze' ? '#d9a43c' : 'rgba(22, 22, 26, 0.28)', stageId === 'pinball' ? 8 : 4, 0.5);
 
   paving(ctx, stageId, size, ARENA_HALF);
   const tex = new THREE.CanvasTexture(cv);
@@ -436,6 +526,9 @@ const respawnIndicator = document.getElementById('respawn-indicator');
 const respawnVal = document.getElementById('respawn-val');
 const burstBtn = document.getElementById('burst-btn');
 const burstCdEl = document.getElementById('burst-cd');
+const mazeMinimapEl = document.getElementById('maze-minimap');
+const minimapCanvas = document.getElementById('minimap-canvas');
+const minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
 const screenFx = document.getElementById('screen-fx');
 const joystickEl = document.getElementById('joystick');
 const joystickKnob = document.getElementById('joystick-knob');
@@ -694,6 +787,9 @@ const stageSlopes = [];    // { minX, maxX, minZ, maxZ, h0, h1, axis, steep, nar
 const stageJumpPads = [];  // { x, z, y, r, vx, vy, vz, group, cap, ring, arrow, phase, bounceAnim }
 const stageBumpers = [];   // { x, z, y, r, power, color, group, cap, ring, capMat, hitAnim }
 const stageBoostPads = []; // { x, z, y, halfW, halfD, dirX, dirZ, boostSpeed, chevrons, phase }
+const stageWalls = [];     // { minX, maxX, minZ, maxZ, h, kind, walkableTop, sinkY, targetSinkY, mesh, faded }
+const stagePortals = [];   // { x, z, tx, tz, r, color, mesh, phase }
+const mazeNavNodes = [];   // { x, z, links: number[] }
 const homingMissiles = []; // { group, x, y, z, vx, vz, owner, target, life }
 
 function getSurfaceInfo(x, z) {
@@ -1017,6 +1113,89 @@ function addBoostPad(x, z, halfW, halfD, dirX, dirZ, boostSpeed = 24, colorHex =
   stageBoostPads.push({ x, z, y, halfW, halfD, dirX: nx, dirZ: nz, boostSpeed, chevrons, phase: Math.random() * 6 });
 }
 
+function addMazeWall(minX, maxX, minZ, maxZ, h = 7.2, kind = 'marble', opts = {}) {
+  const x0 = Math.min(minX, maxX), x1 = Math.max(minX, maxX);
+  const z0 = Math.min(minZ, maxZ), z1 = Math.max(minZ, maxZ);
+  const w = x1 - x0, d = z1 - z0;
+  const cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
+  const mats = getMazeWallMaterials();
+  const baseMat = kind === 'hedge' ? mats.hedge : kind === 'gate40' ? mats.gate40 : kind === 'gate15' ? mats.gate15 : mats.marble;
+
+  const grp = new THREE.Group();
+  grp.position.set(cx, 0, cz);
+
+  const body = new THREE.Mesh(GEOS.box, baseMat);
+  body.scale.set(w, h, d);
+  body.position.y = h * 0.5;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  grp.add(body);
+
+  // Subtle gold/rose crown trim stripe + grounded marble plinth skirt (shares cached materials!)
+  if (kind !== 'hedge') {
+    const trim = new THREE.Mesh(GEOS.box, kind === 'gate40' ? mats.roseTrim : mats.goldTrim);
+    trim.scale.set(w + 0.24, 0.26, d + 0.24);
+    trim.position.y = h - 0.14;
+    grp.add(trim);
+    if (kind === 'gate40' || kind === 'gate15') {
+      const plinth = new THREE.Mesh(GEOS.box, mats.marblePlinth);
+      plinth.scale.set(w + 0.38, 0.36, d + 0.38);
+      plinth.position.y = 0.18;
+      plinth.receiveShadow = true;
+      grp.add(plinth);
+    }
+  } else {
+    // Low rose-bush crown ridge along sculpted emerald hedge
+    const cap = new THREE.Mesh(GEOS.box, mats.emeraldCap);
+    cap.scale.set(w * 0.88, 0.22, d * 0.88);
+    cap.position.y = h + 0.08;
+    grp.add(cap);
+  }
+
+  stageGroup.add(grp);
+  const wall = {
+    minX: x0, maxX: x1, minZ: z0, maxZ: z1, h, kind,
+    walkableTop: opts.walkableTop !== undefined ? opts.walkableTop : (kind === 'marble' && h >= 6.0),
+    sinkY: 0,
+    targetSinkY: 0,
+    mesh: grp,
+    faded: false
+  };
+  stageWalls.push(wall);
+  return wall;
+}
+
+function addWarpPortal(x, z, tx, tz, colorHex = 0x33e0cc) {
+  const mesh = createWarpPortalMesh(colorHex);
+  mesh.position.set(x, 0, z);
+  mesh.rotation.y = Math.atan2(-x, -z);
+  stageGroup.add(mesh);
+  stagePortals.push({ x, z, tx, tz, r: 3.6, color: colorHex, mesh, phase: Math.random() * 6.28 });
+}
+
+function isPointInMazeWall(x, z, pad = 1.4, includeHedges = true) {
+  for (let i = 0; i < stageWalls.length; i++) {
+    const w = stageWalls[i];
+    if (w.h + w.sinkY <= 0.35) continue;
+    if (!includeHedges && w.kind === 'hedge') continue;
+    if (x >= w.minX - pad && x <= w.maxX + pad && z >= w.minZ - pad && z <= w.maxZ + pad) return true;
+  }
+  return false;
+}
+
+function isSegmentBlockedByMazeWall(x1, z1, x2, z2, effR = 1.8) {
+  if (stageWalls.length === 0) return false;
+  const includeHedges = effR < HEDGE_STRADDLE_RADIUS;
+  const pad = Math.min(3.8, effR * 0.58);
+  const dist = Math.hypot(x2 - x1, z2 - z1);
+  const steps = Math.max(2, Math.min(9, Math.ceil(dist / 5.5)));
+  for (let s = 1; s < steps; s++) {
+    const t = s / steps;
+    if (isPointInMazeWall(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t, pad, includeHedges)) return true;
+  }
+  return false;
+}
+
 function clearStageStructures() {
   stageGroup.traverse((node) => {
     if (node.userData?.ownedGeo && node.geometry) node.geometry.dispose();
@@ -1044,6 +1223,9 @@ function clearStageStructures() {
   stageJumpPads.length = 0;
   stageBumpers.length = 0;
   stageBoostPads.length = 0;
+  stageWalls.length = 0;
+  stagePortals.length = 0;
+  mazeNavNodes.length = 0;
 }
 
 const objects = [];
@@ -1067,9 +1249,42 @@ function isCanalDry(x, z, pad = 0.9) {
 }
 
 function clampToDryLand(x, z, pad = 1.0, prevX = null, prevZ = null) {
-  const limit = ARENA_HALF - 2.6 - pad;
+  const borderPad = currentStage === 'maze' ? 4.4 : 2.6;
+  const limit = ARENA_HALF - borderPad - pad;
   let cx = THREE.MathUtils.clamp(x, -limit, limit);
   let cz = THREE.MathUtils.clamp(z, -limit, limit);
+
+  if (stageWalls.length > 0) {
+    // Push objects/orbs/bombs cleanly out of any unsunk maze walls!
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < stageWalls.length; i++) {
+        const w = stageWalls[i];
+        if (w.h + w.sinkY <= 0.35) continue;
+        const nearX = THREE.MathUtils.clamp(cx, w.minX, w.maxX);
+        const nearZ = THREE.MathUtils.clamp(cz, w.minZ, w.maxZ);
+        const dx = cx - nearX, dz = cz - nearZ;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < pad * pad) {
+          if (dSq > 1e-6) {
+            const d = Math.sqrt(dSq);
+            cx = nearX + (dx / d) * (pad + 0.08);
+            cz = nearZ + (dz / d) * (pad + 0.08);
+          } else {
+            const dl = cx - w.minX, dr = w.maxX - cx, dt = cz - w.minZ, db = w.maxZ - cz;
+            const m = Math.min(dl, dr, dt, db);
+            if (m === dl) cx = w.minX - pad - 0.1;
+            else if (m === dr) cx = w.maxX + pad + 0.1;
+            else if (m === dt) cz = w.minZ - pad - 0.1;
+            else cz = w.maxZ + pad + 0.1;
+          }
+          cx = THREE.MathUtils.clamp(cx, -limit, limit);
+          cz = THREE.MathUtils.clamp(cz, -limit, limit);
+        }
+      }
+    }
+    return { x: cx, z: cz };
+  }
+
   if (currentStage !== 'canal' || isCanalDry(cx, cz, pad)) {
     return { x: cx, z: cz };
   }
@@ -1325,19 +1540,26 @@ function clearWorld() {
 function buildStage(stageId) {
   clearWorld();
 
+  ARENA_HALF = stageId === 'maze' ? 116 : BASE_ARENA_HALF;
+  const arenaScale = ARENA_HALF / BASE_ARENA_HALF;
+  ground.scale.set(arenaScale, arenaScale, 1);
+  shadowPlane.scale.set(arenaScale, arenaScale, 1);
+  risingTide.mesh.scale.set(arenaScale, 1, arenaScale);
+
   const night = stageId === 'ring';
   const pinball = stageId === 'pinball';
   const hill = stageId === 'hill';
-  const bgHex = night ? 0x242249 : pinball ? 0x166d87 : hill ? 0xffdfc8 : stageId === 'plaza' ? 0xffd4ce : 0xf6efe6;
+  const maze = stageId === 'maze';
+  const bgHex = night ? 0x242249 : pinball ? 0x166d87 : hill ? 0xffdfc8 : maze ? 0xf6eedf : stageId === 'plaza' ? 0xffd4ce : 0xf6efe6;
   scene.background.set(bgHex);
   scene.fog.color.copy(scene.background);
   skirt.material.color.copy(scene.background);
   scene.environment = getStageEnvironment(renderer, stageId);
   skyDome.setStage(stageId);
 
-  hemiLight.intensity = night ? 1.05 : pinball ? 1.24 : hill ? 1.08 : 1.18;
-  sunLight.intensity = night ? 1.15 : pinball ? 1.48 : hill ? 1.32 : 1.42;
-  sunLight.color.set(night ? 0xb2bdff : hill ? 0xfff0d4 : pinball ? 0xf2fbff : 0xfff4e4);
+  hemiLight.intensity = night ? 1.05 : pinball ? 1.24 : hill ? 1.08 : maze ? 1.16 : 1.18;
+  sunLight.intensity = night ? 1.15 : pinball ? 1.48 : hill ? 1.32 : maze ? 1.38 : 1.42;
+  sunLight.color.set(night ? 0xb2bdff : hill ? 0xfff0d4 : pinball ? 0xf2fbff : maze ? 0xfff6e5 : 0xfff4e4);
   baseFogColor.copy(scene.fog.color);
   baseSunColor.copy(sunLight.color);
   goldFogTarget.copy(baseFogColor).lerp(new THREE.Color(night ? 0x7a5648 : pinball ? 0x7c7455 : 0xffd98a), night ? 0.36 : 0.34);
@@ -1355,6 +1577,8 @@ function buildStage(stageId) {
     buildStageHill();
   } else if (stageId === 'pinball') {
     buildStagePinball();
+  } else if (stageId === 'maze') {
+    buildStageMaze();
   } else {
     buildStageRing();
   }
@@ -1391,7 +1615,8 @@ function buildStage(stageId) {
     getSurfaceInfo,
     isCanalDry,
     stagePlatforms,
-    stageBumpers
+    stageBumpers,
+    stageWalls
   });
   scene.add(instancedScenery.group);
 
@@ -1862,6 +2087,269 @@ function buildStagePinball() {
   addCityObject('landmark', 3.95, 0, -68, Math.PI / 4, 2.4, null, { isLandmark: true });
 }
 
+function buildStageMaze() {
+  // STAGE 06: WONDER MAZE — Ultra-Giant Sunlit Royal Palace Hedge Labyrinth (±116 = 232x232)!
+  // 4-Layer "Growth × Inedible Walls" System:
+  //   1) 3-Tier Corridor Scale: Grand Arteries (18-22w), Medium Corridors (11-14w), Secret Narrow Alleys (5.4w)
+  //   2) Tall Marble Walls (h=7.2, never edible, walkable rooftop catwalks via Jump Pads!)
+  //   3) Low Sculpted Boxwood Hedges (h=2.3, solid when small, smoothly straddlable when giant >= 4.4!)
+  //   4) 3-Phase Dynamic Shifts: 40s gate40 sink, 25s Alcove Rooftop Jump Pads, 15s gate15 Coliseum Open!
+
+  // 1. Outer Palace Perimeter Marble Walls (4.0 thick, h=7.2)
+  addMazeWall(-116, 116, -116, -112, 7.2, 'marble');
+  addMazeWall(-116, 116, 112, 116, 7.2, 'marble');
+  addMazeWall(-116, -112, -112, 112, 7.2, 'marble');
+  addMazeWall(112, 116, -112, 112, 7.2, 'marble');
+
+  // Helper to place quadrant-mirrored walls cleanly from positive (u, v) coordinates
+  const addQuadWall = (sx, sz, u0, u1, v0, v1, h, kind, opts) => {
+    addMazeWall(sx * u0, sx * u1, sz * v0, sz * v1, h, kind, opts);
+  };
+
+  // 2. Cardinal Grand Artery Shifting Portcullis Gates (gate40 — sink at 40s!)
+  addMazeWall(-11, 11, -78, -74, 7.2, 'gate40', { walkableTop: false });
+  addMazeWall(-11, 11, 74, 78, 7.2, 'gate40', { walkableTop: false });
+  addMazeWall(-78, -74, -11, 11, 7.2, 'gate40', { walkableTop: false });
+  addMazeWall(74, 78, -11, 11, 7.2, 'gate40', { walkableTop: false });
+
+  // 3. Build 4 Distinct Royal Palace Quadrants (NW Rose, NE Mint, SW Gold, SE Lavender)
+  const quads = [
+    { sx: -1, sz: -1, portalCol: 0xff5c8a }, // NW Rose Garden -> warps to SE (+44, +44)
+    { sx:  1, sz: -1, portalCol: 0x33e0cc }, // NE Mint Conservatory -> warps to SW (-44, +44)
+    { sx: -1, sz:  1, portalCol: 0xffc845 }, // SW Golden Tea Terrace -> warps to NE (+44, -44)
+    { sx:  1, sz:  1, portalCol: 0x9c72f0 }  // SE Lavender Parlor -> warps to NW (-44, -44)
+  ];
+
+  const roseFinialSpots = [];
+  const goldUrnSpots = [];
+
+  for (let qi = 0; qi < quads.length; qi++) {
+    const { sx, sz, portalCol } = quads[qi];
+
+    // A) Inner Coliseum Ring (gate15 — sinks at 15s Golden Time to open ±44 Royal Coliseum!)
+    addQuadWall(sx, sz, 9, 28, 24, 28, 7.2, 'gate15', { walkableTop: false });
+    addQuadWall(sx, sz, 24, 28, 9, 24, 7.2, 'gate15', { walkableTop: false });
+
+    // B) Outer Citadel Marble Ring (separates ±94..112 Outer Grand Boulevard from interior)
+    addQuadWall(sx, sz, 90, 94, 11, 44, 7.2, 'marble'); // leaves 22w artery & 14w mid-gate [44..58]
+    addQuadWall(sx, sz, 90, 94, 58, 94, 7.2, 'marble');
+    addQuadWall(sx, sz, 11, 44, 90, 94, 7.2, 'marble');
+    addQuadWall(sx, sz, 58, 90, 90, 94, 7.2, 'marble');
+    goldUrnSpots.push(
+      { x: sx * 92, y: 7.45, z: sz * 92 },
+      { x: sx * 92, y: 7.45, z: sz * 44 },
+      { x: sx * 44, y: 7.45, z: sz * 92 }
+    );
+
+    // C) Mid-Catwalk Marble Spine (5.0-wide walkable rooftop catwalks at y=7.2!)
+    addQuadWall(sx, sz, 57.5, 62.5, 11, 38, 7.2, 'marble'); // leaves 12w pass [38..50]
+    addQuadWall(sx, sz, 57.5, 62.5, 50, 74, 7.2, 'marble'); // leaves 16w pass [74..90]
+    addQuadWall(sx, sz, 11, 38, 57.5, 62.5, 7.2, 'marble'); // leaves 19.5w mid-plaza entry
+    goldUrnSpots.push(
+      { x: sx * 60, y: 7.45, z: sz * 12.5 },
+      { x: sx * 60, y: 7.45, z: sz * 72.5 },
+      { x: sx * 12.5, y: 7.45, z: sz * 60 }
+    );
+
+    // D) Secret Corner Treasure Alcove (u,v in [74..90]):
+    //    West marble wall ends at v=84.6 leaving exact 5.4-wide Narrow Secret Alley [84.6..90]!
+    //    North gate40 wall opens wide at 40s!
+    addQuadWall(sx, sz, 70, 74, 70, 84.6, 7.2, 'marble');
+    addQuadWall(sx, sz, 74, 90, 70, 74, 7.2, 'gate40', { walkableTop: false });
+    goldUrnSpots.push({ x: sx * 72, y: 7.45, z: sz * 72 });
+
+    // E) Sculpted Emerald Boxwood Hedges (h=2.3, straddlable at effR >= 4.4, NEVER edible!)
+    addQuadWall(sx, sz, 39, 57.5, 31.6, 34.4, 2.3, 'hedge', { walkableTop: false }); // Mid-plaza rose screen
+    addQuadWall(sx, sz, 74.6, 77.4, 15, 44, 2.3, 'hedge', { walkableTop: false });   // Parallel E/W channel splitter
+    addQuadWall(sx, sz, 11, 44, 74.6, 77.4, 2.3, 'hedge', { walkableTop: false });   // Parallel N/S channel splitter
+    addQuadWall(sx, sz, 39, 41.8, 11, 24, 2.3, 'hedge', { walkableTop: false });     // Inner garden hedge
+    addQuadWall(sx, sz, 44, 46.8, 62.5, 74.6, 2.3, 'hedge', { walkableTop: false }); // Outer-mid divider
+
+    // Rose blossom clusters perched along sculpted hedges (batched into 1 InstancedMesh below!)
+    for (let t = 0; t <= 4; t++) {
+      roseFinialSpots.push(
+        { x: sx * (41 + t * 3.8), y: 2.55, z: sz * 33.0 },
+        { x: sx * 76.0, y: 2.55, z: sz * (18 + t * 6.0) },
+        { x: sx * (15 + t * 6.5), y: 2.55, z: sz * 76.0 }
+      );
+    }
+
+    // F) Permanent Rooftop Jump Pad (launches directly onto the y=7.2 Mid-Catwalk Marble Spine!)
+    addJumpPad(sx * 51.5, sz * 22.0, 2.15, sx * 9.6, 27.5, 0, 0x3ef5c8);
+
+    // G) Corner Rose-Mirror Warp Portal -> teleports diagonally to opposite Mid-Courtyard Medallion!
+    addWarpPortal(sx * 102, sz * 102, -sx * 44, -sz * 44, portalCol);
+  }
+
+  // 4. Batched Ornamental Hedge Roses & Golden Marble Urns (Only 2 draw calls for the whole palace!)
+  const mats = getMazeWallMaterials();
+  const dummy = new THREE.Object3D();
+  if (roseFinialSpots.length > 0) {
+    const rInst = new THREE.InstancedMesh(GEOS.dodeca, mats.roseTrim, roseFinialSpots.length);
+    for (let i = 0; i < roseFinialSpots.length; i++) {
+      const sp = roseFinialSpots[i];
+      dummy.position.set(sp.x, sp.y, sp.z);
+      dummy.rotation.set(0, i * 0.8, 0);
+      dummy.scale.set(0.75, 0.55, 0.75);
+      dummy.updateMatrix();
+      rInst.setMatrixAt(i, dummy.matrix);
+    }
+    rInst.instanceMatrix.needsUpdate = true;
+    stageGroup.add(rInst);
+  }
+  if (goldUrnSpots.length > 0) {
+    const uInst = new THREE.InstancedMesh(GEOS.sphere, mats.goldTrim, goldUrnSpots.length);
+    for (let i = 0; i < goldUrnSpots.length; i++) {
+      const sp = goldUrnSpots[i];
+      dummy.position.set(sp.x, sp.y, sp.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1.25, 1.35, 1.25);
+      dummy.updateMatrix();
+      uInst.setMatrixAt(i, dummy.matrix);
+    }
+    uInst.instanceMatrix.needsUpdate = true;
+    stageGroup.add(uInst);
+  }
+  const staticMarbleWalls = stageWalls.filter(w => w.kind === 'marble');
+  if (staticMarbleWalls.length > 0) {
+    const pInst = new THREE.InstancedMesh(GEOS.box, mats.marblePlinth, staticMarbleWalls.length);
+    pInst.receiveShadow = true;
+    for (let i = 0; i < staticMarbleWalls.length; i++) {
+      const w = staticMarbleWalls[i];
+      dummy.position.set((w.minX + w.maxX) * 0.5, 0.18, (w.minZ + w.maxZ) * 0.5);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set((w.maxX - w.minX) + 0.38, 0.36, (w.maxZ - w.minZ) + 0.38);
+      dummy.updateMatrix();
+      pInst.setMatrixAt(i, dummy.matrix);
+    }
+    pInst.instanceMatrix.needsUpdate = true;
+    stageGroup.add(pInst);
+  }
+
+  // 5. Safe prop placer (guarantees ZERO edible props ever clip inside a maze wall!)
+  const addMazeProp = (kind, sz, x, z, rotY = 0, massMult = 1.0, motion = null, extra = {}) => {
+    if (isPointInMazeWall(x, z, sz * 0.52 + 0.65, true)) return null;
+    return addCityObject(kind, sz, x, z, rotY, massMult, motion, extra);
+  };
+
+  // Grand Cross Artery Royal Lanterns, Teacups & Chess Pawns (clear of ±11 walls!)
+  for (let d = 16; d <= 68; d += 8.5) {
+    addMazeProp('bollard', 0.54, d, -5.8, 0, 0.82);
+    addMazeProp('cone', 0.52, d, 5.8, 0, 0.82);
+    addMazeProp('bollard', 0.54, -d, 5.8, 0, 0.82);
+    addMazeProp('cone', 0.52, -d, -5.8, 0, 0.82);
+    addMazeProp('cone', 0.52, -5.8, -d, 0, 0.82);
+    addMazeProp('bollard', 0.54, 5.8, -d, 0, 0.82);
+    addMazeProp('cone', 0.52, 5.8, d, 0, 0.82);
+    addMazeProp('bollard', 0.54, -5.8, d, 0, 0.82);
+  }
+
+  // Quadrant Rich Wonderland Population (Small -> Medium -> Large -> Outer Landmarks!)
+  for (let qi = 0; qi < quads.length; qi++) {
+    const { sx, sz } = quads[qi];
+
+    // Mid-Courtyard Royal Garden Fountain & Orbiting Tea-Party Parade around (±44, ±44)!
+    addMazeProp('fountain', 1.95, sx * 44, sz * 44, 0, 1.25);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      addMazeProp(k % 2 === 0 ? 'cone' : 'planter', k % 2 === 0 ? 0.54 : 0.62,
+        sx * 44 + Math.cos(a) * 8.2, sz * 44 + Math.sin(a) * 8.2, -a, 0.92,
+        { type: 'orbit', cx: sx * 44, cz: sz * 44, r: 8.2, angle: a, speed: sx * sz * 0.24 });
+    }
+    addMazeProp('umbrella', 0.92, sx * 34, sz * 44, 0, 0.95);
+    addMazeProp('bench', 0.82, sx * 44, sz * 52, 0, 0.90);
+    addMazeProp('kiosk', 1.16, sx * 51, sz * 51, 0, 1.05);
+
+    // Inner Garden Corridors (u in [14..54], v in [14..28])
+    addMazeProp('bush', 0.86, sx * 33, sz * 18, 0, 0.90);
+    addMazeProp('tree', 1.48, sx * 49, sz * 15, 0, 1.02);
+    addMazeProp('bench', 0.78, sx * 19, sz * 35, 0, 0.88);
+    addMazeProp('kiosk', 1.12, sx * 21, sz * 46, 0, 1.02);
+    addMazeProp('house', 2.08, sx * 33, sz * 49, 0, 1.16);
+    addMazeProp('tree', 1.54, sx * 19, sz * 68, 0, 1.02);
+    addMazeProp('house', 2.15, sx * 34, sz * 68, 0, 1.18);
+
+    // Outer Parallel Maze Channels (u in [65..86], v in [14..66])
+    for (let v = 18; v <= 62; v += 11) {
+      addMazeProp(v % 22 === 0 ? 'kiosk' : 'bush', v % 22 === 0 ? 1.14 : 0.84, sx * 68.5, sz * v, 0, 0.96);
+      addMazeProp(v % 22 === 0 ? 'tree' : 'umbrella', v % 22 === 0 ? 1.52 : 0.88, sx * 83.5, sz * v, 0, 0.98);
+    }
+    addMazeProp('house', 2.18, sx * 83, sz * 51, 0, 1.18);
+    addMazeProp('midrise', 2.75, sx * 68, sz * 53, 0, 1.25);
+
+    // Outer N/S Parallel Channels (v in [65..86], u in [16..64])
+    addMazeProp('kiosk', 1.15, sx * 22, sz * 83, 0, 1.02);
+    addMazeProp('house', 2.15, sx * 36, sz * 83, 0, 1.18);
+    addMazeProp('midrise', 2.72, sx * 53, sz * 83, 0, 1.25);
+    addMazeProp('bush', 0.88, sx * 52, sz * 68, 0, 0.92);
+
+    // Secret Corner Treasure Alcove Rich Loot (u,v in [76..88], accessible early via 5.4w narrow alley!)
+    addMazeProp('planter', 0.56, sx * 78, sz * 78, 0, 1.25);
+    addMazeProp('cone', 0.54, sx * 86, sz * 78, 0, 1.25);
+    addMazeProp('cone', 0.54, sx * 78, sz * 86, 0, 1.25);
+    addMazeProp('kiosk', 1.12, sx * 85, sz * 85, 0, 1.35);
+
+    // Outer Grand Boulevard Mega-Structures (±103 ring — Giant-tier feast!)
+    addMazeProp('midrise', 2.95, sx * 103, sz * 26, 0, 1.32);
+    addMazeProp('tower', 3.65, sx * 103, sz * 68, 0, 1.38);
+    addMazeProp('midrise', 2.95, sx * 26, sz * 103, 0, 1.32);
+    addMazeProp('tower', 3.65, sx * 68, sz * 103, 0, 1.38);
+    // Signature Royal Landmarks along the outer boulevard!
+    const lmKind = qi === 0 ? 'ferris' : qi === 1 ? 'landmark' : qi === 2 ? 'ferris' : 'landmark';
+    addMazeProp(lmKind, 4.10, sx * 103, sz * 46, Math.PI / 4, 2.35, null, { isLandmark: true });
+    addMazeProp('arch', 2.35, sx * 46, sz * 103, Math.PI / 2, 1.24);
+  }
+
+  // Moving Royal Garden Carriages patrolling the Outer Grand Boulevard (±103)!
+  [
+    { axis: 'x', fixed: -103, min: -92, max: 92, dir: 1 },
+    { axis: 'x', fixed: 103,  min: -92, max: 92, dir: -1 },
+    { axis: 'z', fixed: -103, min: -92, max: 92, dir: -1 },
+    { axis: 'z', fixed: 103,  min: -92, max: 92, dir: 1 }
+  ].forEach((lane) => {
+    for (let c = 0; c < 4; c++) {
+      const t = -72 + c * 48;
+      const x = lane.axis === 'x' ? t : lane.fixed;
+      const z = lane.axis === 'z' ? t : lane.fixed;
+      const rotY = lane.axis === 'x' ? (lane.dir > 0 ? 0 : Math.PI) : (lane.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+      addCityObject(c % 2 === 0 ? 'car' : 'van', c % 2 === 0 ? 1.46 : 1.64, x, z, rotY, 1.08, {
+        type: 'lane', axis: lane.axis, min: lane.min, max: lane.max, dir: lane.dir, speed: 4.8
+      });
+    }
+  });
+
+  // 6. Connected Maze Waypoint Graph for Silky Corner-Navigating CPU AI!
+  // Indices: 0=center, 1..4=cardinal inner, 5..8=mid-plazas, 9..16=outer gateways, 17..20=cardinal outer, 21..24=corners
+  const nodes = [
+    { x: 0, z: 0, links: [1, 2, 3, 4] },                  // 0: Center Courtyard
+    { x: 0, z: -44, links: [0, 5, 6, 17] },               // 1: North Artery Mid
+    { x: 0, z: 44, links: [0, 7, 8, 18] },                // 2: South Artery Mid
+    { x: -44, z: 0, links: [0, 5, 7, 19] },               // 3: West Artery Mid
+    { x: 44, z: 0, links: [0, 6, 8, 20] },                // 4: East Artery Mid
+    { x: -44, z: -44, links: [1, 3, 9, 10] },             // 5: NW Mid-Plaza
+    { x: 44, z: -44, links: [1, 4, 11, 12] },             // 6: NE Mid-Plaza
+    { x: -44, z: 44, links: [2, 3, 13, 14] },             // 7: SW Mid-Plaza
+    { x: 44, z: 44, links: [2, 4, 15, 16] },              // 8: SE Mid-Plaza
+    { x: -51, z: -103, links: [5, 17, 21] },              // 9: NW Outer North Gate
+    { x: -103, z: -51, links: [5, 19, 21] },              // 10: NW Outer West Gate
+    { x: 51, z: -103, links: [6, 17, 22] },               // 11: NE Outer North Gate
+    { x: 103, z: -51, links: [6, 20, 22] },               // 12: NE Outer East Gate
+    { x: -51, z: 103, links: [7, 18, 23] },               // 13: SW Outer South Gate
+    { x: -103, z: 51, links: [7, 19, 23] },               // 14: SW Outer West Gate
+    { x: 51, z: 103, links: [8, 18, 24] },                // 15: SE Outer South Gate
+    { x: 103, z: 51, links: [8, 20, 24] },                // 16: SE Outer East Gate
+    { x: 0, z: -103, links: [1, 9, 11] },                 // 17: North Boulevard
+    { x: 0, z: 103, links: [2, 13, 15] },                 // 18: South Boulevard
+    { x: -103, z: 0, links: [3, 10, 14] },                // 19: West Boulevard
+    { x: 103, z: 0, links: [4, 12, 16] },                 // 20: East Boulevard
+    { x: -102, z: -102, links: [9, 10] },                 // 21: NW Portal Corner
+    { x: 102, z: -102, links: [11, 12] },                 // 22: NE Portal Corner
+    { x: -102, z: 102, links: [13, 14] },                 // 23: SW Portal Corner
+    { x: 102, z: 102, links: [15, 16] }                   // 24: SE Portal Corner
+  ];
+  for (let i = 0; i < nodes.length; i++) mazeNavNodes.push(nodes[i]);
+}
+
 // =========================================================================
 // FIELD POWER-UP ITEMS, UNDERDOG RUBBER-BAND, HOMING BOMBS & 3-PHASE STRUCTURES
 // =========================================================================
@@ -1905,6 +2393,14 @@ function getStageItemSpots() {
       { x: -26, z: 0 }, { x: 26, z: 0 }, { x: 0, z: -48 }, { x: -28, z: -48 },
       { x: 28, z: -48 }, { x: -26, z: 30 }, { x: 26, z: 30 }, { x: 0, z: 44 },
       { x: -64, z: 4 }, { x: 64, z: 4 }
+    ];
+  }
+  if (currentStage === 'maze') {
+    return [
+      { x: 0, z: -38 }, { x: 0, z: 38 }, { x: -38, z: 0 }, { x: 38, z: 0 },
+      { x: -44, z: -44 }, { x: 44, z: -44 }, { x: -44, z: 44 }, { x: 44, z: 44 },
+      { x: -82, z: -82 }, { x: 82, z: -82 }, { x: -82, z: 82 }, { x: 82, z: 82 },
+      { x: 0, z: -103 }, { x: 0, z: 103 }, { x: -103, z: 0 }, { x: 103, z: 0 }
     ];
   }
   return [
@@ -2133,6 +2629,18 @@ function hitClimaxStructure(obj, attacker, dmg = 1) {
 // =========================================================================
 function triggerMidPhase40s() {
   midPhaseTriggered = true;
+  if (currentStage === 'maze') {
+    for (let i = 0; i < stageWalls.length; i++) {
+      const w = stageWalls[i];
+      if (w.kind === 'gate40') {
+        w.targetSinkY = -(w.h + 0.8);
+        const cx = (w.minX + w.maxX) * 0.5, cz = (w.minZ + w.maxZ) * 0.5;
+        emitParticles(cx, cz, 8, 2.2, MATS.particleDust, 1.25, 0.2);
+        spawnPulse(cx, cz, 4.2, 0xc49bff, 0.55, 0.1);
+      }
+    }
+    sound.playWallSink();
+  }
   const spots = getStageItemSpots().filter((s) => isCanalDry(s.x, s.z, 2.0));
   const kinds = currentStage === 'pinball'
     ? ['kiosk', 'house', 'midrise', 'kiosk', 'house']
@@ -2150,15 +2658,16 @@ function triggerMidPhase40s() {
       }
     }
     const pos = clampToDryLand(ox, oz, 1.8, sp.x, sp.z);
+    if (stageWalls.length > 0 && isPointInMazeWall(pos.x, pos.z, 1.6, true)) continue;
     const kind = kinds[i % kinds.length];
     const sz = kind === 'kiosk' ? 1.15 : kind === 'fountain' ? 1.75 : kind === 'midrise' ? 2.65 : 2.15;
     const obj = addCityObject(kind, sz, pos.x, pos.z, ang, 1.35, null, { riseDur: 0.95 });
     emitParticles(pos.x, pos.z, 6, 1.5, MATS.particleDust, 1.1, obj.y || 0);
     if (i < 4) spawnPulse(pos.x, pos.z, 2.4, 0xffd242, 0.45, obj.y || 0);
   }
-  sound.playPhaseSpawn();
-  showEventToast('▲', 'NEW BLOCKS!', false);
-  camShake = Math.max(camShake, 0.28);
+  if (currentStage !== 'maze') sound.playPhaseSpawn();
+  showEventToast('▲', currentStage === 'maze' ? 'GATES OPENED!' : 'NEW BLOCKS!', false);
+  camShake = Math.max(camShake, currentStage === 'maze' ? 0.36 : 0.28);
 }
 
 function triggerComebackDrop() {
@@ -2215,6 +2724,14 @@ function triggerComebackDrop() {
     addJumpPad(16, -48, 2.2, -9.5, 21.5, -13.0, 0xffe042);
     addPinballBumper(0, 2, 2.6, 25.0, 0xffe042);
     spawnPulse(0, 2, 3.8, 0xffe042, 0.55, 0);
+  } else if (currentStage === 'maze') {
+    // Pop-up 4 Golden Rooftop Jump Pads inside the Secret Corner Alcoves -> launch onto y=7.2 Citadel Catwalks!
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addJumpPad(sx * 82, sz * 82, 2.25, sx * 10.6, 27.5, 0, 0xffdf42);
+        spawnPulse(sx * 82, sz * 82, 3.6, 0xffdf42, 0.58, 0.1);
+      }
+    }
   } else {
     // Stages 1-3: Sky-Drop 2 High-Nutrition Bonus Landmarks!
     const lmSpots = currentStage === 'canal' ? [{ x: -24, z: -26 }, { x: 24, z: 26 }] : [{ x: -24, z: -24 }, { x: 24, z: 24 }];
@@ -2226,7 +2743,7 @@ function triggerComebackDrop() {
 
   sound.playDropImpact();
   spawnPulse(dropCenter.x, dropCenter.z, 3.5, COLORS.accent, 0.38, getSurfaceHeight(dropCenter.x, dropCenter.z));
-  showEventToast('◆', currentStage === 'hill' || currentStage === 'pinball' ? 'BONUS + JUMP PADS!' : 'BONUS DROP!', false);
+  showEventToast('◆', currentStage === 'maze' ? 'ROOFTOP JUMP PADS!' : (currentStage === 'hill' || currentStage === 'pinball') ? 'BONUS + JUMP PADS!' : 'BONUS DROP!', false);
   camShake = Math.max(camShake, 0.38);
 }
 
@@ -2235,6 +2752,20 @@ function triggerGoldenClimax15s(player) {
   sound.playGoldenTime();
   spawnPulse(player.x, player.z, Math.max(2.6, player.effectiveRadius * 1.8), 0xffc92a, 0.58, player.y);
   camShake = Math.max(camShake, 0.36);
+
+  if (currentStage === 'maze') {
+    // Sink the 8 Inner Coliseum marble walls to open the grand ±44 Royal Coliseum!
+    for (let i = 0; i < stageWalls.length; i++) {
+      const w = stageWalls[i];
+      if (w.kind === 'gate15') {
+        w.targetSinkY = -(w.h + 0.8);
+        const cx = (w.minX + w.maxX) * 0.5, cz = (w.minZ + w.maxZ) * 0.5;
+        emitParticles(cx, cz, 8, 2.4, MATS.particleGold, 1.3, 0.2);
+        spawnPulse(cx, cz, 4.6, 0xffe042, 0.6, 0.1);
+      }
+    }
+    sound.playWallSink();
+  }
 
   // Spawn Super-Giant Climax Finish Structure (edible whole by giants OR 3-hit shatterable by small slimes!)
   const spot =
@@ -2250,13 +2781,15 @@ function triggerGoldenClimax15s(player) {
   spawnPulse(spot.x, spot.z, 6.2, 0xffe042, 0.85, climax.y || 0);
   emitParticles(spot.x, spot.z, 22, 2.8, MATS.particleGold, 1.5, climax.y || 0);
 
-  // Climax Terrain Drama on Stages 4 & 5!
+  // Climax Terrain Drama on Stages 4, 5 & 6!
   if (currentStage === 'hill') {
     risingTide.activate();
     showEventToast('★', 'GOLDEN TIDE! CLIMB HIGH!', false);
   } else if (currentStage === 'pinball') {
     if (updraftSystem) updraftSystem.activate();
     showEventToast('★', 'GOLDEN UPDRAFT!', false);
+  } else if (currentStage === 'maze') {
+    showEventToast('★', 'COLISEUM OPEN!', false);
   } else {
     showEventToast('★', 'GOLDEN CROWN APPEARED!', false);
   }
@@ -2359,6 +2892,12 @@ function createEntity(id, name, isPlayer, startX, startZ, aiProfile = null) {
     maxRadius: START_RADIUS,
     bounceScale: 1,
     bounceVel: 0,
+    squeezeX: 1,
+    squeezeZ: 1,
+    hedgeLift: 0,
+    rooftopH: 0,
+    portalCooldown: 0,
+    mazeNavIdx: -1,
     eatenCount: 0,
     alive: true,
     respawnTimer: 0,
@@ -2403,7 +2942,7 @@ function initEntities() {
 }
 
 // =========================================================================
-// STAGE TERRAIN COLLISION (Canal Bridges + 3D Elevation, Slopes, Bowling & Dive Slam!)
+// STAGE TERRAIN COLLISION (Canal Bridges, Maze Squeeze/Straddling/Catwalks & 3D Elevation!)
 // =========================================================================
 function triggerLandingFx(ent, dropH, groundY) {
   ent.bounceVel = -Math.min(2.8, 1.35 + dropH * 0.28);
@@ -2476,6 +3015,150 @@ function triggerDiveSlam(ent, dropH, groundY) {
   }
 }
 
+function resolveMazeWalls(ent, prevX, prevZ, dt) {
+  if (stageWalls.length === 0) {
+    ent.rooftopH = 0;
+    ent.hedgeLift = 0;
+    ent.squeezeX = 1;
+    ent.squeezeZ = 1;
+    return;
+  }
+
+  const effR = ent.effectiveRadius;
+  const colR = Math.min(5.2, effR * 0.72);
+  let rooftopH = 0;
+  let targetHedgeLift = 0;
+  let hitNegX = false, hitPosX = false, hitNegZ = false, hitPosZ = false;
+  let minLeftDist = 99, minRightDist = 99, minTopDist = 99, minBotDist = 99;
+
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < stageWalls.length; i++) {
+      const w = stageWalls[i];
+      const curTop = w.h + w.sinkY;
+      if (curTop <= 0.32) continue;
+
+      // 1. Rooftop Catwalk Support: landing on or running atop tall permanent marble walls (y=7.2)!
+      if (w.walkableTop && curTop > 3.5 && ent.y >= curTop - 0.92) {
+        if (ent.x >= w.minX - 0.45 && ent.x <= w.maxX + 0.45 && ent.z >= w.minZ - 0.45 && ent.z <= w.maxZ + 0.45) {
+          if (curTop > rooftopH) rooftopH = curTop;
+          continue;
+        }
+        // Still high above wall edge — don't collide horizontally while clearing the lip!
+        if (ent.y >= curTop - 0.55) continue;
+      }
+
+      // 2. Giant Hedge Straddling (effR >= 4.4 glides smoothly OVER low boxwood hedges without eating them!)
+      if (w.kind === 'hedge' && effR >= HEDGE_STRADDLE_RADIUS) {
+        const nearX = THREE.MathUtils.clamp(ent.x, w.minX, w.maxX);
+        const nearZ = THREE.MathUtils.clamp(ent.z, w.minZ, w.maxZ);
+        const dSq = (ent.x - nearX) * (ent.x - nearX) + (ent.z - nearZ) * (ent.z - nearZ);
+        const straddleR = effR * 0.68;
+        if (dSq < straddleR * straddleR && ent.y < curTop + 1.2) {
+          targetHedgeLift = Math.max(targetHedgeLift, curTop * 0.54);
+          if (pass === 0) {
+            const damp = Math.pow(0.92, dt * 10);
+            ent.vx *= damp;
+            ent.vz *= damp;
+            if (Math.hypot(ent.vx, ent.vz) > 2.2) {
+              if (Math.random() < 0.32) {
+                emitParticles(ent.x, ent.z, 2, effR * 0.42, Math.random() < 0.35 ? MATS.particleInk : MATS.particleTeal, 0.78, curTop * 0.85);
+              }
+              if (ent.isPlayer) sound.playHedgeStep();
+            }
+          }
+        }
+        continue;
+      }
+
+      // 3. Solid Inedible Wall Collision (Rounded-corner Circle-vs-AABB slide + Elastic Jelly Squeeze!)
+      if (ent.y > curTop + 0.35) continue;
+
+      const nearX = THREE.MathUtils.clamp(ent.x, w.minX, w.maxX);
+      const nearZ = THREE.MathUtils.clamp(ent.z, w.minZ, w.maxZ);
+      const dx = ent.x - nearX;
+      const dz = ent.z - nearZ;
+      const dSq = dx * dx + dz * dz;
+
+      // Track corridor proximity for visible elastic jelly squish even in tight passages
+      if (pass === 0 && effR > 2.2) {
+        if (ent.z >= w.minZ - 0.5 && ent.z <= w.maxZ + 0.5) {
+          if (w.maxX <= ent.x) minLeftDist = Math.min(minLeftDist, ent.x - w.maxX);
+          if (w.minX >= ent.x) minRightDist = Math.min(minRightDist, w.minX - ent.x);
+        }
+        if (ent.x >= w.minX - 0.5 && ent.x <= w.maxX + 0.5) {
+          if (w.maxZ <= ent.z) minTopDist = Math.min(minTopDist, ent.z - w.maxZ);
+          if (w.minZ >= ent.z) minBotDist = Math.min(minBotDist, w.minZ - ent.z);
+        }
+      }
+
+      if (dSq < colR * colR) {
+        let nx = 0, nz = 0, overlap = 0;
+        if (dSq > 1e-6) {
+          const dist = Math.sqrt(dSq);
+          nx = dx / dist;
+          nz = dz / dist;
+          overlap = colR - dist;
+        } else {
+          // Fallback if center ever ends up inside AABB (e.g. descending onto non-walkable gate)
+          const dl = ent.x - w.minX, dr = w.maxX - ent.x, dtZ = ent.z - w.minZ, dbZ = w.maxZ - ent.z;
+          const m = Math.min(dl, dr, dtZ, dbZ);
+          if (m === dl) { nx = -1; overlap = dl + colR; }
+          else if (m === dr) { nx = 1; overlap = dr + colR; }
+          else if (m === dtZ) { nz = -1; overlap = dtZ + colR; }
+          else { nz = 1; overlap = dbZ + colR; }
+        }
+        ent.x += nx * overlap;
+        ent.z += nz * overlap;
+        if (nx > 0.55) hitPosX = true;
+        if (nx < -0.55) hitNegX = true;
+        if (nz > 0.55) hitPosZ = true;
+        if (nz < -0.55) hitNegZ = true;
+
+        // Smooth tangential slide (zero snagging on corners!)
+        const vn = ent.vx * nx + ent.vz * nz;
+        if (vn < 0) {
+          ent.vx -= vn * nx;
+          ent.vz -= vn * nz;
+        }
+      }
+    }
+  }
+
+  ent.rooftopH = rooftopH;
+  ent.hedgeLift += (targetHedgeLift - (ent.hedgeLift || 0)) * Math.min(1, dt * 11);
+
+  // Elastic Jelly Squeeze: visually compress slime when squeezing through corridors tighter than visual diameter!
+  let targetSqX = 1.0, targetSqZ = 1.0;
+  const visualSpan = effR * 2.05;
+  const gapX = minLeftDist + minRightDist;
+  const gapZ = minTopDist + minBotDist;
+  if (gapX < visualSpan || (hitPosX && hitNegX)) {
+    const ratio = THREE.MathUtils.clamp(gapX / Math.max(0.1, visualSpan), 0.72, 1.0);
+    targetSqX = ratio;
+    targetSqZ = Math.min(1.22, 1 / Math.sqrt(ratio));
+  } else if (gapZ < visualSpan || (hitPosZ && hitNegZ)) {
+    const ratio = THREE.MathUtils.clamp(gapZ / Math.max(0.1, visualSpan), 0.72, 1.0);
+    targetSqZ = ratio;
+    targetSqX = Math.min(1.22, 1 / Math.sqrt(ratio));
+  } else if (hitPosX || hitNegX) {
+    targetSqX = 0.88;
+    targetSqZ = 1.07;
+  } else if (hitPosZ || hitNegZ) {
+    targetSqZ = 0.88;
+    targetSqX = 1.07;
+  }
+
+  ent.squeezeX += (targetSqX - (ent.squeezeX || 1)) * Math.min(1, dt * 13);
+  ent.squeezeZ += (targetSqZ - (ent.squeezeZ || 1)) * Math.min(1, dt * 13);
+
+  // Tactile mild resistance when actively squeezing through tight corridors
+  if (targetSqX < 0.86 || targetSqZ < 0.86) {
+    const sqDamp = Math.pow(0.88, dt * 10);
+    ent.vx *= sqDamp;
+    ent.vz *= sqDamp;
+  }
+}
+
 function canEnterSurfacePos(x, z, curY, effR) {
   const info = getSurfaceInfo(x, z);
   if (info.h > curY + 0.74) return false;
@@ -2505,7 +3188,7 @@ function resolveStageTerrain(ent, prevX = ent.x, prevZ = ent.z, dt = 1 / 60) {
     return;
   }
 
-  if (stagePlatforms.length === 0 && stageSlopes.length === 0) {
+  if (stagePlatforms.length === 0 && stageSlopes.length === 0 && stageWalls.length === 0) {
     ent.y = 0;
     ent.vy = 0;
     ent.groundY = 0;
@@ -2514,7 +3197,7 @@ function resolveStageTerrain(ent, prevX = ent.x, prevZ = ent.z, dt = 1 / 60) {
   }
 
   // Block walking horizontally up sheer ledges OR squeezing giant slimes up narrow steep shortcuts, with smooth wall-slide!
-  if (!canEnterSurfacePos(ent.x, ent.z, ent.y, ent.effectiveRadius)) {
+  if ((stagePlatforms.length > 0 || stageSlopes.length > 0) && !canEnterSurfacePos(ent.x, ent.z, ent.y, ent.effectiveRadius)) {
     if (canEnterSurfacePos(ent.x, prevZ, ent.y, ent.effectiveRadius)) {
       ent.z = prevZ;
       ent.vz = 0;
@@ -2530,7 +3213,7 @@ function resolveStageTerrain(ent, prevX = ent.x, prevZ = ent.z, dt = 1 / 60) {
   }
 
   const gInfo = getSurfaceInfo(ent.x, ent.z);
-  const gY = gInfo.h;
+  const gY = Math.max(gInfo.h, ent.rooftopH || 0);
   ent.groundY = gY;
 
   const snapTol = gInfo.slope ? 0.48 : 0.18;
@@ -2573,7 +3256,7 @@ function resolveStageTerrain(ent, prevX = ent.x, prevZ = ent.z, dt = 1 / 60) {
     ent.vy = 0;
     ent.airMaxY = gY;
   } else {
-    // Airborne (jumping from pad, bursting off a terrace, or cliff-diving!)
+    // Airborne (jumping from pad, bursting off a terrace/catwalk, or cliff-diving!)
     ent.vy -= 38 * dt;
     ent.y += ent.vy * dt;
     if (ent.y > ent.airMaxY) ent.airMaxY = ent.y;
@@ -2598,9 +3281,41 @@ function resolveStageGimmicks(ent, dt) {
   if (ent.burstCooldown > 0) ent.burstCooldown = Math.max(0, ent.burstCooldown - dt);
   if (ent.bowlingTimer > 0) ent.bowlingTimer = Math.max(0, ent.bowlingTimer - dt);
   if (ent.chipCooldown > 0) ent.chipCooldown = Math.max(0, ent.chipCooldown - dt);
+  if (ent.portalCooldown > 0) ent.portalCooldown = Math.max(0, ent.portalCooldown - dt);
   if (ent.bumperStreakTimer > 0) {
     ent.bumperStreakTimer -= dt;
     if (ent.bumperStreakTimer <= 0) ent.bumperStreak = 0;
+  }
+
+  // 0c. Stage 6 Wonder Maze: Corner Rose-Mirror Warp Portals (diagonal mega-maze shortcut!)
+  if (stagePortals.length > 0 && ent.portalCooldown <= 0 && (ent.y || 0) < 2.2) {
+    for (let i = 0; i < stagePortals.length; i++) {
+      const p = stagePortals[i];
+      if (Math.hypot(ent.x - p.x, ent.z - p.z) < p.r + ent.effectiveRadius * 0.25) {
+        spawnPulse(p.x, p.z, Math.max(3.6, ent.effectiveRadius * 1.3), p.color, 0.45, 0.2);
+        emitParticles(p.x, p.z, 12, 1.8, MATS.particleGold, 1.1, 0.4);
+        // Land cleanly on the open edge of the opposite Mid-Courtyard Medallion (clear of center fountain!)
+        const destX = p.tx - Math.sign(p.tx) * 5.2;
+        const destZ = p.tz - Math.sign(p.tz) * 5.2;
+        ent.x = destX;
+        ent.z = destZ;
+        ent.y = 0;
+        ent.vy = 0;
+        ent.portalCooldown = 4.0;
+        ent.bounceVel = 2.4;
+        ent.mazeNavIdx = -1;
+        spawnPulse(destX, destZ, Math.max(3.8, ent.effectiveRadius * 1.5), p.color, 0.52, 0.2);
+        emitParticles(destX, destZ, 14, 2.0, MATS.particleTeal, 1.15, 0.4);
+        if (ent.isPlayer) {
+          sound.playWarp();
+          showEventToast('✦', 'MIRROR WARP!', false);
+          camShake = Math.max(camShake, 0.25);
+          camState.x = destX;
+          camState.z = destZ - 2.2;
+        }
+        break;
+      }
+    }
   }
 
   // 0a. Stage 4 Climax: Rising Soda-Fizz Lowland Tide pushes slimes up toward the high terraces!
@@ -2933,6 +3648,7 @@ let comboTimer = 0;
 let camShake = 0;
 let fxTimer = 0;
 let hudSyncTimer = 0;
+let minimapTimer = 0;
 let currentTierLevel = 1;
 let eventToastTimer = 0;
 let goldenTimeTriggered = false;
@@ -2974,6 +3690,7 @@ function screens(state){
     el.inert=hide;
     el.classList.toggle('hidden',hide);
   }
+  if (mazeMinimapEl) mazeMinimapEl.classList.toggle('hidden', state !== 'playing' || currentStage !== 'maze');
   hint.classList.toggle('on',state==='playing');
   screenFx.classList.remove('active');
   for(const m of [markerThreatEl,markerPreyEl,markerDropEl])m.classList.remove('show');
@@ -3001,6 +3718,7 @@ function startMatch(){
   camShake = 0;
   fxTimer = 0;
   hitStopTimer = 0;
+  minimapTimer = 0;
   currentTierLevel = 1;
   eventToastTimer = 0;
   itemSpawnTimer = 4.0; // First field item appears quickly at ~4s
@@ -3051,6 +3769,7 @@ function startMatch(){
   badgeIconCrown.style.display = isSolo ? 'none' : 'block';
   badgeIconPct.style.display = isSolo ? 'block' : 'none';
   miniStandings.classList.toggle('hidden', isSolo);
+  if (mazeMinimapEl) mazeMinimapEl.classList.toggle('hidden', currentStage !== 'maze');
 
   startOverlay.classList.add('hidden');
   resultOverlay.classList.add('hidden');
@@ -3072,9 +3791,10 @@ function startMatch(){
   sound.setFeverMix(false);
   sound.startBGM(currentStage);
   updateHUD(true);
+  if (currentStage === 'maze') updateMazeMinimap(p, performance.now());
 
   advance(0,0,performance.now());
-  revealPlayer(objects,entities[0],camera);
+  revealPlayer(objects,entities[0],camera,stageWalls);
   renderer.render(scene,camera);
   lastTime=null;
 }
@@ -3169,7 +3889,8 @@ function applyGrowth(entity, massGain) {
   const scaleDamp = 1 / (1 + entity.targetRadius * 0.048);
   const goldenMult = (goldenTimeTriggered && gameMode !== 'solo') ? 1.75 : 1.0;
   const nextR = Math.sqrt(entity.targetRadius * entity.targetRadius + massGain * 0.72 * earlyBoost * roleMult * scaleDamp * goldenMult);
-  entity.targetRadius = Math.min(MAX_RADIUS, nextR);
+  const cap = currentStage === 'maze' ? MAZE_MAX_RADIUS : MAX_RADIUS;
+  entity.targetRadius = Math.min(cap, nextR);
   if (entity.targetRadius > entity.maxRadius) entity.maxRadius = entity.targetRadius;
   entity.bite=1;
   entity.eatenCount += 1;
@@ -3352,6 +4073,12 @@ function respawnEntity(ent) {
   ent.burstTimer = 0;
   ent.burstCooldown = 0;
   ent.bowlingTimer = 0;
+  ent.squeezeX = 1;
+  ent.squeezeZ = 1;
+  ent.hedgeLift = 0;
+  ent.rooftopH = 0;
+  ent.portalCooldown = 0;
+  ent.mazeNavIdx = -1;
   ent.chipCooldown = 0;
   ent.overheatTimer = 0;
   ent.invulnTimer = 2.5;
@@ -3676,6 +4403,10 @@ function updateCPU(cpu, dt) {
           }
           // On elevated stages, prefer objects reachable on current or lower elevation
           if ((obj.y || 0) > (cpu.y || 0) + 1.1) continue;
+          // On Wonder Maze, skip targets blocked behind an unsunk solid maze wall!
+          if (stageWalls.length > 0 && isSegmentBlockedByMazeWall(cpu.x, cpu.z, obj.x, obj.z, cpu.effectiveRadius)) {
+            continue;
+          }
           const dist = Math.hypot(obj.x - cpu.x, obj.z - cpu.z);
           const score = ((obj.mass + 0.2) / (dist + 3.5)) * (0.75 + Math.random() * 0.5);
           if (score > bestScore) { bestScore = score; bestObj = obj; }
@@ -3687,9 +4418,62 @@ function updateCPU(cpu, dt) {
         const dx = cpu.aiTargetObj.x - cpu.x, dz = cpu.aiTargetObj.z - cpu.z;
         const d = Math.hypot(dx, dz) || 1;
         steerX = dx / d; steerZ = dz / d;
+      } else if (stageWalls.length > 0 && mazeNavNodes.length > 0) {
+        // Patrol the connected Wonder Maze waypoint graph whenever local corridor is cleared!
+        if (cpu.mazeNavIdx < 0 || cpu.mazeNavIdx >= mazeNavNodes.length) {
+          let bestIdx = 0, bestD = Infinity;
+          for (let n = 0; n < mazeNavNodes.length; n++) {
+            const nd = Math.hypot(mazeNavNodes[n].x - cpu.x, mazeNavNodes[n].z - cpu.z);
+            if (nd < bestD) { bestD = nd; bestIdx = n; }
+          }
+          cpu.mazeNavIdx = bestIdx;
+        }
+        let nav = mazeNavNodes[cpu.mazeNavIdx];
+        if (Math.hypot(nav.x - cpu.x, nav.z - cpu.z) < 7.5) {
+          const links = nav.links;
+          const openLinks = links.filter((idx) => !isSegmentBlockedByMazeWall(cpu.x, cpu.z, mazeNavNodes[idx].x, mazeNavNodes[idx].z, cpu.effectiveRadius));
+          const pool = openLinks.length ? openLinks : links;
+          cpu.mazeNavIdx = pool[Math.floor(Math.random() * pool.length)];
+          nav = mazeNavNodes[cpu.mazeNavIdx];
+        }
+        const dx = nav.x - cpu.x, dz = nav.z - cpu.z;
+        const d = Math.hypot(dx, dz) || 1;
+        steerX = dx / d; steerZ = dz / d;
       } else {
         const d = Math.hypot(cpu.x, cpu.z) || 1;
         steerX = -cpu.x / d; steerZ = -cpu.z / d;
+      }
+    }
+  }
+
+  // Wonder Maze corner-steering probe: if current heading hits a solid wall ahead, pivot cleanly via waypoint or tangent!
+  if (stageWalls.length > 0 && (steerX !== 0 || steerZ !== 0)) {
+    const probeDist = Math.max(3.6, cpu.effectiveRadius * 1.15);
+    const includeHedges = cpu.effectiveRadius < HEDGE_STRADDLE_RADIUS;
+    const probePad = Math.min(3.6, cpu.effectiveRadius * 0.62);
+    if (isPointInMazeWall(cpu.x + steerX * probeDist, cpu.z + steerZ * probeDist, probePad, includeHedges)) {
+      const leftX = -steerZ, leftZ = steerX;
+      const rightX = steerZ, rightZ = -steerX;
+      const leftClear = !isPointInMazeWall(cpu.x + leftX * probeDist, cpu.z + leftZ * probeDist, probePad, includeHedges);
+      const rightClear = !isPointInMazeWall(cpu.x + rightX * probeDist, cpu.z + rightZ * probeDist, probePad, includeHedges);
+      if (leftClear && !rightClear) {
+        steerX = leftX; steerZ = leftZ;
+      } else if (rightClear && !leftClear) {
+        steerX = rightX; steerZ = rightZ;
+      } else if (mazeNavNodes.length > 0) {
+        // Steer toward closest unobstructed maze waypoint
+        let bestN = null, bestD = Infinity;
+        for (let n = 0; n < mazeNavNodes.length; n++) {
+          const nd = Math.hypot(mazeNavNodes[n].x - cpu.x, mazeNavNodes[n].z - cpu.z);
+          if (nd > 4 && nd < bestD && !isSegmentBlockedByMazeWall(cpu.x, cpu.z, mazeNavNodes[n].x, mazeNavNodes[n].z, cpu.effectiveRadius)) {
+            bestD = nd; bestN = mazeNavNodes[n]; cpu.mazeNavIdx = n;
+          }
+        }
+        if (bestN) {
+          const dx = bestN.x - cpu.x, dz = bestN.z - cpu.z;
+          const d = Math.hypot(dx, dz) || 1;
+          steerX = dx / d; steerZ = dz / d;
+        }
       }
     }
   }
@@ -3928,8 +4712,145 @@ function updatePresenceSystem(player) {
 }
 
 // =========================================================================
-// HUD UPDATES
+// HUD UPDATES & WONDER MAZE LIVE TRANSLUCENT MINIMAP
 // =========================================================================
+function updateMazeMinimap(player, now = 0) {
+  if (!minimapCtx || !minimapCanvas || currentStage !== 'maze' || !player) return;
+  const ctx = minimapCtx;
+  const sz = minimapCanvas.width;
+  const pad = 7;
+  const span = sz - pad * 2;
+  const worldSpan = ARENA_HALF * 2;
+  const mx = (wx) => pad + ((wx + ARENA_HALF) / worldSpan) * span;
+  const mz = (wz) => pad + ((wz + ARENA_HALF) / worldSpan) * span;
+  const sc = (len) => (len / worldSpan) * span;
+
+  ctx.clearRect(0, 0, sz, sz);
+  // Subtle 4-quadrant royal garden tints matching the 3D floor
+  const half = span * 0.5;
+  ctx.fillStyle = 'rgba(253, 224, 236, 0.72)'; ctx.fillRect(pad, pad, half, half);
+  ctx.fillStyle = 'rgba(220, 245, 234, 0.72)'; ctx.fillRect(pad + half, pad, half, half);
+  ctx.fillStyle = 'rgba(252, 239, 206, 0.72)'; ctx.fillRect(pad, pad + half, half, half);
+  ctx.fillStyle = 'rgba(236, 226, 252, 0.72)'; ctx.fillRect(pad + half, pad + half, half, half);
+
+  // Central courtyard circle
+  ctx.fillStyle = 'rgba(255, 251, 240, 0.85)';
+  ctx.beginPath();
+  ctx.arc(mx(0), mz(0), sc(24), 0, Math.PI * 2);
+  ctx.fill();
+
+  const canStraddle = player.effectiveRadius >= HEDGE_STRADDLE_RADIUS;
+  for (let i = 0; i < stageWalls.length; i++) {
+    const w = stageWalls[i];
+    const visFrac = Math.max(0, (w.h + w.sinkY) / Math.max(0.1, w.h));
+    if (visFrac <= 0.08) continue;
+    const x = mx(w.minX), z = mz(w.minZ);
+    const rw = Math.max(1.8, sc(w.maxX - w.minX));
+    const rh = Math.max(1.8, sc(w.maxZ - w.minZ));
+    if (w.kind === 'hedge') {
+      // Hedges visually fade once player reaches Giant straddling size (>= 4.4)!
+      ctx.fillStyle = canStraddle ? 'rgba(46, 178, 96, 0.24)' : 'rgba(38, 162, 86, 0.86)';
+    } else if (w.kind === 'gate40') {
+      ctx.fillStyle = `rgba(148, 112, 230, ${(0.88 * visFrac).toFixed(2)})`;
+    } else if (w.kind === 'gate15') {
+      ctx.fillStyle = `rgba(232, 166, 36, ${(0.92 * visFrac).toFixed(2)})`;
+    } else {
+      ctx.fillStyle = 'rgba(72, 62, 86, 0.88)';
+    }
+    ctx.fillRect(x, z, rw, rh);
+  }
+
+  // Corner Rose-Mirror Warp Portals
+  for (let i = 0; i < stagePortals.length; i++) {
+    const p = stagePortals[i];
+    ctx.strokeStyle = '#' + p.color.toString(16).padStart(6, '0');
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(mx(p.x), mz(p.z), 4.2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Jump Pads (tiny glowing golden diamonds)
+  ctx.fillStyle = '#ffc836';
+  for (let i = 0; i < stageJumpPads.length; i++) {
+    const jp = stageJumpPads[i];
+    const jx = mx(jp.x), jz = mz(jp.z);
+    ctx.fillRect(jx - 2, jz - 2, 4, 4);
+  }
+
+  // Active Comeback Drop / Climax Crown pulsing gold star
+  let goalObj = null;
+  for (let i = 0; i < objects.length; i++) {
+    if (objects[i].alive && objects[i].isClimax) { goalObj = objects[i]; break; }
+  }
+  if (!goalObj) {
+    for (let i = 0; i < dropObjects.length; i++) {
+      if (dropObjects[i].alive && !dropObjects[i].swallowing) { goalObj = dropObjects[i]; break; }
+    }
+  }
+  if (goalObj) {
+    const gx = mx(goalObj.x), gz = mz(goalObj.z);
+    const pulse = 4.2 + Math.sin(now * 0.01) * 1.4;
+    ctx.fillStyle = '#ffbe24';
+    ctx.beginPath();
+    ctx.arc(gx, gz, pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // CPU Rivals (with golden leader halo!)
+  for (let i = 1; i < entities.length; i++) {
+    const e = entities[i];
+    if (!e.alive) continue;
+    const ex = mx(e.x), ez = mz(e.z);
+    const rDot = Math.min(5.2, 2.7 + (e.radius - START_RADIUS) * 0.3);
+    if (e.isLeader) {
+      ctx.strokeStyle = '#ffc82e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ex, ez, rDot + 2.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = flavors[i] || '#ff6b9d';
+    ctx.beginPath();
+    ctx.arc(ex, ez, rDot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  // Player directional chevron
+  if (player.alive) {
+    const px = mx(player.x), pz = mz(player.z);
+    const ang = Math.atan2(player.facingZ || -1, player.facingX || 0);
+    if (player.isLeader) {
+      ctx.strokeStyle = '#ffc82e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, pz, 7.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(px, pz);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#0acfd7';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(6.2, 0);
+    ctx.lineTo(-4.4, -4.4);
+    ctx.lineTo(-2.4, 0);
+    ctx.lineTo(-4.4, 4.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function updateHUD(force = false) {
   const player = entities[0];
   if (!player) return;
@@ -3981,7 +4902,7 @@ function tick(now){
   // Crisp micro hit-stop freeze (22-38ms) on landmark swallows, dive slams & leader loot chips!
   if (hitStopTimer > 0) {
     hitStopTimer = Math.max(0, hitStopTimer - span);
-    revealPlayer(objects, entities[0], camera);
+    revealPlayer(objects, entities[0], camera, stageWalls);
     renderer.render(scene, camera);
     return;
   }
@@ -3989,7 +4910,7 @@ function tick(now){
   for(let i=0;i<count&&gameState==='playing';i++){
     advance(span/count,wall/count,now);
   }
-  revealPlayer(objects,entities[0],camera);
+  revealPlayer(objects,entities[0],camera,stageWalls);
   renderer.render(scene,camera);
 }
 
@@ -4172,6 +5093,34 @@ function advance(dt,clockDt,now){
       }
     }
 
+    // Animate Wonder Maze sinking stone gates (40s gate40 & 15s gate15) & Rose-Mirror Warp Portals!
+    for (let i = 0; i < stageWalls.length; i++) {
+      const w = stageWalls[i];
+      if (w.sinkY !== w.targetSinkY) {
+        const step = 7.5 * dt;
+        if (w.sinkY > w.targetSinkY) {
+          w.sinkY = Math.max(w.targetSinkY, w.sinkY - step);
+        } else {
+          w.sinkY = Math.min(w.targetSinkY, w.sinkY + step);
+        }
+        if (w.mesh) {
+          w.mesh.position.y = w.sinkY;
+          w.mesh.visible = (w.h + w.sinkY) > 0.08;
+        }
+      }
+    }
+    for (let i = 0; i < stagePortals.length; i++) {
+      const p = stagePortals[i];
+      p.phase += dt * 3.4;
+      const ud = p.mesh.userData;
+      if (ud.gem) {
+        ud.gem.rotation.y += dt * 2.6;
+        ud.gem.position.y = 3.95 + Math.sin(p.phase) * 0.28;
+      }
+      if (ud.floorRing) ud.floorRing.scale.setScalar(0.95 + Math.sin(p.phase * 1.2) * 0.08);
+      if (ud.swirlDisc) ud.swirlDisc.material.opacity = 0.44 + 0.24 * Math.sin(p.phase * 1.8);
+    }
+
     // Animate field items & check pickup
     for (let i = fieldItems.length - 1; i >= 0; i--) {
       const it = fieldItems[i];
@@ -4260,7 +5209,8 @@ function advance(dt,clockDt,now){
       ent.bounceVel += (1 - ent.bounceScale) * 140 * dt;
       ent.bounceVel *= Math.pow(0.002, dt);
       ent.bounceScale = THREE.MathUtils.clamp(ent.bounceScale + ent.bounceVel * dt, 0.9, 1.18);
-      ent.group.scale.setScalar(ent.effectiveRadius * ent.bounceScale);
+      const baseSc = ent.effectiveRadius * ent.bounceScale;
+      ent.group.scale.set(baseSc * (ent.squeezeX || 1), baseSc, baseSc * (ent.squeezeZ || 1));
 
       if (gameMode !== 'solo' && goldenTimeTriggered && ent.isLeader) {
         const gPulse = 0.5 + 0.5 * Math.sin(now * 0.014);
@@ -4314,14 +5264,17 @@ function advance(dt,clockDt,now){
       ent.x += ent.vx * dt;
       ent.z += ent.vz * dt;
 
+      resolveMazeWalls(ent, prevX, prevZ, dt);
       resolveStageTerrain(ent, prevX, prevZ, dt);
       resolveStageGimmicks(ent, dt);
       resolveEntityObjectPhysics(ent, dt);
 
-      const bound = ARENA_HALF - ent.effectiveRadius * 0.85 - 1.0;
+      const bound = currentStage === 'maze'
+        ? (ARENA_HALF - 4.0 - Math.min(5.2, ent.effectiveRadius * 0.72))
+        : (ARENA_HALF - ent.effectiveRadius * 0.85 - 1.0);
       ent.x = THREE.MathUtils.clamp(ent.x, -bound, bound);
       ent.z = THREE.MathUtils.clamp(ent.z, -bound, bound);
-      ent.group.position.set(ent.x, ent.y || 0, ent.z);
+      ent.group.position.set(ent.x, (ent.y || 0) + (ent.hedgeLift || 0), ent.z);
 
       // Giant footstep tremor dust & 3D wind speed streaks during Burst / Bowling!
       if (ent.effectiveRadius >= 3.2 && !airborne && planarSpd > 4.5) {
@@ -4477,7 +5430,21 @@ function advance(dt,clockDt,now){
         const gY = bInfo.h;
         if (bSpdSq > 0.04 || (obj.y || 0) > gY + 0.05 || obj.bombVy !== 0) {
           const prevBX = obj.x, prevBZ = obj.z;
-          const nextPos = clampToDryLand(obj.x + obj.bombVx * dt, obj.z + obj.bombVz * dt, obj.colliderR + 0.35, prevBX, prevBZ);
+          const candX = obj.x + obj.bombVx * dt;
+          const candZ = obj.z + obj.bombVz * dt;
+          const nextPos = clampToDryLand(candX, candZ, obj.colliderR + 0.35, prevBX, prevBZ);
+          // Wonder Maze bank-shot ricochet when rolling bombs bounce off solid walls!
+          if (stageWalls.length > 0 && Math.hypot(nextPos.x - candX, nextPos.z - candZ) > 0.08) {
+            const rdx = nextPos.x - candX, rdz = nextPos.z - candZ;
+            const rLen = Math.hypot(rdx, rdz) || 1;
+            const rnx = rdx / rLen, rnz = rdz / rLen;
+            const dot = obj.bombVx * rnx + obj.bombVz * rnz;
+            if (dot < 0) {
+              obj.bombVx = (obj.bombVx - 2 * dot * rnx) * 0.78;
+              obj.bombVz = (obj.bombVz - 2 * dot * rnz) * 0.78;
+              emitParticles(nextPos.x, nextPos.z, 3, 0.9, MATS.particleBomb, 0.65, obj.y || 0.4);
+            }
+          }
           const nextH = getSurfaceHeight(nextPos.x, nextPos.z);
           if (nextH <= (obj.y || 0) + 0.72) {
             obj.x = nextPos.x;
@@ -4643,11 +5610,12 @@ function advance(dt,clockDt,now){
     const aspect = window.innerWidth / window.innerHeight;
     const portraitBoost = aspect < .75 ? Math.max(.93,.562/aspect) : .815;
     const r = player.effectiveRadius;
+    const isMaze = currentStage === 'maze';
 
-    const desiredHeight = (11.2 + r * 4.18) * portraitBoost;
-    const desiredBack = (11.5 + r * 3.58) * portraitBoost;
-    const desiredFogNear = (34 + r * 6.2) * portraitBoost;
-    const desiredFogFar = (112 + r * 14.5) * portraitBoost;
+    const desiredHeight = (isMaze ? (13.4 + r * 4.95) : (11.2 + r * 4.18)) * portraitBoost;
+    const desiredBack = (isMaze ? (12.4 + r * 3.85) : (11.5 + r * 3.58)) * portraitBoost;
+    const desiredFogNear = (isMaze ? (44 + r * 7.2) : (34 + r * 6.2)) * portraitBoost;
+    const desiredFogFar = (isMaze ? (142 + r * 17.0) : (112 + r * 14.5)) * portraitBoost;
 
     const camLerp = dt===0 ? 1 : Math.min(1, dt * 4.5);
     camState.x += (player.x - camState.x) * Math.min(1, dt * 8.0);
@@ -4695,11 +5663,18 @@ function advance(dt,clockDt,now){
     camera.position.set(camState.x + shakeX, camState.y + camState.targetY, camState.z + camState.back + shakeZ);
     camera.lookAt(camState.x, camState.targetY, camState.z - r * 0.14);
 
-    // 8. HUD & Off-screen Presence System
+    // 8. HUD, Wonder Maze Minimap & Off-screen Presence System
     hudSyncTimer += dt;
     if (hudSyncTimer >= 0.12) {
       hudSyncTimer = 0;
       updateHUD();
+    }
+    if (isMaze) {
+      minimapTimer += dt;
+      if (minimapTimer >= 0.065) {
+        minimapTimer = 0;
+        updateMazeMinimap(player, now);
+      }
     }
     camera.updateMatrixWorld();
     updatePresenceSystem(player);

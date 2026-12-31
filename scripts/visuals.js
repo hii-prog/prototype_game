@@ -17,7 +17,8 @@ export function getStageEnvironment(renderer, stageId) {
     canal:   { sky: 0x9ce2f2, horizon: 0xfff4e8, ground: 0xc2d8d5, key: 0xffffff, fill: 0x8fe8de },
     ring:    { sky: 0x162259, horizon: 0x45306e, ground: 0x1d1c3d, key: 0xffc680, fill: 0x5be8ff },
     hill:    { sky: 0x6cd4ff, horizon: 0xfff0d4, ground: 0xe8b087, key: 0xfff9e6, fill: 0x7ef2df },
-    pinball: { sky: 0x137aa6, horizon: 0x45d6e8, ground: 0x0f3b5c, key: 0xfff4a8, fill: 0xff6b9e }
+    pinball: { sky: 0x137aa6, horizon: 0x45d6e8, ground: 0x0f3b5c, key: 0xfff4a8, fill: 0xff6b9e },
+    maze:    { sky: 0x78cbff, horizon: 0xfff1e0, ground: 0xd9ebd3, key: 0xfffbf0, fill: 0xaaf5df }
   };
   const pal = palettes[stageId] || palettes.plaza;
 
@@ -133,7 +134,8 @@ export function createSkyDome() {
         canal:   [0x65d2ef, 0xfbf2e8, 0xf3ece4, 0xffffff],
         ring:    [0x0c1438, 0x30295e, 0x242249, 0xffcf77],
         hill:    [0x3db9ff, 0xffe6c7, 0xffd7ba, 0xfff8cf],
-        pinball: [0x093a61, 0x1eb7d4, 0x166d87, 0xffe56b]
+        pinball: [0x093a61, 0x1eb7d4, 0x166d87, 0xffe56b],
+        maze:    [0x4ab9f2, 0xfff0dc, 0xe7f4e2, 0xfff9d4]
       }[stageId] || [0x5ac8ff, 0xffe0d0, 0xffd4ce, 0xfff6c8];
       mat.uniforms.uTop.value.setHex(cfg[0]);
       mat.uniforms.uHorizon.value.setHex(cfg[1]);
@@ -579,7 +581,8 @@ export function buildInstancedScenery({
   getSurfaceInfo = null,
   isCanalDry,
   stagePlatforms,
-  stageBumpers
+  stageBumpers,
+  stageWalls = []
 }) {
   const root = new THREE.Group();
   const animated = []; // { mesh, baseData, mode }
@@ -599,9 +602,17 @@ export function buildInstancedScenery({
     }
     return false;
   };
+  const nearMazeWall = (x, z, pad = 1.6) => {
+    for (let i = 0; i < stageWalls.length; i++) {
+      const w = stageWalls[i];
+      if (x >= w.minX - pad && x <= w.maxX + pad && z >= w.minZ - pad && z <= w.maxZ + pad) return true;
+    }
+    return false;
+  };
   const onBlockedZone = (x, z) => {
     const info = getSurfaceInfo ? getSurfaceInfo(x, z) : { h: getSurfaceHeight(x, z), slope: null };
     if (info.slope) return true;
+    if (nearMazeWall(x, z, 1.8)) return true;
     // Keep central ramp & launch corridors uncluttered on elevated stages
     if ((stageId === 'hill' || stageId === 'pinball') && Math.abs(x) < 10.5 && z > -48 && z < 38) return true;
     return false;
@@ -611,6 +622,7 @@ export function buildInstancedScenery({
   const grassPart = modelPartsCache.get('grass');
   const isArcade = stageId === 'pinball';
   const isNight = stageId === 'ring';
+  const isMaze = stageId === 'maze';
   const tuftGeo = isArcade
     ? new THREE.OctahedronGeometry(0.42, 0)
     : (grassPart ? grassPart.geometry : new THREE.ConeGeometry(0.38, 0.72, 5));
@@ -632,7 +644,7 @@ export function buildInstancedScenery({
   }
 
   const tuftPoints = [];
-  const tuftCount = isArcade ? 180 : 220;
+  const tuftCount = isArcade ? 180 : isMaze ? 320 : 220;
   for (let i = 0; i < tuftCount; i++) {
     const x = (rand() * 2 - 1) * (arenaHalf - 5);
     const z = (rand() * 2 - 1) * (arenaHalf - 5);
@@ -677,13 +689,15 @@ export function buildInstancedScenery({
     emissiveIntensity: (isNight || isArcade) ? 0.55 : 0
   });
   const blossomColors =
+    stageId === 'maze'    ? [0xff5c8a, 0xffe066, 0xfff8ef, 0x52e0c4, 0xff94b4] :
     stageId === 'hill'    ? [0xff6b8b, 0xffc83b, 0x26b8d8, 0x45d69c] :
     stageId === 'pinball' ? [0xff4b8b, 0x5cf2ff, 0xffe44d, 0xb56bff] :
     stageId === 'ring'    ? [0xff9d3b, 0xffe577, 0xff5a6e, 0x62f2ff] :
     stageId === 'canal'   ? [0xfff6dd, 0x5cd4c4, 0xffb67a, 0xffe896] :
                             [0xff6993, 0xffcb42, 0x4dd6be, 0xfff5dc];
   const flowerPts = [];
-  for (let i = 0; i < 200; i++) {
+  const flowerBudget = isMaze ? 320 : 200;
+  for (let i = 0; i < flowerBudget; i++) {
     const x = (rand() * 2 - 1) * (arenaHalf - 4);
     const z = (rand() * 2 - 1) * (arenaHalf - 4);
     if (Math.hypot(x, z) < 9.5) continue;
@@ -714,7 +728,18 @@ export function buildInstancedScenery({
   // C) Corner Flags on Elevated Terraces / Landmarks (using Kenney CC0 flag.glb! 1 InstancedMesh)
   const flagPart = modelPartsCache.get('flag');
   const flagSpots = [];
-  if (stagePlatforms.length > 0) {
+  if (isMaze) {
+    // Royal heraldic banners planted atop permanent marble wall bastions & open inner courtyard corners!
+    for (const sgnX of [-1, 1]) {
+      for (const sgnZ of [-1, 1]) {
+        flagSpots.push(
+          { x: sgnX * (arenaHalf - 2.0), y: 7.2, z: sgnZ * (arenaHalf - 2.0) },
+          { x: sgnX * 60, y: 7.2, z: sgnZ * 24 },
+          { x: sgnX * 20, y: 0, z: sgnZ * 20 }
+        );
+      }
+    }
+  } else if (stagePlatforms.length > 0) {
     for (let i = 0; i < stagePlatforms.length; i++) {
       const p = stagePlatforms[i];
       flagSpots.push(
@@ -999,4 +1024,118 @@ export function createSpeedStreaks(scene) {
       }
     }
   };
+}
+
+// =========================================================================
+// 11. WONDER MAZE MATERIALS & ROSE-MIRROR WARP PORTAL VISUALS
+// =========================================================================
+let mazeMatBank = null;
+export function getMazeWallMaterials() {
+  if (mazeMatBank) return mazeMatBank;
+  mazeMatBank = {
+    marble: createTerrainAutoMaterial({
+      topColor: 0xfff8eb,
+      topAccent: 0xf2dfba,
+      sideColor: 0xfaf5eb,
+      sideStripe: 0xded2bc,
+      heightFogColor: 0xfff0df,
+      heightFogTop: 2.0,
+      roughness: 0.46,
+      metalness: 0.04
+    }),
+    hedge: createTerrainAutoMaterial({
+      topColor: 0x54c975,
+      topAccent: 0x3eb362,
+      sideColor: 0x2e9750,
+      sideStripe: 0x1f763d,
+      heightFogColor: 0xe4f5e2,
+      heightFogTop: 1.2,
+      roughness: 0.80,
+      metalness: 0.01
+    }),
+    gate40: createTerrainAutoMaterial({
+      topColor: 0xfde29e,
+      topAccent: 0xe6b554,
+      sideColor: 0xd9cbf2,
+      sideStripe: 0x9c82ce,
+      heightFogColor: 0xffe8d8,
+      heightFogTop: 1.8,
+      roughness: 0.42,
+      metalness: 0.12
+    }),
+    gate15: createTerrainAutoMaterial({
+      topColor: 0xffea8a,
+      topAccent: 0xffbf38,
+      sideColor: 0xffe7cf,
+      sideStripe: 0xe5a250,
+      heightFogColor: 0xffe8c2,
+      heightFogTop: 2.2,
+      roughness: 0.34,
+      metalness: 0.18
+    }),
+    goldTrim: new THREE.MeshMatcapMaterial({ color: 0xffd559, matcap: getMatcapTexture('gold') }),
+    roseTrim: new THREE.MeshStandardMaterial({ color: 0xff5a87, roughness: 0.36, metalness: 0.04 }),
+    emeraldCap: new THREE.MeshStandardMaterial({ color: 0x35c98a, roughness: 0.34, metalness: 0.08 }),
+    marblePlinth: new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.62, metalness: 0.04 })
+  };
+  return mazeMatBank;
+}
+
+export function createWarpPortalMesh(colorHex = 0x33e0cc) {
+  const g = new THREE.Group();
+  const goldMat = getMazeWallMaterials().goldTrim;
+
+  // Ornate octagonal marble plinth + glowing ground ring
+  const plinth = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.5, 3.85, 0.32, 16),
+    new THREE.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.42 })
+  );
+  plinth.position.y = 0.16;
+  plinth.receiveShadow = true;
+  plinth.userData.ownedGeo = true;
+  plinth.userData.ownedMat = true;
+  g.add(plinth);
+
+  const floorRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.35, 3.35, 28),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+  );
+  floorRing.rotation.x = -Math.PI / 2;
+  floorRing.position.y = 0.36;
+  floorRing.userData.ownedGeo = true;
+  floorRing.userData.ownedMat = true;
+  g.add(floorRing);
+
+  // Swirling mirror vortex pad on floor
+  const swirlDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(2.3, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false })
+  );
+  swirlDisc.rotation.x = -Math.PI / 2;
+  swirlDisc.position.y = 0.38;
+  swirlDisc.userData.ownedGeo = true;
+  swirlDisc.userData.ownedMat = true;
+  g.add(swirlDisc);
+
+  // Golden mirror archway framing the portal
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.24, 10, 28, Math.PI), goldMat);
+  arch.position.y = 0.35;
+  arch.castShadow = true;
+  arch.userData.ownedGeo = true;
+  g.add(arch);
+
+  // Floating spinning crystal gem at apex
+  const gem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.62, 0),
+    new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.65, roughness: 0.18, metalness: 0.2 })
+  );
+  gem.position.y = 3.95;
+  gem.userData.ownedGeo = true;
+  gem.userData.ownedMat = true;
+  g.add(gem);
+
+  g.userData.floorRing = floorRing;
+  g.userData.swirlDisc = swirlDisc;
+  g.userData.gem = gem;
+  return g;
 }

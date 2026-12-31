@@ -149,6 +149,35 @@ const STAGE_TRACKS = {
     ],
     sparkle: [87, 0, 82, 0, 91, 0, 87, 0, 94, 0, 91, 0, 87, 0, 82, 0],
     drums: 'arcade'
+  },
+  maze: {
+    // Wonder Maze — Royal Baroque-Pop Harpsichord & Celesta Groove (A Minor / C Major Royal Garden, 122 BPM)
+    bpm: 122,
+    root: 60,
+    scaleIntervals: [0, 2, 4, 7, 9],
+    leadWave: 'triangle',
+    chordWave: 'triangle',
+    bassWave: 'sine',
+    chords: [
+      [57, 60, 64], // Am
+      [53, 57, 60], // F
+      [60, 64, 67], // C
+      [55, 59, 62]  // G
+    ],
+    bass: [
+      45, 0, 52, 0,  45, 0, 48, 0,  45, 0, 52, 0,  57, 0, 52, 0,
+      41, 0, 48, 0,  41, 0, 45, 0,  41, 0, 48, 0,  53, 0, 48, 0,
+      48, 0, 55, 0,  48, 0, 52, 0,  48, 0, 55, 0,  60, 0, 55, 0,
+      43, 0, 50, 0,  43, 0, 47, 0,  43, 0, 50, 55, 52, 0, 50, 0
+    ],
+    melody: [
+      81, 0, 79, 76,  72, 0, 76, 0,  79, 0, 81, 0,  84, 0, 81, 0,
+      77, 0, 76, 72,  69, 0, 72, 0,  76, 0, 77, 0,  81, 0, 79, 0,
+      76, 0, 79, 84,  83, 0, 79, 0,  76, 0, 79, 0,  84, 0, 86, 0,
+      83, 0, 79, 74,  76, 0, 79, 0,  83, 0, 81, 79, 76, 0, 0, 0
+    ],
+    sparkle: [88, 0, 84, 0, 81, 0, 84, 0, 91, 0, 88, 0, 84, 0, 83, 0],
+    drums: 'baroque'
   }
 };
 
@@ -543,6 +572,11 @@ class SoundEngine {
       if (inBar === 0 || inBar === 4 || inBar === 8 || inBar === 12) playKick(0.29, 140, 40, 0.11);
       if (inBar === 4 || inBar === 12) playClap(0.11);
       if (inBar % 2 === 0 || intense) playHat(inBar % 4 === 2 ? 0.06 : 0.035, 7600, 0.03);
+    } else if (style === 'baroque') {
+      // Crisp royal harpsichord-pop groove: bouncy timpani kick + brisk off-beat tick
+      if (inBar === 0 || inBar === 6 || inBar === 10) playKick(0.24, 138, 52, 0.12);
+      if (inBar === 4 || inBar === 12) playClap(0.072);
+      if (inBar % 2 === 1 || (intense && inBar % 4 === 0)) playHat(inBar % 4 === 2 ? 0.052 : 0.032, 8200, 0.025);
     } else {
       // 'pop' & 'step'
       if (inBar === 0 || inBar === 8 || (style === 'step' && inBar === 10)) playKick(0.26, 125, 42, 0.11);
@@ -1184,6 +1218,95 @@ class SoundEngine {
       const idx = Math.min(s.length - 1, (3 - hitsLeft) * 2);
       this.playChord([s[idx], s[Math.min(s.length - 1, idx + 2)]], 0.14);
     }
+  }
+
+  playWarp() {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    const notes = [this.scale[0] || 392, this.scale[2] || 494, this.scale[4] || 587, (this.scale[0] || 392) * 2];
+    for (let i = 0; i < notes.length; i++) {
+      const t = now + i * 0.038;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(notes[i], t);
+      osc.frequency.exponentialRampToValueAtTime(notes[i] * 1.18, t + 0.14);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(g);
+      this.connectOut(g, (i - 1.5) * 0.25, true);
+      osc.start(t); osc.stop(t + 0.24);
+    }
+  }
+
+  playHedgeStep() {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    if (now - (this.lastHedgeAt || 0) < 0.19) return;
+    this.lastHedgeAt = now;
+    if (this.noiseBuf) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2100, now);
+      bp.frequency.exponentialRampToValueAtTime(950, now + 0.08);
+      bp.Q.value = 1.8;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.075, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      src.connect(bp); bp.connect(g);
+      this.connectOut(g, (Math.random() - 0.5) * 0.2, false);
+      src.start(now); src.stop(now + 0.1);
+    }
+    const osc = this.ctx.createOscillator();
+    const og = this.ctx.createGain();
+    osc.type = 'sine';
+    const base = this.scale[1] || 440;
+    osc.frequency.setValueAtTime(base * 0.72, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.065);
+    og.gain.setValueAtTime(0.0001, now);
+    og.gain.linearRampToValueAtTime(0.055, now + 0.01);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    osc.connect(og);
+    this.connectOut(og, 0, false);
+    osc.start(now); osc.stop(now + 0.09);
+  }
+
+  playWallSink() {
+    if (!this.canPlaySfx()) return;
+    this.duckBGM(0.45, 0.42);
+    const now = this.ctx.currentTime;
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(92, now);
+    sub.frequency.exponentialRampToValueAtTime(36, now + 0.52);
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.linearRampToValueAtTime(0.24, now + 0.04);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
+    sub.connect(sg);
+    this.connectOut(sg, 0, false);
+    sub.start(now); sub.stop(now + 0.58);
+    if (this.noiseBuf) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(420, now);
+      lp.frequency.exponentialRampToValueAtTime(110, now + 0.48);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(0.13, now + 0.05);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+      n.connect(lp); lp.connect(ng);
+      this.connectOut(ng, 0, false);
+      n.start(now); n.stop(now + 0.52);
+    }
+    const s = this.scale;
+    this.playChord([s[0], s[2], s[4], s[7]], 0.13);
   }
 }
 

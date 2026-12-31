@@ -96,6 +96,10 @@
       <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z" fill="currentColor" stroke="none"/></svg>
       <span id="burst-cd">DASH</span>
     </button>
+    <div id="maze-minimap" class="hidden" aria-label="迷路ミニマップ">
+      <canvas id="minimap-canvas" width="168" height="168"></canvas>
+      <span class="minimap-tag">MAZE</span>
+    </div>
   </div>
 
 <div id="hint">ドラッグで移動・短タップ / Space でダッシュ</div>
@@ -128,7 +132,7 @@
   <div class="controls">
     <div class="picker">
       <button id="prev" aria-label="前のステージ"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-      <button id="place" aria-label="ステージ選択"><span id="stage-name" aria-live="polite">Gummy Park</span><span id="dots"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <button id="place" aria-label="ステージ選択"><span id="stage-name" aria-live="polite">Gummy Park</span><span id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
       <button id="next" aria-label="次のステージ"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
     <div class="actions">

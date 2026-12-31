@@ -67,11 +67,12 @@ function lollipop(color) {
 }
 
 export function decorate(group, parts, kind, s, stage, geo, idx) {
-  const night = stage === 'ring', sweet = stage === 'plaza', hill = stage === 'hill', pinball = stage === 'pinball', canal = stage === 'canal';
+  const night = stage === 'ring', sweet = stage === 'plaza', hill = stage === 'hill', pinball = stage === 'pinball', canal = stage === 'canal', maze = stage === 'maze';
   const parfaitPalette = [0xff5a7e, 0x3ec4d6, 0xffba38, 0x49dfc8];
   const arcadePalette = [0xff4b6e, 0xffd23a, 0x2de6c5, 0x4f8bff];
-  const tone = hill ? parfaitPalette[idx % 4] : pinball ? arcadePalette[idx % 4] : candy[idx % 4];
-  const dark = night ? 0x191633 : pinball ? 0x152c48 : 0x52414e;
+  const royalPalette = [0xff5c8a, 0x3dd9be, 0xffc845, 0x9c72f0];
+  const tone = hill ? parfaitPalette[idx % 4] : pinball ? arcadePalette[idx % 4] : maze ? royalPalette[idx % 4] : candy[idx % 4];
+  const dark = night ? 0x191633 : pinball ? 0x152c48 : maze ? 0x3d3352 : 0x52414e;
 
   function add(shape, color, x, y, z, w, h, d, lit = false, finish = 'std') {
     const obj = new T.Mesh(shape, typeof color === 'number' ? paint(color, lit, finish) : color);
@@ -214,6 +215,22 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
       add(wafer, 0xffd245, 0, 2.68, 0, 1.05, .82, 1.05, false, 'gold');
       orb(0, 3.42, 0, .78, 0xff4578, false, 'candy');
       add(geo.octa, 0xfff288, 0, 4.15, 0, .65, .75, .65, true);
+    } else if (maze) {
+      // Wonder Maze Royal Golden Crown Pavilion / Gazebo
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        add(wafer, 0xfff8eb, Math.cos(a) * .78, 1.85, Math.sin(a) * .78, .22, 1.75, .22, false, 'ceramic');
+        orb(Math.cos(a) * .78, 2.75, Math.sin(a) * .78, .32, 0xffd24c, false, 'gold');
+      }
+      // Crimson velvet cushion + royal golden crown dome
+      add(wafer, 0xe83b68, 0, 1.56, 0, 1.18, .44, 1.18, false, 'candy');
+      add(wafer, 0xffd245, 0, 2.86, 0, 1.64, .32, 1.64, false, 'gold');
+      for (let j = 0; j < 6; j++) {
+        const a = (j / 6) * Math.PI * 2;
+        add(flag, 0xffd952, Math.cos(a) * .62, 3.35, Math.sin(a) * .62, .42, .65, .42, false, 'gold');
+        orb(Math.cos(a) * .62, 3.74, Math.sin(a) * .62, .24, j % 2 ? 0xff4f87 : 0x45e8d4, true);
+      }
+      add(geo.octa, 0xfff288, 0, 4.18, 0, .82, 1.15, .82, false, 'gold');
     } else {
       // Grand Golden Crown Spire (Canal / Ring)
       add(wafer, 0xffd95a, 0, 2.0, 0, 1.24, 1.85, 1.24, false, 'gold');
@@ -240,11 +257,11 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
     const glb = cloneCC0Model('garage', s * 1.55, 0xffe6cc);
     if (glb) { group.clear(); group.add(glb); return; }
   }
-  if ((hill || canal) && kind === 'fountain') {
-    const glb = cloneCC0Model('fountain', s * 1.25);
+  if ((hill || canal || maze) && kind === 'fountain') {
+    const glb = cloneCC0Model('fountain', s * 1.32);
     if (glb) { group.clear(); group.add(glb); return; }
   }
-  if ((hill || canal) && kind === 'tree' && idx % 2 === 0) {
+  if ((hill || canal || maze) && kind === 'tree' && idx % 2 === 0) {
     const glb = cloneCC0Model('trees', s * 2.35);
     if (glb) { group.clear(); group.add(glb); return; }
   }
@@ -264,6 +281,52 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
   // =========================================================================
   // STAGE-THEMED HIGH-CRAFT PROCEDURAL PROPS (MatCap & PBR Standard)
   // =========================================================================
+  if (maze && ['cone', 'bollard', 'person', 'bush', 'tree', 'planter', 'bench', 'umbrella'].includes(kind)) {
+    group.clear();
+    if (kind === 'cone' || kind === 'bollard' || kind === 'person') {
+      // Wonderland Royal Teacup & Chess Pawn Finial!
+      if (idx % 2 === 0) {
+        add(wafer, 0xfffaf0, 0, .14, 0, 1.15, .14, 1.15, false, 'ceramic'); // saucer
+        add(wafer, tone, 0, .52, 0, .78, .68, .78, false, 'candy'); // teacup body
+        add(wafer, 0xffd559, 0, .86, 0, .84, .10, .84, false, 'gold'); // gold rim
+        add(doughnut, 0xffd559, .45, .52, 0, .44, .44, .44, false, 'gold'); // handle
+      } else {
+        // Ivory & Gold Royal Chess Pawn
+        add(wafer, 0xfff8eb, 0, .18, 0, .88, .28, .88, false, 'ceramic');
+        add(stripe, idx % 4 === 1 ? 0xff5c8a : 0x3b3252, 0, .64, 0, .64, .76, .64, false, 'ceramic');
+        add(wafer, 0xffd559, 0, 1.02, 0, .56, .12, .56, false, 'gold');
+        orb(0, 1.28, 0, .56, 0xfffaf0, false, 'ceramic');
+      }
+    } else if (kind === 'bush' || kind === 'planter') {
+      // Sculpted Royal Marble Urn + Boxwood Rose Topiary
+      add(wafer, 0xfff8eb, 0, .28, 0, .82, .56, .82, false, 'ceramic');
+      add(wafer, 0xffd559, 0, .56, 0, .92, .10, .92, false, 'gold');
+      orb(0, .96, 0, .98, 0x38b365, false, 'ceramic');
+      orb(.32, 1.14, .22, .30, 0xff5c8a, false, 'candy');
+      orb(-.28, 1.06, -.18, .28, 0xffe066, false, 'candy');
+      orb(0, 1.40, 0, .30, tone, false, 'candy');
+    } else if (kind === 'tree') {
+      // Double-Tiered Palace Topiary Tree with Golden Crown Tip
+      add(wafer, 0xfff8eb, 0, .32, 0, .90, .64, .90, false, 'ceramic');
+      add(wafer, 0x8a5a3c, 0, 1.05, 0, .22, 1.05, .22, false, 'matte');
+      orb(0, 1.32, 0, 1.08, 0x3ec472, false, 'ceramic');
+      orb(0, 2.02, 0, .74, 0x52d682, false, 'ceramic');
+      orb(0, 2.48, 0, .32, 0xffd559, false, 'gold');
+    } else if (kind === 'umbrella') {
+      // Royal Tea-Party Rose Parasol
+      add(wafer, 0xffd559, 0, .78, 0, .12, 1.56, .12, false, 'gold');
+      add(flag, tone, 0, 1.54, 0, 1.82, .54, 1.82, false, 'candy');
+      add(wafer, 0xfffaf0, 0, .50, 0, .86, .14, .86, false, 'ceramic');
+    } else {
+      // Carved Marble Garden Bench with Plush Royal Cushion
+      box(0xfff8eb, 0, .22, 0, 1.54, .34, .68, false, 'ceramic');
+      box(tone, 0, .48, 0, 1.38, .22, .56, false, 'candy');
+      orb(-.56, .66, 0, .24, 0xffd559, false, 'gold');
+      orb(.56, .66, 0, .24, 0xffd559, false, 'gold');
+    }
+    return;
+  }
+
   if (sweet && ['cone', 'bollard', 'person', 'bush', 'tree', 'planter', 'bench', 'lamp'].includes(kind)) {
     group.clear();
     if (kind === 'tree' || kind === 'lamp') {
@@ -347,18 +410,18 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
 
   // Default architectural props upgraded to PBR Standard / MatCap
   for (const [index, { mesh, role }] of parts.entries()) {
-    let color = night ? 0x434077 : sweet ? 0xf5ab6c : hill ? 0xfff2dc : pinball ? 0xeaf8ff : 0xfff8e9;
+    let color = night ? 0x434077 : sweet ? 0xf5ab6c : (hill || maze) ? 0xfff6e8 : pinball ? 0xeaf8ff : 0xfff8e9;
     let finish = 'std';
-    if (role === 'detail') { color = dark; finish = 'metal'; }
-    if (role === 'roof') { color = night ? 0x29336a : hill ? (idx % 2 ? 0x1e8ec9 : 0xe8704a) : (sweet || pinball) ? tone : 0xf0e3ce; finish = hill ? 'ceramic' : 'std'; }
-    if (role === 'facade') { color = night ? 0x453266 : sweet ? 0xffbc82 : hill ? 0xfff7ea : pinball ? 0x185d7c : 0xf9ead9; finish = 'ceramic'; }
+    if (role === 'detail') { color = maze ? 0xffd559 : dark; finish = maze ? 'gold' : 'metal'; }
+    if (role === 'roof') { color = night ? 0x29336a : hill ? (idx % 2 ? 0x1e8ec9 : 0xe8704a) : (sweet || pinball || maze) ? tone : 0xf0e3ce; finish = (hill || maze) ? 'ceramic' : 'std'; }
+    if (role === 'facade') { color = night ? 0x453266 : sweet ? 0xffbc82 : (hill || maze) ? 0xfffaf2 : pinball ? 0x185d7c : 0xf9ead9; finish = 'ceramic'; }
     if (role === 'trunk') { color = 0x945536; finish = 'matte'; }
-    if (role === 'canopy') { color = night ? 0x12625f : hill ? 0x57c976 : 0x74c974; finish = 'ceramic'; }
+    if (role === 'canopy') { color = night ? 0x12625f : (hill || maze) ? 0x48c474 : 0x74c974; finish = 'ceramic'; }
     if (kind === 'bench' && role !== 'detail') color = 0xd48345;
     if (kind === 'bollard') color = index === 1 ? 0xffdd82 : 0x48485c;
     if (kind === 'cone') color = 0xff591e;
     if (kind === 'car' || kind === 'van') {
-      color = role === 'detail' ? dark : role === 'roof' ? 0x6bcbd4 : night ? 0x6567a8 : (sweet || hill || pinball) ? tone : cream;
+      color = role === 'detail' ? dark : role === 'roof' ? 0x6bcbd4 : night ? 0x6567a8 : (sweet || hill || pinball || maze) ? tone : cream;
       finish = role === 'body' ? 'candy' : 'std';
     }
     if (role === 'drop' || role === 'dropcap') {
@@ -376,7 +439,7 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
     if (span) box(dark, 0, 2.3, 0, span, .05, .05, false, 'metal');
     for (let j = span ? -2 : 0; j <= (span ? 2 : 0); j++) {
       const y = 2.06 + (span ? Math.abs(j) * .083 : 0);
-      add(ball, pinball ? tone : (j % 2 ? 0xff4f25 : 0xffc870), j, y, 0, .63, .8, .63, true);
+      add(ball, (pinball || maze) ? tone : (j % 2 ? 0xff4f25 : 0xffc870), j, y, 0, .63, .8, .63, true);
       if (night || pinball) {
         const bulb = glow.clone(); bulb.scale.setScalar(2.4 * s);
         bulb.position.set(j * s, y * s, .3 * s); group.add(bulb);
@@ -391,7 +454,7 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
   const height = kind === 'kiosk' ? 1.4 : kind === 'house' ? 2 : kind === 'midrise' ? 2.2 : kind === 'landmark' ? 3.6 : 2.6;
   for (let y = .6; y < height - .1; y += .68) {
     for (const x of [-.38, 0, .38]) {
-      box((night || pinball) ? 0xffe168 : hill ? 0x2692c7 : 0x7496a4, x, y, .64, .24, .35, .04, night || pinball);
+      box((night || pinball) ? 0xffe168 : hill ? 0x2692c7 : maze ? 0x52c4d6 : 0x7496a4, x, y, .64, .24, .35, .04, night || pinball);
     }
   }
   if (sweet) {
@@ -399,6 +462,12 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
     for (let j = 0; j < 7; j++) orb(Math.cos(j * .9) * .58, height + .2, Math.sin(j * .9) * .58, .41, cream);
     orb(0, height + .47, 0, .72, tone);
     for (let j = -2; j <= 2; j++) box(j % 2 ? cream : tone, j * .28, 1.13, .79, .28, .13, .55, false, 'candy').rotation.x = .25;
+  } else if (maze) {
+    // Royal Palace Pavilion Roof + Golden Finial Spire
+    add(wafer, 0xfffaf0, 0, height + .06, 0, 1.60, .20, 1.60, false, 'ceramic');
+    add(flag, tone, 0, height + .52, 0, 1.54, .88, 1.54, false, 'candy').rotation.y = Math.PI / 4;
+    orb(0, height + 1.06, 0, .34, 0xffd559, false, 'gold');
+    for (let j = -2; j <= 2; j++) box(j % 2 ? 0xfffdf8 : tone, j * .28, 1.10, .78, .28, .12, .50, false, 'ceramic').rotation.x = .22;
   } else if (hill) {
     // Mediterranean Cobalt Dome / Terracotta Roof + Cream Parfait Accent!
     const domeCol = idx % 2 === 0 ? 0x1d96d6 : 0xeb6e4b;
@@ -422,7 +491,7 @@ export function decorate(group, parts, kind, s, stage, geo, idx) {
 }
 
 export function paving(ctx, stage, width, arenaHalf = 86) {
-  if (stage === 'hill' || stage === 'pinball') return;
+  if (stage === 'hill' || stage === 'pinball' || stage === 'maze') return;
   const night = stage === 'ring', sweet = stage === 'plaza';
   const span = arenaHalf * 2;
   ctx.save();
@@ -485,9 +554,22 @@ export function paving(ctx, stage, width, arenaHalf = 86) {
 }
 
 // Only swap materials for scenery between the camera and the player's face.
-// Works seamlessly on both procedural meshes and nested CC0 GLB hierarchies!
+// Works seamlessly on both procedural meshes, nested CC0 GLB hierarchies, and tall maze walls!
 const ghostMaterials = new WeakMap();
-export function revealPlayer(objects, player, camera) {
+function getGhostMaterial(src, opacity = 0.18) {
+  let map = ghostMaterials.get(src);
+  if (!map) {
+    const mat = src.clone();
+    mat.transparent = true;
+    mat.opacity = opacity;
+    mat.depthWrite = false;
+    ghostMaterials.set(src, mat);
+    return mat;
+  }
+  return map;
+}
+
+export function revealPlayer(objects, player, camera, stageWalls = null) {
   if (!player?.alive) return;
   const r = player.effectiveRadius;
   const py = player.y || 0;
@@ -509,18 +591,45 @@ export function revealPlayer(objects, player, camera) {
       if (blocking) {
         const src = part.userData.solid || part.material;
         if (src.transparent) return;
-        if (!ghostMaterials.has(src)) {
-          const mat = src.clone();
-          mat.transparent = true;
-          mat.opacity = .18;
-          mat.depthWrite = false;
-          ghostMaterials.set(src, mat);
-        }
         part.userData.solid = src;
-        part.material = ghostMaterials.get(src);
+        part.material = getGhostMaterial(src, 0.18);
       } else if (part.userData.solid) {
         part.material = part.userData.solid;
       }
     });
+  }
+
+  // Auto-fade tall front-side Wonder Maze walls between camera and player so corridors stay crystal clear!
+  if (stageWalls && stageWalls.length) {
+    for (let i = 0; i < stageWalls.length; i++) {
+      const w = stageWalls[i];
+      if (!w.mesh || w.kind === 'hedge' || w.h < 3.5) continue;
+      const curTop = w.h + (w.sinkY || 0);
+      let blocking = false;
+      if (curTop > py + 1.2 && w.maxZ > player.z + 0.4 && w.minZ < camera.position.z - 1.0) {
+        const sampleZ = Math.max(w.minZ, Math.min(w.maxZ, player.z + Math.min(distance * 0.45, w.maxZ - player.z)));
+        const dz = sampleZ - player.z;
+        if (dz > 0 && dz < distance) {
+          const sightX = player.x + (camera.position.x - player.x) * dz / distance;
+          const sightY = py + 0.55 * r + (camera.position.y - (py + 0.55 * r)) * dz / distance;
+          if (sightX >= w.minX - r * 1.15 && sightX <= w.maxX + r * 1.15 && sightY < curTop + r * 0.9) {
+            blocking = true;
+          }
+        }
+      }
+      if (blocking === !!w.faded) continue;
+      w.faded = blocking;
+      w.mesh.traverse((part) => {
+        if (!part.isMesh || !part.material) return;
+        if (blocking) {
+          const src = part.userData.solid || part.material;
+          if (src.transparent) return;
+          part.userData.solid = src;
+          part.material = getGhostMaterial(src, 0.24);
+        } else if (part.userData.solid) {
+          part.material = part.userData.solid;
+        }
+      });
+    }
   }
 }
