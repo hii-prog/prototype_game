@@ -69,7 +69,11 @@
     }
 
     #hud.pulse {
-      transform: translateX(-50%) scale(1.08);
+      transform: translateX(-50%) scale(1.09);
+    }
+
+    #hud.pulse #size-unit {
+      color: var(--ink);
     }
 
     #size-value {
@@ -80,11 +84,19 @@
       color: var(--ink);
     }
 
+    #size-value .size-dec {
+      font-size: 0.62em;
+      font-weight: 500;
+      color: #4A4A48;
+      letter-spacing: -0.01em;
+    }
+
     #size-unit {
       font-size: clamp(13px, 2.5vw, 16px);
       font-weight: 600;
       letter-spacing: 0.04em;
       color: var(--accent);
+      transition: color 140ms ease;
     }
 
     /* Minimal floating joystick guide (visible only while dragging) */
@@ -246,7 +258,7 @@
 </head>
 <body>
   <div id="hud" aria-live="polite" aria-label="現在の直径">
-    <span id="size-value">30</span><span id="size-unit">cm</span>
+    <span id="size-value">30<span class="size-dec">.0</span></span><span id="size-unit">cm</span>
   </div>
 
   <button id="reset-cam-btn" type="button" aria-label="カメラを正面にリセット">
@@ -279,20 +291,42 @@
     import * as THREE from 'three';
 
     // ---------------------------------------------------------
+    // Deterministic PRNG (optional ?seed=12345 for reproducible tests)
+    // ---------------------------------------------------------
+    const urlParams = new URLSearchParams(window.location.search);
+    const seedParam = urlParams.get('seed');
+    let rngState = (seedParam !== null && !Number.isNaN(parseInt(seedParam, 10)))
+      ? (parseInt(seedParam, 10) >>> 0)
+      : ((Date.now() ^ Math.floor(Math.random() * 0xFFFFFFFF)) >>> 0);
+
+    function rand() {
+      rngState = (rngState + 0x6D2B79F5) >>> 0;
+      let t = rngState;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+
+    // ---------------------------------------------------------
     // Swiss Minimal Palette & Constants
     // ---------------------------------------------------------
     const COLOR_BG = 0xF2F2F0;
     const COLOR_INK = 0x222222;
     const COLOR_ACCENT = 0xFF5A1F;
 
-    const INITIAL_RADIUS = 0.15;     // 0.30 m = 30 cm diameter
+    const INITIAL_RADIUS = 0.15;     // 0.30 m = 30.0 cm diameter
     const MAX_ATTACHED = 120;        // Cap attached children for smooth mobile FPS
-    const INITIAL_OBJECT_COUNT = 96; // Within 80–100 initial objects
-    const RESPAWN_THRESHOLD = 28;    // Replenish quietly far from ball when low
+    const RESPAWN_THRESHOLD = 30;    // Replenish quietly far from ball when low
     const RESPAWN_BATCH = 18;
     const ARENA_RADIUS = 18.0;
-    const GROWTH_FACTOR = 0.36;      // Volume-based growth ratio
     const MAX_BALL_RADIUS = 2.5;     // 500 cm soft ceiling
+    const STICK_GAP_TOL = 0.006;     // Subtle contact tolerance (6mm)
+
+    // Smooth early-rewarding volume growth multiplier
+    function getGrowthFactor(r) {
+      const t = THREE.MathUtils.clamp((r - INITIAL_RADIUS) / 0.55, 0, 1);
+      return THREE.MathUtils.lerp(0.62, 0.34, t);
+    }
 
     const UP = new THREE.Vector3(0, 1, 0);
 
@@ -605,27 +639,38 @@
       } catch (_) {}
     }
 
+    let lastPickupSoundTime = 0;
+    let pickupCombo = 0;
     function playPickupSound(objRadius) {
+      const nowMs = performance.now();
+      if (nowMs - lastPickupSoundTime < 1400) {
+        pickupCombo = Math.min(7, pickupCombo + 1);
+      } else {
+        pickupCombo = 0;
+      }
+      lastPickupSoundTime = nowMs;
+
       if (!audioCtx || audioCtx.state !== 'running') return;
       try {
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        // Pitch drops softly as items get bigger
+        // Pitch drops softly as items get bigger, lifts gently during quick streaks
         const norm = THREE.MathUtils.clamp((objRadius - 0.06) / 0.95, 0, 1);
-        const baseFreq = THREE.MathUtils.lerp(660, 190, norm);
+        const comboScale = Math.pow(2, pickupCombo / 12);
+        const baseFreq = THREE.MathUtils.lerp(560, 185, norm) * comboScale;
         osc.type = norm > 0.55 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(baseFreq * 0.85, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.065);
+        osc.frequency.setValueAtTime(baseFreq * 0.86, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, now + 0.062);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.07, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+        gain.gain.linearRampToValueAtTime(0.072, now + 0.011);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.115);
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.12);
+        osc.stop(now + 0.125);
       } catch (_) {}
     }
 
@@ -691,23 +736,23 @@
 
     const neutralKeys = ['white', 'light', 'mid', 'stone', 'dark'];
     function pickNeutral() {
-      return matPalette[neutralKeys[Math.floor(Math.random() * neutralKeys.length)]];
+      return matPalette[neutralKeys[Math.floor(rand() * neutralKeys.length)]];
     }
     function pickLightOrMid() {
       const pool = ['white', 'light', 'mid'];
-      return matPalette[pool[Math.floor(Math.random() * pool.length)]];
+      return matPalette[pool[Math.floor(rand() * pool.length)]];
     }
     function pickDarkOrStone() {
       const pool = ['stone', 'dark', 'ink'];
-      return matPalette[pool[Math.floor(Math.random() * pool.length)]];
+      return matPalette[pool[Math.floor(rand() * pool.length)]];
     }
 
     function createPrimitiveObject(radius, tier, forcedKind = null) {
       const group = new THREE.Group();
       const s = radius * 2; // Nominal overall diameter scale
-      const isAccent = Math.random() < 0.30;
+      const isAccent = rand() < 0.30;
       const bodyMat = isAccent ? matPalette.accent : pickNeutral();
-      const altMat = bodyMat === matPalette.accent ? matPalette.white : (Math.random() < 0.25 ? matPalette.accent : pickDarkOrStone());
+      const altMat = bodyMat === matPalette.accent ? matPalette.white : (rand() < 0.25 ? matPalette.accent : pickDarkOrStone());
 
       const tierKinds = {
         1: ['block', 'cone', 'can', 'domino', 'peg', 'cubeDot'],
@@ -717,16 +762,16 @@
         5: ['tower', 'house', 'sculpture', 'monolith']
       };
       const pool = tierKinds[tier] || tierKinds[2];
-      const kind = forcedKind || pool[Math.floor(Math.random() * pool.length)];
+      const kind = forcedKind || pool[Math.floor(rand() * pool.length)];
 
       let centerY = radius * 0.9;
       let hitRadius = radius * 0.9;
 
       switch (kind) {
         case 'block': {
-          const w = s * (0.78 + Math.random() * 0.30);
-          const h = s * (0.68 + Math.random() * 0.35);
-          const d = s * (0.78 + Math.random() * 0.30);
+          const w = s * (0.78 + rand() * 0.30);
+          const h = s * (0.68 + rand() * 0.35);
+          const d = s * (0.78 + rand() * 0.30);
           addPart(group, unitBoxGeo, bodyMat, w, h, d, 0, h * 0.5, 0);
           centerY = h * 0.5;
           hitRadius = Math.max(w, d) * 0.48;
@@ -743,7 +788,7 @@
         case 'cone': {
           const rBase = s * 0.9;
           const h = s * 1.15;
-          const mat = Math.random() < 0.45 ? matPalette.accent : pickDarkOrStone();
+          const mat = rand() < 0.45 ? matPalette.accent : pickDarkOrStone();
           addPart(group, unitConeGeo, mat, rBase, h, rBase, 0, h * 0.5, 0);
           centerY = h * 0.42;
           hitRadius = rBase * 0.46;
@@ -772,7 +817,7 @@
           const d = s * 0.72;
           const h = s * 0.72;
           addPart(group, unitCylGeo, pickLightOrMid(), d * 0.65, h, d * 0.65, 0, h * 0.5, 0);
-          addPart(group, unitSphereGeo, Math.random() < 0.5 ? matPalette.accent : matPalette.ink, d * 0.88, d * 0.88, d * 0.88, 0, h * 0.88, 0);
+          addPart(group, unitSphereGeo, rand() < 0.5 ? matPalette.accent : matPalette.ink, d * 0.88, d * 0.88, d * 0.88, 0, h * 0.88, 0);
           centerY = h * 0.55;
           hitRadius = d * 0.48;
           break;
@@ -818,7 +863,7 @@
           const baseW = s * 0.62;
           addPart(group, unitCylGeo, matPalette.ink, baseW, h * 0.08, baseW, 0, h * 0.04, 0);
           addPart(group, unitCylGeo, matPalette.mid, baseW * 0.16, h * 0.7, baseW * 0.16, 0, h * 0.4, 0);
-          addPart(group, unitConeGeo, Math.random() < 0.45 ? matPalette.accent : matPalette.white, s * 0.9, h * 0.42, s * 0.9, 0, h * 0.86, 0);
+          addPart(group, unitConeGeo, rand() < 0.45 ? matPalette.accent : matPalette.white, s * 0.9, h * 0.42, s * 0.9, 0, h * 0.86, 0);
           centerY = h * 0.55;
           hitRadius = s * 0.4;
           break;
@@ -863,7 +908,7 @@
         case 'pine': {
           const h = s * 1.55;
           addPart(group, unitCylGeo, matPalette.dark, s * 0.18, h * 0.34, s * 0.18, 0, h * 0.17, 0);
-          const treeMat = Math.random() < 0.28 ? matPalette.accent : (Math.random() < 0.5 ? matPalette.stone : matPalette.dark);
+          const treeMat = rand() < 0.28 ? matPalette.accent : (rand() < 0.5 ? matPalette.stone : matPalette.dark);
           addPart(group, unitConeGeo, treeMat, s * 0.92, h * 0.44, s * 0.92, 0, h * 0.46, 0);
           addPart(group, unitConeGeo, treeMat, s * 0.68, h * 0.38, s * 0.68, 0, h * 0.70, 0);
           addPart(group, unitConeGeo, treeMat, s * 0.44, h * 0.30, s * 0.44, 0, h * 0.90, 0);
@@ -898,7 +943,7 @@
           const t = s * 0.28;
           addPart(group, unitBoxGeo, matPalette.white, t, h * 0.82, t * 1.3, -w * 0.38, h * 0.41, 0);
           addPart(group, unitBoxGeo, matPalette.white, t, h * 0.82, t * 1.3, w * 0.38, h * 0.41, 0);
-          addPart(group, unitBoxGeo, Math.random() < 0.5 ? matPalette.accent : matPalette.ink, w * 1.05, t * 0.95, t * 1.45, 0, h * 0.88, 0);
+          addPart(group, unitBoxGeo, rand() < 0.5 ? matPalette.accent : matPalette.ink, w * 1.05, t * 0.95, t * 1.45, 0, h * 0.88, 0);
           centerY = h * 0.5;
           hitRadius = w * 0.46;
           break;
@@ -920,7 +965,7 @@
           const bodyH = s * 0.72;
           const roofH = s * 0.56;
           addPart(group, unitBoxGeo, matPalette.white, w, bodyH, d, 0, bodyH * 0.5, 0);
-          addPart(group, unitPyrGeo, Math.random() < 0.55 ? matPalette.accent : matPalette.ink, w * 1.02, roofH, d * 1.02, 0, bodyH + roofH * 0.5, 0, 0, Math.PI / 4, 0);
+          addPart(group, unitPyrGeo, rand() < 0.55 ? matPalette.accent : matPalette.ink, w * 1.02, roofH, d * 1.02, 0, bodyH + roofH * 0.5, 0, 0, Math.PI / 4, 0);
           addPart(group, unitBoxGeo, matPalette.mid, w * 0.16, roofH * 0.68, w * 0.16, w * 0.24, bodyH + roofH * 0.58, -d * 0.18);
           centerY = bodyH * 0.62;
           hitRadius = Math.max(w, d) * 0.5;
@@ -953,30 +998,38 @@
         }
       }
 
-      group.rotation.y = Math.random() * Math.PI * 2;
+      // Attach unique id & collision shape cache flags
+      group.rotation.y = rand() * Math.PI * 2;
       return {
+        id: ++worldItemIdCounter,
         group,
         radius,
         hitRadius,
         centerY,
         tier,
+        kind,
+        attached: false,
         wobble: 0,
         baseRotZ: 0,
-        baseRotX: 0
+        baseRotX: 0,
+        worldShapes: [],
+        boundCenter: { x: 0, y: 0, z: 0 },
+        boundRadius: radius
       };
     }
 
     // ---------------------------------------------------------
-    // World Object Lists & Placement (96 Initial Objects)
+    // World Object Lists & Placement (98 Initial Objects)
     // ---------------------------------------------------------
+    let worldItemIdCounter = 0;
     const worldItems = [];
-    const attachedItems = []; // { group, radius, order }
+    const attachedItems = []; // { id, group, radius, order, attachFrame, localShapes, worldShapes, maxLocalDist, outerMargin }
 
     function canPlaceAt(x, z, r, existing) {
       if (Math.hypot(x, z) > ARENA_RADIUS - Math.max(0.8, r * 1.2)) return false;
       for (let i = 0; i < existing.length; i++) {
         const o = existing[i];
-        const minSep = (r + o.hitRadius) * 1.18 + 0.18;
+        const minSep = (r + o.hitRadius) * 1.16 + 0.14;
         const dx = x - o.group.position.x;
         const dz = z - o.group.position.z;
         if (dx * dx + dz * dz < minSep * minSep) return false;
@@ -987,8 +1040,8 @@
     function placeRandomItem(radius, tier, minDistFromOrigin, maxDistFromOrigin, forcedKind = null, avoidBall = false) {
       const item = createPrimitiveObject(radius, tier, forcedKind);
       for (let tries = 0; tries < 50; tries++) {
-        const ang = Math.random() * Math.PI * 2;
-        const dist = THREE.MathUtils.lerp(minDistFromOrigin, maxDistFromOrigin, Math.sqrt(Math.random()));
+        const ang = rand() * Math.PI * 2;
+        const dist = THREE.MathUtils.lerp(minDistFromOrigin, maxDistFromOrigin, Math.sqrt(rand()));
         const x = Math.cos(ang) * dist;
         const z = Math.sin(ang) * dist;
 
@@ -1001,61 +1054,85 @@
         if (canPlaceAt(x, z, item.hitRadius, worldItems)) {
           item.group.position.set(x, 0, z);
           scene.add(item.group);
+          syncWorldItemShapes(item);
           worldItems.push(item);
           return item;
         }
       }
       // Fallback placement if crowded
-      const ang = Math.random() * Math.PI * 2;
+      const ang = rand() * Math.PI * 2;
       const dist = (minDistFromOrigin + maxDistFromOrigin) * 0.5;
       item.group.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
       scene.add(item.group);
+      syncWorldItemShapes(item);
       worldItems.push(item);
       return item;
     }
 
     function populateInitialWorld() {
-      // Clear sightline right in front of the starting ball for instant gratification
+      // Clear rhythmic sightline right ahead of spawn so early pickups flow briskly
+      // and naturally lead into the first Tier 2 traffic cone!
       const introLine = [
-        { x: 0.0, z: -1.15, r: 0.075, kind: 'cone' },
-        { x: -0.35, z: -2.0, r: 0.09, kind: 'cubeDot' },
-        { x: 0.36, z: -2.75, r: 0.105, kind: 'block' },
-        { x: -0.15, z: -3.55, r: 0.115, kind: 'can' },
-        { x: 0.18, z: -4.45, r: 0.125, kind: 'peg' }
+        { x: 0.0,   z: -0.82, r: 0.085, tier: 1, kind: 'cone' },
+        { x: -0.14, z: -1.42, r: 0.095, tier: 1, kind: 'cubeDot' },
+        { x: 0.15,  z: -2.02, r: 0.105, tier: 1, kind: 'block' },
+        { x: -0.10, z: -2.62, r: 0.115, tier: 1, kind: 'can' },
+        { x: 0.12,  z: -3.25, r: 0.125, tier: 1, kind: 'peg' },
+        { x: -0.08, z: -3.90, r: 0.135, tier: 1, kind: 'domino' },
+        { x: 0.0,   z: -4.75, r: 0.165, tier: 2, kind: 'trafficCone' }
       ];
       for (const spec of introLine) {
-        const item = createPrimitiveObject(spec.r, 1, spec.kind);
+        const item = createPrimitiveObject(spec.r, spec.tier, spec.kind);
         item.group.position.set(spec.x, 0, spec.z);
         scene.add(item.group);
+        syncWorldItemShapes(item);
         worldItems.push(item);
       }
 
-      // Remaining Tier 1 (27 more -> 32 total, diameter 13–27 cm, pickable from start)
-      for (let i = 0; i < 27; i++) {
-        const r = THREE.MathUtils.lerp(0.065, 0.135, Math.random());
-        placeRandomItem(r, 1, 1.0, 8.2);
+      // Close welcoming Tier 1 ring (so turning any direction yields quick pickups)
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + 0.35;
+        const dist = 1.65 + (i % 2) * 0.75;
+        const r = THREE.MathUtils.lerp(0.08, 0.125, rand());
+        const item = createPrimitiveObject(r, 1);
+        const x = Math.cos(ang) * dist;
+        const z = Math.sin(ang) * dist;
+        if (canPlaceAt(x, z, item.hitRadius, worldItems)) {
+          item.group.position.set(x, 0, z);
+          scene.add(item.group);
+          syncWorldItemShapes(item);
+          worldItems.push(item);
+        } else {
+          placeRandomItem(r, 1, 1.3, 4.2);
+        }
       }
 
-      // Tier 2 (26 items, diameter 31–47 cm)
-      for (let i = 0; i < 26; i++) {
-        const r = THREE.MathUtils.lerp(0.155, 0.235, Math.random());
+      // Remaining Tier 1 (22 more -> 36 Tier 1 total, diameter 14–27 cm)
+      for (let i = 0; i < 22; i++) {
+        const r = THREE.MathUtils.lerp(0.07, 0.135, rand());
+        placeRandomItem(r, 1, 1.5, 8.2);
+      }
+
+      // Tier 2 (25 more -> 26 total, diameter 31–47 cm)
+      for (let i = 0; i < 25; i++) {
+        const r = THREE.MathUtils.lerp(0.155, 0.235, rand());
         placeRandomItem(r, 2, 2.5, 11.4);
       }
 
       // Tier 3 (20 items, diameter 52–82 cm)
       for (let i = 0; i < 20; i++) {
-        const r = THREE.MathUtils.lerp(0.26, 0.41, Math.random());
+        const r = THREE.MathUtils.lerp(0.26, 0.41, rand());
         placeRandomItem(r, 3, 4.2, 13.6);
       }
 
-      // Tier 4 (14 items, diameter 90–140 cm)
-      for (let i = 0; i < 14; i++) {
-        const r = THREE.MathUtils.lerp(0.45, 0.70, Math.random());
+      // Tier 4 (12 items, diameter 90–140 cm)
+      for (let i = 0; i < 12; i++) {
+        const r = THREE.MathUtils.lerp(0.45, 0.70, rand());
         placeRandomItem(r, 4, 6.2, 15.0);
       }
 
       // Tier 5 (4 iconic Swiss skyline landmarks, diameter 160–204 cm)
-      // Total: 32 + 26 + 20 + 14 + 4 = 96 objects
+      // Total: 36 + 26 + 20 + 12 + 4 = 98 objects
       const landmarks = [
         { ang: -Math.PI * 0.65, dist: 11.0, r: 0.84, kind: 'tower' },
         { ang: -Math.PI * 0.28, dist: 11.8, r: 0.90, kind: 'sculpture' },
@@ -1066,6 +1143,7 @@
         const item = createPrimitiveObject(lm.r, 5, lm.kind);
         item.group.position.set(Math.cos(lm.ang) * lm.dist, 0, Math.sin(lm.ang) * lm.dist);
         scene.add(item.group);
+        syncWorldItemShapes(item);
         worldItems.push(item);
       }
     }
@@ -1074,104 +1152,803 @@
       if (worldItems.length >= RESPAWN_THRESHOLD) return;
       for (let i = 0; i < RESPAWN_BATCH; i++) {
         // Mix of stickable and slightly larger next-tier items scaled to current ballRadius
-        const factor = THREE.MathUtils.lerp(0.32, 1.18, Math.random());
+        const factor = THREE.MathUtils.lerp(0.32, 1.18, rand());
         const r = THREE.MathUtils.clamp(ballRadius * factor, 0.08, 1.35);
         const tier = r < 0.14 ? 1 : r < 0.25 ? 2 : r < 0.44 ? 3 : r < 0.74 ? 4 : 5;
         placeRandomItem(r, tier, 3.5, ARENA_RADIUS - 1.5, null, true);
       }
     }
 
-    populateInitialWorld();
-
     // ---------------------------------------------------------
-    // Attached Objects Capping & Lumpy Support Geometry
+    // Exact Compound Shape Collision & Ground Support Engine
+    // (Zero physics engine; sph / obb / cyl / cone primitives; zero per-frame allocations)
     // ---------------------------------------------------------
-    const MAX_SUPPORT_ITEMS = 18;
-    let supportItems = [];
-    const _supportVec = new THREE.Vector3();
+    const _matTmp = new THREE.Matrix4();
+    const _vecTmp1 = new THREE.Vector3();
+    const _vecTmp2 = new THREE.Vector3();
+    const _pA = { x: 0, y: 0, z: 0 };
+    const _pB = { x: 0, y: 0, z: 0 };
+    const _qTmp = { x: 0, y: 0, z: 0 };
+    const _contactOut = { depth: 0, dist: 0, nx: 0, ny: 0, nz: 0, px: 0, py: 0, pz: 0 };
+    const _bestContact = { depth: 0, dist: 0, nx: 0, ny: 0, nz: 0, px: 0, py: 0, pz: 0 };
+    const _coreSphereShape = {
+      type: 'sph',
+      cx: 0, cy: INITIAL_RADIUS, cz: 0,
+      bcx: 0, bcy: INITIAL_RADIUS, bcz: 0,
+      r: INITIAL_RADIUS,
+      rBound: INITIAL_RADIUS,
+      maxLocalDist: INITIAL_RADIUS
+    };
 
-    // Sample extreme points/spheres in ball-local space once at attach time
-    // (zero allocation per frame; exact for spheres, boxes, cylinders, cones, pyramids).
-    function computeSupportGeometryInBall(itemGroup) {
-      itemGroup.updateMatrix();
-      const localPoints = [];
-      const localSpheres = [];
-      let maxExtent = 0;
+    function furthestRimDist(cx, cy, cz, ax, ay, az, r) {
+      const dot = cx * ax + cy * ay + cz * az;
+      const px = cx - ax * dot;
+      const py = cy - ay * dot;
+      const pz = cz - az * dot;
+      const pLen = Math.hypot(px, py, pz);
+      if (pLen > 1e-6) {
+        return Math.hypot(cx + (px / pLen) * r, cy + (py / pLen) * r, cz + (pz / pLen) * r);
+      }
+      return Math.hypot(cx, cy, cz) + r;
+    }
 
-      const pushPoint = (lx, ly, lz, childMat) => {
-        _supportVec.set(lx, ly, lz).applyMatrix4(childMat).applyMatrix4(itemGroup.matrix);
-        const d = _supportVec.length();
-        if (d > maxExtent) maxExtent = d;
-        localPoints.push({ x: _supportVec.x, y: _supportVec.y, z: _supportVec.z });
+    function extractShapeFromMatrix(geo, mat) {
+      const e = mat.elements;
+      const cx = e[12], cy = e[13], cz = e[14];
+      const sx = Math.max(1e-5, Math.hypot(e[0], e[1], e[2]));
+      const sy = Math.max(1e-5, Math.hypot(e[4], e[5], e[6]));
+      const sz = Math.max(1e-5, Math.hypot(e[8], e[9], e[10]));
+
+      const ux = e[0] / sx, uy = e[1] / sx, uz = e[2] / sx;
+      const vx = e[4] / sy, vy = e[5] / sy, vz = e[6] / sy;
+      const wx = e[8] / sz, wy = e[9] / sz, wz = e[10] / sz;
+
+      if (geo === unitSphereGeo) {
+        const r = 0.5 * Math.max(sx, sy, sz);
+        return {
+          type: 'sph',
+          cx, cy, cz,
+          bcx: cx, bcy: cy, bcz: cz,
+          r,
+          rBound: r,
+          maxLocalDist: Math.hypot(cx, cy, cz) + r
+        };
+      }
+
+      if (geo === unitCylGeo) {
+        const hh = 0.5 * sy;
+        const r = 0.5 * Math.max(sx, sz);
+        const rBound = Math.hypot(hh, r);
+        const d1 = furthestRimDist(cx + vx * hh, cy + vy * hh, cz + vz * hh, vx, vy, vz, r);
+        const d2 = furthestRimDist(cx - vx * hh, cy - vy * hh, cz - vz * hh, vx, vy, vz, r);
+        return {
+          type: 'cyl',
+          cx, cy, cz,
+          bcx: cx, bcy: cy, bcz: cz,
+          ax: vx, ay: vy, az: vz,
+          hh, r, rBound,
+          maxLocalDist: Math.max(d1, d2)
+        };
+      }
+
+      if (geo === unitConeGeo || geo === unitPyrGeo) {
+        const h = sy;
+        const rb = (geo === unitPyrGeo ? 0.58 : 0.5) * Math.max(sx, sz);
+        const bx = cx - vx * (h * 0.5);
+        const by = cy - vy * (h * 0.5);
+        const bz = cz - vz * (h * 0.5);
+        const apexX = bx + vx * h;
+        const apexY = by + vy * h;
+        const apexZ = bz + vz * h;
+        const rBound = Math.hypot(h * 0.5, rb);
+        const dApex = Math.hypot(apexX, apexY, apexZ);
+        const dBase = furthestRimDist(bx, by, bz, vx, vy, vz, rb);
+        return {
+          type: 'cone',
+          bx, by, bz,
+          bcx: cx, bcy: cy, bcz: cz,
+          ax: vx, ay: vy, az: vz,
+          h, rb, rBound,
+          maxLocalDist: Math.max(dApex, dBase)
+        };
+      }
+
+      // Default: exact Oriented Bounding Box (OBB)
+      const hx = 0.5 * sx, hy = 0.5 * sy, hz = 0.5 * sz;
+      const rBound = Math.hypot(hx, hy, hz);
+      let maxLocalDist = 0;
+      for (let ix = -1; ix <= 1; ix += 2) {
+        for (let iy = -1; iy <= 1; iy += 2) {
+          for (let iz = -1; iz <= 1; iz += 2) {
+            const px = cx + ix * hx * ux + iy * hy * vx + iz * hz * wx;
+            const py = cy + ix * hx * uy + iy * hy * vy + iz * hz * wy;
+            const pz = cz + ix * hx * uz + iy * hy * vz + iz * hz * wz;
+            const d = Math.hypot(px, py, pz);
+            if (d > maxLocalDist) maxLocalDist = d;
+          }
+        }
+      }
+      return {
+        type: 'obb',
+        cx, cy, cz,
+        bcx: cx, bcy: cy, bcz: cz,
+        hx, hy, hz,
+        ux, uy, uz,
+        vx, vy, vz,
+        wx, wy, wz,
+        rBound,
+        maxLocalDist
       };
+    }
+
+    function cloneShapeObj(s) {
+      return Object.assign({}, s);
+    }
+
+    function syncWorldItemShapes(item) {
+      // Ensure world matrix matches resting pose (without temporary wobble shake)
+      const savedRotZ = item.group.rotation.z;
+      item.group.rotation.z = 0;
+      item.group.updateMatrixWorld(true);
+
+      const shapes = item.worldShapes;
+      shapes.length = 0;
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+      for (let i = 0; i < item.group.children.length; i++) {
+        const child = item.group.children[i];
+        if (!child.isMesh || !child.geometry) continue;
+        const s = extractShapeFromMatrix(child.geometry, child.matrixWorld);
+        shapes.push(s);
+        if (s.bcx - s.rBound < minX) minX = s.bcx - s.rBound;
+        if (s.bcy - s.rBound < minY) minY = s.bcy - s.rBound;
+        if (s.bcz - s.rBound < minZ) minZ = s.bcz - s.rBound;
+        if (s.bcx + s.rBound > maxX) maxX = s.bcx + s.rBound;
+        if (s.bcy + s.rBound > maxY) maxY = s.bcy + s.rBound;
+        if (s.bcz + s.rBound > maxZ) maxZ = s.bcz + s.rBound;
+      }
+
+      if (shapes.length > 0) {
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        const cz = (minZ + maxZ) * 0.5;
+        let maxR = 0;
+        for (let i = 0; i < shapes.length; i++) {
+          const s = shapes[i];
+          const d = Math.hypot(s.bcx - cx, s.bcy - cy, s.bcz - cz) + s.rBound;
+          if (d > maxR) maxR = d;
+        }
+        item.boundCenter.x = cx;
+        item.boundCenter.y = cy;
+        item.boundCenter.z = cz;
+        item.boundRadius = maxR;
+      }
+      item.group.rotation.z = savedRotZ;
+    }
+
+    function computeAttachedLocalShapes(itemGroup) {
+      itemGroup.updateMatrix();
+      const localShapes = [];
+      const worldShapes = [];
+      let maxLocalDist = 0;
 
       for (let i = 0; i < itemGroup.children.length; i++) {
         const child = itemGroup.children[i];
         if (!child.isMesh || !child.geometry) continue;
         child.updateMatrix();
+        _matTmp.multiplyMatrices(itemGroup.matrix, child.matrix);
+        const ls = extractShapeFromMatrix(child.geometry, _matTmp);
+        if (ls.maxLocalDist > maxLocalDist) maxLocalDist = ls.maxLocalDist;
+        localShapes.push(ls);
+        worldShapes.push(cloneShapeObj(ls));
+      }
 
-        if (child.geometry === unitSphereGeo) {
-          _supportVec.set(0, 0, 0).applyMatrix4(child.matrix).applyMatrix4(itemGroup.matrix);
-          const r = 0.5 * Math.max(
-            Math.abs(child.scale.x),
-            Math.abs(child.scale.y),
-            Math.abs(child.scale.z)
-          );
-          const d = _supportVec.length() + r;
-          if (d > maxExtent) maxExtent = d;
-          localSpheres.push({ x: _supportVec.x, y: _supportVec.y, z: _supportVec.z, r });
-        } else if (child.geometry === unitConeGeo || child.geometry === unitPyrGeo) {
-          const rad = child.geometry === unitPyrGeo ? 0.62 : 0.5;
-          // Apex + 4 base cardinal points
-          pushPoint(0, 0.5, 0, child.matrix);
-          pushPoint(rad, -0.5, 0, child.matrix);
-          pushPoint(-rad, -0.5, 0, child.matrix);
-          pushPoint(0, -0.5, rad, child.matrix);
-          pushPoint(0, -0.5, -rad, child.matrix);
-        } else if (child.geometry === unitCylGeo) {
-          // 4 top + 4 bottom cardinal points
-          pushPoint(0.5, 0.5, 0, child.matrix);
-          pushPoint(-0.5, 0.5, 0, child.matrix);
-          pushPoint(0, 0.5, 0.5, child.matrix);
-          pushPoint(0, 0.5, -0.5, child.matrix);
-          pushPoint(0.5, -0.5, 0, child.matrix);
-          pushPoint(-0.5, -0.5, 0, child.matrix);
-          pushPoint(0, -0.5, 0.5, child.matrix);
-          pushPoint(0, -0.5, -0.5, child.matrix);
+      return { localShapes, worldShapes, maxLocalDist };
+    }
+
+    function transformShapeToWorld(loc, pos, quat, dst) {
+      if (loc.type === 'sph') {
+        _vecTmp1.set(loc.cx, loc.cy, loc.cz).applyQuaternion(quat);
+        dst.cx = pos.x + _vecTmp1.x;
+        dst.cy = pos.y + _vecTmp1.y;
+        dst.cz = pos.z + _vecTmp1.z;
+        dst.bcx = dst.cx; dst.bcy = dst.cy; dst.bcz = dst.cz;
+      } else if (loc.type === 'obb') {
+        _vecTmp1.set(loc.cx, loc.cy, loc.cz).applyQuaternion(quat);
+        dst.cx = pos.x + _vecTmp1.x;
+        dst.cy = pos.y + _vecTmp1.y;
+        dst.cz = pos.z + _vecTmp1.z;
+        dst.bcx = dst.cx; dst.bcy = dst.cy; dst.bcz = dst.cz;
+        _vecTmp1.set(loc.ux, loc.uy, loc.uz).applyQuaternion(quat);
+        dst.ux = _vecTmp1.x; dst.uy = _vecTmp1.y; dst.uz = _vecTmp1.z;
+        _vecTmp1.set(loc.vx, loc.vy, loc.vz).applyQuaternion(quat);
+        dst.vx = _vecTmp1.x; dst.vy = _vecTmp1.y; dst.vz = _vecTmp1.z;
+        _vecTmp1.set(loc.wx, loc.wy, loc.wz).applyQuaternion(quat);
+        dst.wx = _vecTmp1.x; dst.wy = _vecTmp1.y; dst.wz = _vecTmp1.z;
+      } else if (loc.type === 'cyl') {
+        _vecTmp1.set(loc.cx, loc.cy, loc.cz).applyQuaternion(quat);
+        dst.cx = pos.x + _vecTmp1.x;
+        dst.cy = pos.y + _vecTmp1.y;
+        dst.cz = pos.z + _vecTmp1.z;
+        dst.bcx = dst.cx; dst.bcy = dst.cy; dst.bcz = dst.cz;
+        _vecTmp1.set(loc.ax, loc.ay, loc.az).applyQuaternion(quat);
+        dst.ax = _vecTmp1.x; dst.ay = _vecTmp1.y; dst.az = _vecTmp1.z;
+      } else {
+        // cone
+        _vecTmp1.set(loc.bx, loc.by, loc.bz).applyQuaternion(quat);
+        dst.bx = pos.x + _vecTmp1.x;
+        dst.by = pos.y + _vecTmp1.y;
+        dst.bz = pos.z + _vecTmp1.z;
+        _vecTmp1.set(loc.ax, loc.ay, loc.az).applyQuaternion(quat);
+        dst.ax = _vecTmp1.x; dst.ay = _vecTmp1.y; dst.az = _vecTmp1.z;
+        dst.bcx = dst.bx + dst.ax * (loc.h * 0.5);
+        dst.bcy = dst.by + dst.ay * (loc.h * 0.5);
+        dst.bcz = dst.bz + dst.az * (loc.h * 0.5);
+      }
+    }
+
+    function shiftAllAttachedWorldShapes(dx, dy, dz) {
+      _coreSphereShape.cx += dx;
+      _coreSphereShape.cy += dy;
+      _coreSphereShape.cz += dz;
+      _coreSphereShape.bcx = _coreSphereShape.cx;
+      _coreSphereShape.bcy = _coreSphereShape.cy;
+      _coreSphereShape.bcz = _coreSphereShape.cz;
+
+      for (let i = 0; i < outerEntries.length; i++) {
+        const ws = outerEntries[i].ws;
+        if (ws.type === 'cone') {
+          ws.bx += dx; ws.by += dy; ws.bz += dz;
+          ws.bcx += dx; ws.bcy += dy; ws.bcz += dz;
         } else {
-          // Box: 8 exact corners
-          for (let sx = -0.5; sx <= 0.5; sx += 1) {
-            for (let sy = -0.5; sy <= 0.5; sy += 1) {
-              for (let sz = -0.5; sz <= 0.5; sz += 1) {
-                pushPoint(sx, sy, sz, child.matrix);
-              }
+          ws.cx += dx; ws.cy += dy; ws.cz += dz;
+          ws.bcx += dx; ws.bcy += dy; ws.bcz += dz;
+        }
+      }
+    }
+
+    function shapeMinY(ws) {
+      if (ws.type === 'sph') {
+        return ws.cy - ws.r;
+      }
+      if (ws.type === 'obb') {
+        return ws.cy - (Math.abs(ws.uy) * ws.hx + Math.abs(ws.vy) * ws.hy + Math.abs(ws.wy) * ws.hz);
+      }
+      if (ws.type === 'cyl') {
+        const sinT = Math.sqrt(Math.max(0, 1 - ws.ay * ws.ay));
+        return ws.cy - (Math.abs(ws.ay) * ws.hh + ws.r * sinT);
+      }
+      // exact finite cone minY
+      const apexY = ws.by + ws.ay * ws.h;
+      const sinT = Math.sqrt(Math.max(0, 1 - ws.ay * ws.ay));
+      const baseLowY = ws.by - ws.rb * sinT;
+      return apexY < baseLowY ? apexY : baseLowY;
+    }
+
+    function closestPointOnShape(s, px, py, pz, out) {
+      if (s.type === 'sph') {
+        const dx = px - s.cx, dy = py - s.cy, dz = pz - s.cz;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 <= s.r * s.r || d2 < 1e-12) {
+          out.x = px; out.y = py; out.z = pz;
+        } else {
+          const inv = s.r / Math.sqrt(d2);
+          out.x = s.cx + dx * inv;
+          out.y = s.cy + dy * inv;
+          out.z = s.cz + dz * inv;
+        }
+        return;
+      }
+
+      if (s.type === 'obb') {
+        const dx = px - s.cx, dy = py - s.cy, dz = pz - s.cz;
+        let tu = dx * s.ux + dy * s.uy + dz * s.uz;
+        let tv = dx * s.vx + dy * s.vy + dz * s.vz;
+        let tw = dx * s.wx + dy * s.wy + dz * s.wz;
+        if (tu > s.hx) tu = s.hx; else if (tu < -s.hx) tu = -s.hx;
+        if (tv > s.hy) tv = s.hy; else if (tv < -s.hy) tv = -s.hy;
+        if (tw > s.hz) tw = s.hz; else if (tw < -s.hz) tw = -s.hz;
+        out.x = s.cx + tu * s.ux + tv * s.vx + tw * s.wx;
+        out.y = s.cy + tu * s.uy + tv * s.vy + tw * s.wy;
+        out.z = s.cz + tu * s.uz + tv * s.vz + tw * s.wz;
+        return;
+      }
+
+      if (s.type === 'cyl') {
+        const dx = px - s.cx, dy = py - s.cy, dz = pz - s.cz;
+        let t = dx * s.ax + dy * s.ay + dz * s.az;
+        const rx = dx - t * s.ax, ry = dy - t * s.ay, rz = dz - t * s.az;
+        const rLen = Math.hypot(rx, ry, rz);
+        if (t > s.hh) t = s.hh; else if (t < -s.hh) t = -s.hh;
+        const scale = rLen > s.r && rLen > 1e-8 ? s.r / rLen : 1;
+        out.x = s.cx + t * s.ax + rx * scale;
+        out.y = s.cy + t * s.ay + ry * scale;
+        out.z = s.cz + t * s.az + rz * scale;
+        return;
+      }
+
+      // Exact finite cone closest point in (radial, axial) half-plane
+      const dx = px - s.bx, dy = py - s.by, dz = pz - s.bz;
+      const t = dx * s.ax + dy * s.ay + dz * s.az;
+      const rx = dx - t * s.ax, ry = dy - t * s.ay, rz = dz - t * s.az;
+      const r = Math.hypot(rx, ry, rz);
+
+      if (t >= 0 && t <= s.h && r <= s.rb * (1 - t / s.h)) {
+        out.x = px; out.y = py; out.z = pz;
+        return;
+      }
+
+      // Candidate 1: base disk (t = 0, r <= rb)
+      const baseR = r < s.rb ? r : s.rb;
+      const d1 = (r - baseR) * (r - baseR) + t * t;
+
+      // Candidate 2: slant side segment (rb, 0) -> (0, h)
+      const segR = -s.rb, segT = s.h;
+      const segLen2 = segR * segR + segT * segT;
+      let u = ((r - s.rb) * segR + t * segT) / segLen2;
+      if (u < 0) u = 0; else if (u > 1) u = 1;
+      const sideR = s.rb + u * segR;
+      const sideT = u * segT;
+      const d2 = (r - sideR) * (r - sideR) + (t - sideT) * (t - sideT);
+
+      const bestR = d1 <= d2 ? baseR : sideR;
+      const bestT = d1 <= d2 ? 0 : sideT;
+      if (r > 1e-8) {
+        const inv = bestR / r;
+        out.x = s.bx + bestT * s.ax + rx * inv;
+        out.y = s.by + bestT * s.ay + ry * inv;
+        out.z = s.bz + bestT * s.az + rz * inv;
+      } else {
+        out.x = s.bx + bestT * s.ax;
+        out.y = s.by + bestT * s.ay;
+        out.z = s.bz + bestT * s.az;
+      }
+    }
+
+    function insideSeparationFromShape(px, py, pz, s, out) {
+      if (s.type === 'sph') {
+        const dx = px - s.cx, dy = py - s.cy, dz = pz - s.cz;
+        const d = Math.hypot(dx, dy, dz);
+        if (d > 1e-6) {
+          out.nx = dx / d; out.ny = dy / d; out.nz = dz / d;
+        } else {
+          out.nx = 0; out.ny = 1; out.nz = 0;
+        }
+        out.depth = Math.max(0, s.r - d);
+        out.px = s.cx + out.nx * s.r;
+        out.py = s.cy + out.ny * s.r;
+        out.pz = s.cz + out.nz * s.r;
+        return;
+      }
+      if (s.type === 'obb') {
+        const dx = px - s.cx, dy = py - s.cy, dz = pz - s.cz;
+        const du = dx * s.ux + dy * s.uy + dz * s.uz;
+        const dv = dx * s.vx + dy * s.vy + dz * s.vz;
+        const dw = dx * s.wx + dy * s.wy + dz * s.wz;
+        const pu = s.hx - Math.abs(du);
+        const pv = s.hy - Math.abs(dv);
+        const pw = s.hz - Math.abs(dw);
+        if (pu <= pv && pu <= pw) {
+          const sg = du >= 0 ? 1 : -1;
+          out.nx = s.ux * sg; out.ny = s.uy * sg; out.nz = s.uz * sg;
+          out.depth = Math.max(0, pu);
+        } else if (pv <= pw) {
+          const sg = dv >= 0 ? 1 : -1;
+          out.nx = s.vx * sg; out.ny = s.vy * sg; out.nz = s.vz * sg;
+          out.depth = Math.max(0, pv);
+        } else {
+          const sg = dw >= 0 ? 1 : -1;
+          out.nx = s.wx * sg; out.ny = s.wy * sg; out.nz = s.wz * sg;
+          out.depth = Math.max(0, pw);
+        }
+        out.px = px + out.nx * out.depth;
+        out.py = py + out.ny * out.depth;
+        out.pz = pz + out.nz * out.depth;
+        return;
+      }
+      if (s.type === 'cyl') {
+        const dx = px - s.cx, dy = py - s.cy, dz = pz - s.cz;
+        const t = dx * s.ax + dy * s.ay + dz * s.az;
+        const rx = dx - t * s.ax, ry = dy - t * s.ay, rz = dz - t * s.az;
+        const r = Math.hypot(rx, ry, rz);
+        const pCap = s.hh - Math.abs(t);
+        const pRad = s.r - r;
+        if (pRad <= pCap && r > 1e-6) {
+          out.nx = rx / r; out.ny = ry / r; out.nz = rz / r;
+          out.depth = Math.max(0, pRad);
+        } else {
+          const sg = t >= 0 ? 1 : -1;
+          out.nx = s.ax * sg; out.ny = s.ay * sg; out.nz = s.az * sg;
+          out.depth = Math.max(0, pCap);
+        }
+        out.px = px + out.nx * out.depth;
+        out.py = py + out.ny * out.depth;
+        out.pz = pz + out.nz * out.depth;
+        return;
+      }
+      // cone inside separation: nearest of base or slant surface
+      const dx = px - s.bx, dy = py - s.by, dz = pz - s.bz;
+      const t = dx * s.ax + dy * s.ay + dz * s.az;
+      const rx = dx - t * s.ax, ry = dy - t * s.ay, rz = dz - t * s.az;
+      const r = Math.hypot(rx, ry, rz);
+      const distBase = t;
+      const slantLen = Math.hypot(s.rb, s.h);
+      const distSlant = (s.rb * (s.h - t) - r * s.h) / Math.max(1e-6, slantLen);
+      if (distBase <= distSlant) {
+        out.nx = -s.ax; out.ny = -s.ay; out.nz = -s.az;
+        out.depth = Math.max(0, distBase);
+      } else if (r > 1e-6) {
+        const nr = s.h / slantLen;
+        const na = s.rb / slantLen;
+        out.nx = (rx / r) * nr + s.ax * na;
+        out.ny = (ry / r) * nr + s.ay * na;
+        out.nz = (rz / r) * nr + s.az * na;
+        out.depth = Math.max(0, distSlant);
+      } else {
+        out.nx = s.ax; out.ny = s.ay; out.nz = s.az;
+        out.depth = Math.max(0, s.h - t);
+      }
+      out.px = px + out.nx * out.depth;
+      out.py = py + out.ny * out.depth;
+      out.pz = pz + out.nz * out.depth;
+    }
+
+    // Exact 15-axis Separating Axis Theorem for OBB vs OBB (zero allocation)
+    const _satAxes = new Float64Array(15 * 3);
+    function satObbObb(A, B, out) {
+      const tx = A.cx - B.cx, ty = A.cy - B.cy, tz = A.cz - B.cz;
+      const Ax = [A.ux, A.vx, A.wx], Ay = [A.uy, A.vy, A.wy], Az = [A.uz, A.vz, A.wz];
+      const Bx = [B.ux, B.vx, B.wx], By = [B.uy, B.vy, B.wz], Bz = [B.uz, B.vz, B.wz];
+      const Ah = [A.hx, A.hy, A.hz], Bh = [B.hx, B.hy, B.hz];
+
+      let n = 0;
+      for (let i = 0; i < 3; i++) {
+        _satAxes[n * 3] = Ax[i]; _satAxes[n * 3 + 1] = Ay[i]; _satAxes[n * 3 + 2] = Az[i]; n++;
+      }
+      for (let i = 0; i < 3; i++) {
+        _satAxes[n * 3] = Bx[i]; _satAxes[n * 3 + 1] = By[i]; _satAxes[n * 3 + 2] = Bz[i]; n++;
+      }
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          const cx = Ay[i] * Bz[j] - Az[i] * By[j];
+          const cy = Az[i] * Bx[j] - Ax[i] * Bz[j];
+          const cz = Ax[i] * By[j] - Ay[i] * Bx[j];
+          const len = Math.hypot(cx, cy, cz);
+          if (len > 1e-5) {
+            _satAxes[n * 3] = cx / len;
+            _satAxes[n * 3 + 1] = cy / len;
+            _satAxes[n * 3 + 2] = cz / len;
+            n++;
+          }
+        }
+      }
+
+      let minPen = Infinity;
+      let bestNx = 0, bestNy = 1, bestNz = 0;
+      for (let i = 0; i < n; i++) {
+        const ax = _satAxes[i * 3], ay = _satAxes[i * 3 + 1], az = _satAxes[i * 3 + 2];
+        const rA = Ah[0] * Math.abs(ax * Ax[0] + ay * Ay[0] + az * Az[0])
+                 + Ah[1] * Math.abs(ax * Ax[1] + ay * Ay[1] + az * Az[1])
+                 + Ah[2] * Math.abs(ax * Ax[2] + ay * Ay[2] + az * Az[2]);
+        const rB = Bh[0] * Math.abs(ax * Bx[0] + ay * By[0] + az * Bz[0])
+                 + Bh[1] * Math.abs(ax * Bx[1] + ay * By[1] + az * Bz[1])
+                 + Bh[2] * Math.abs(ax * Bx[2] + ay * By[2] + az * Bz[2]);
+        const dist = tx * ax + ty * ay + tz * az;
+        const pen = rA + rB - Math.abs(dist);
+        if (pen < 0) return false;
+        if (pen < minPen) {
+          minPen = pen;
+          const sg = dist >= 0 ? 1 : -1;
+          bestNx = ax * sg; bestNy = ay * sg; bestNz = az * sg;
+        }
+      }
+
+      out.depth = minPen;
+      out.dist = 0;
+      out.nx = bestNx; out.ny = bestNy; out.nz = bestNz;
+      // Approximate contact point midway along separating normal
+      out.px = (A.cx + B.cx) * 0.5;
+      out.py = (A.cy + B.cy) * 0.5;
+      out.pz = (A.cz + B.cz) * 0.5;
+      return true;
+    }
+
+    // Collect approximate surface sample points for mixed cylinder/cone overlap MTV fallback
+    function getSamplePoints(s, targetArr) {
+      targetArr.length = 0;
+      if (s.type === 'obb') {
+        for (let ix = -1; ix <= 1; ix += 2) {
+          for (let iy = -1; iy <= 1; iy += 2) {
+            for (let iz = -1; iz <= 1; iz += 2) {
+              targetArr.push(
+                s.cx + ix * s.hx * s.ux + iy * s.hy * s.vx + iz * s.hz * s.wx,
+                s.cy + ix * s.hx * s.uy + iy * s.hy * s.vy + iz * s.hz * s.wy,
+                s.cz + ix * s.hx * s.uz + iy * s.hy * s.vz + iz * s.hz * s.wz
+              );
+            }
+          }
+        }
+      } else if (s.type === 'cyl') {
+        // Axis ends + 4 side mid-ring + 4 top/bottom rim hints
+        const tx = Math.abs(s.ay) < 0.9 ? 0 : 1;
+        const ty = Math.abs(s.ay) < 0.9 ? 1 : 0;
+        let rx = ty * s.az, ry = -tx * s.az, rz = tx * s.ay - ty * s.ax;
+        const rl = Math.hypot(rx, ry, rz) || 1;
+        rx /= rl; ry /= rl; rz /= rl;
+        const qx = s.ay * rz - s.az * ry;
+        const qy = s.az * rx - s.ax * rz;
+        const qz = s.ax * ry - s.ay * rx;
+        targetArr.push(s.cx + s.ax * s.hh, s.cy + s.ay * s.hh, s.cz + s.az * s.hh);
+        targetArr.push(s.cx - s.ax * s.hh, s.cy - s.ay * s.hh, s.cz - s.az * s.hh);
+        for (let end = -1; end <= 1; end += 2) {
+          const ex = s.cx + end * s.ax * s.hh;
+          const ey = s.cy + end * s.ay * s.hh;
+          const ez = s.cz + end * s.az * s.hh;
+          targetArr.push(ex + rx * s.r, ey + ry * s.r, ez + rz * s.r);
+          targetArr.push(ex - rx * s.r, ey - ry * s.r, ez - rz * s.r);
+          targetArr.push(ex + qx * s.r, ey + qy * s.r, ez + qz * s.r);
+          targetArr.push(ex - qx * s.r, ey - qy * s.r, ez - qz * s.r);
+        }
+      } else if (s.type === 'cone') {
+        const tx = Math.abs(s.ay) < 0.9 ? 0 : 1;
+        const ty = Math.abs(s.ay) < 0.9 ? 1 : 0;
+        let rx = ty * s.az, ry = -tx * s.az, rz = tx * s.ay - ty * s.ax;
+        const rl = Math.hypot(rx, ry, rz) || 1;
+        rx /= rl; ry /= rl; rz /= rl;
+        const qx = s.ay * rz - s.az * ry;
+        const qy = s.az * rx - s.ax * rz;
+        const qz = s.ax * ry - s.ay * rx;
+        targetArr.push(s.bx + s.ax * s.h, s.by + s.ay * s.h, s.bz + s.az * s.h);
+        targetArr.push(s.bx, s.by, s.bz);
+        targetArr.push(s.bx + rx * s.rb, s.by + ry * s.rb, s.bz + rz * s.rb);
+        targetArr.push(s.bx - rx * s.rb, s.by - ry * s.rb, s.bz - rz * s.rb);
+        targetArr.push(s.bx + qx * s.rb, s.by + qy * s.rb, s.bz + qz * s.rb);
+        targetArr.push(s.bx - qx * s.rb, s.by - qy * s.rb, s.bz - qz * s.rb);
+      } else {
+        targetArr.push(s.cx, s.cy, s.cz);
+      }
+    }
+    const _ptsScratch = [];
+
+    // Narrowphase contact test between world-space shape A (ball/attached) and shape B (world item)
+    // Output normal (nx,ny,nz) points FROM B TOWARD A.
+    function detectShapePair(A, B, margin, out) {
+      const bdx = A.bcx - B.bcx;
+      const bdy = A.bcy - B.bcy;
+      const bdz = A.bcz - B.bcz;
+      const maxR = A.rBound + B.rBound + margin;
+      if (bdx * bdx + bdy * bdy + bdz * bdz > maxR * maxR) return false;
+
+      if (A.type === 'sph') {
+        closestPointOnShape(B, A.cx, A.cy, A.cz, _qTmp);
+        const vx = A.cx - _qTmp.x, vy = A.cy - _qTmp.y, vz = A.cz - _qTmp.z;
+        const d2 = vx * vx + vy * vy + vz * vz;
+        const lim = A.r + margin;
+        if (d2 > lim * lim) return false;
+        if (d2 > 1e-10) {
+          const d = Math.sqrt(d2);
+          out.nx = vx / d; out.ny = vy / d; out.nz = vz / d;
+          out.depth = A.r - d;
+          out.dist = Math.max(0, d - A.r);
+          out.px = _qTmp.x; out.py = _qTmp.y; out.pz = _qTmp.z;
+        } else {
+          insideSeparationFromShape(A.cx, A.cy, A.cz, B, _qTmp);
+          out.nx = _qTmp.nx; out.ny = _qTmp.ny; out.nz = _qTmp.nz;
+          out.depth = A.r + _qTmp.depth;
+          out.dist = 0;
+          out.px = _qTmp.px; out.py = _qTmp.py; out.pz = _qTmp.pz;
+        }
+        return true;
+      }
+
+      if (B.type === 'sph') {
+        closestPointOnShape(A, B.cx, B.cy, B.cz, _qTmp);
+        const vx = _qTmp.x - B.cx, vy = _qTmp.y - B.cy, vz = _qTmp.z - B.cz;
+        const d2 = vx * vx + vy * vy + vz * vz;
+        const lim = B.r + margin;
+        if (d2 > lim * lim) return false;
+        if (d2 > 1e-10) {
+          const d = Math.sqrt(d2);
+          out.nx = vx / d; out.ny = vy / d; out.nz = vz / d;
+          out.depth = B.r - d;
+          out.dist = Math.max(0, d - B.r);
+          out.px = _qTmp.x; out.py = _qTmp.y; out.pz = _qTmp.z;
+        } else {
+          insideSeparationFromShape(B.cx, B.cy, B.cz, A, _qTmp);
+          out.nx = -_qTmp.nx; out.ny = -_qTmp.ny; out.nz = -_qTmp.nz;
+          out.depth = B.r + _qTmp.depth;
+          out.dist = 0;
+          out.px = _qTmp.px; out.py = _qTmp.py; out.pz = _qTmp.pz;
+        }
+        return true;
+      }
+
+      // Non-sphere vs non-sphere: OBB vs OBB uses exact SAT when overlapping
+      if (A.type === 'obb' && B.type === 'obb') {
+        if (margin <= 0) {
+          return satObbObb(A, B, out);
+        }
+        if (satObbObb(A, B, out)) return true;
+        // Separated by a gap: find exact closest distance to test grazing margin
+        closestPointOnShape(B, A.bcx, A.bcy, A.bcz, _pA);
+        for (let it = 0; it < 5; it++) {
+          closestPointOnShape(A, _pA.x, _pA.y, _pA.z, _pB);
+          closestPointOnShape(B, _pB.x, _pB.y, _pB.z, _pA);
+        }
+        const vx = _pB.x - _pA.x, vy = _pB.y - _pA.y, vz = _pB.z - _pA.z;
+        const d = Math.hypot(vx, vy, vz);
+        if (d > margin) return false;
+        if (d > 1e-6) {
+          out.nx = vx / d; out.ny = vy / d; out.nz = vz / d;
+        } else {
+          const dx = A.bcx - B.bcx, dy = A.bcy - B.bcy, dz = A.bcz - B.bcz;
+          const dl = Math.hypot(dx, dy, dz) || 1;
+          out.nx = dx / dl; out.ny = dy / dl; out.nz = dz / dl;
+        }
+        out.depth = -d;
+        out.dist = d;
+        out.px = _pA.x; out.py = _pA.y; out.pz = _pA.z;
+        return true;
+      }
+
+      // Mixed cyl/cone vs obb/cyl/cone: alternating projection for exact separation check
+      closestPointOnShape(B, A.bcx, A.bcy, A.bcz, _pA);
+      for (let it = 0; it < 6; it++) {
+        closestPointOnShape(A, _pA.x, _pA.y, _pA.z, _pB);
+        closestPointOnShape(B, _pB.x, _pB.y, _pB.z, _pA);
+      }
+      const vx = _pB.x - _pA.x, vy = _pB.y - _pA.y, vz = _pB.z - _pA.z;
+      const d = Math.hypot(vx, vy, vz);
+      if (d > 1e-4) {
+        if (d > margin) return false;
+        out.nx = vx / d; out.ny = vy / d; out.nz = vz / d;
+        out.depth = -d;
+        out.dist = d;
+        out.px = _pA.x; out.py = _pA.y; out.pz = _pA.z;
+        return true;
+      }
+
+      // Overlapping mixed pair: find deepest embedded extreme point for stable outward normal
+      let bestDepth = -1;
+      getSamplePoints(A, _ptsScratch);
+      for (let i = 0; i < _ptsScratch.length; i += 3) {
+        const px = _ptsScratch[i], py = _ptsScratch[i + 1], pz = _ptsScratch[i + 2];
+        closestPointOnShape(B, px, py, pz, _qTmp);
+        if (Math.hypot(px - _qTmp.x, py - _qTmp.y, pz - _qTmp.z) < 1e-4) {
+          insideSeparationFromShape(px, py, pz, B, _qTmp);
+          if (_qTmp.depth > bestDepth) {
+            bestDepth = _qTmp.depth;
+            out.nx = _qTmp.nx; out.ny = _qTmp.ny; out.nz = _qTmp.nz;
+            out.depth = _qTmp.depth;
+            out.dist = 0;
+            out.px = _qTmp.px; out.py = _qTmp.py; out.pz = _qTmp.pz;
+          }
+        }
+      }
+      getSamplePoints(B, _ptsScratch);
+      for (let i = 0; i < _ptsScratch.length; i += 3) {
+        const px = _ptsScratch[i], py = _ptsScratch[i + 1], pz = _ptsScratch[i + 2];
+        closestPointOnShape(A, px, py, pz, _qTmp);
+        if (Math.hypot(px - _qTmp.x, py - _qTmp.y, pz - _qTmp.z) < 1e-4) {
+          insideSeparationFromShape(px, py, pz, A, _qTmp);
+          if (_qTmp.depth > bestDepth) {
+            bestDepth = _qTmp.depth;
+            out.nx = -_qTmp.nx; out.ny = -_qTmp.ny; out.nz = -_qTmp.nz;
+            out.depth = _qTmp.depth;
+            out.dist = 0;
+            out.px = _qTmp.px; out.py = _qTmp.py; out.pz = _qTmp.pz;
+          }
+        }
+      }
+      if (bestDepth < 0) {
+        const dx = A.bcx - B.bcx, dy = A.bcy - B.bcy, dz = A.bcz - B.bcz;
+        const dl = Math.hypot(dx, dy, dz) || 1;
+        out.nx = dx / dl; out.ny = dy / dl; out.nz = dz / dl;
+        out.depth = 0.005;
+        out.dist = 0;
+        out.px = _pA.x; out.py = _pA.y; out.pz = _pA.z;
+      }
+      return true;
+    }
+
+    // Active outer-shape list (ALL attached shapes that protrude past core ballRadius)
+    let outerEntries = []; // { att, ls, ws }
+    let ballBroadRadius = INITIAL_RADIUS;
+
+    function rebuildOuterShapes(currentFrame = -1) {
+      outerEntries.length = 0;
+      let maxOuter = ballRadius;
+      for (let i = 0; i < attachedItems.length; i++) {
+        const att = attachedItems[i];
+        att.outerMargin = att.maxLocalDist - ballRadius;
+        if (att.maxLocalDist > maxOuter) maxOuter = att.maxLocalDist;
+        // Skip deeply buried shapes (mathematically impossible to touch floor or external items)
+        for (let j = 0; j < att.localShapes.length; j++) {
+          const ls = att.localShapes[j];
+          if (ls.maxLocalDist > ballRadius * 0.96) {
+            outerEntries.push({ att, ls, ws: att.worldShapes[j] });
+          }
+        }
+      }
+      ballBroadRadius = maxOuter;
+    }
+
+    function updateAllAttachedWorldShapes(pos, quat) {
+      _coreSphereShape.cx = pos.x;
+      _coreSphereShape.cy = pos.y;
+      _coreSphereShape.cz = pos.z;
+      _coreSphereShape.bcx = pos.x;
+      _coreSphereShape.bcy = pos.y;
+      _coreSphereShape.bcz = pos.z;
+      _coreSphereShape.r = ballRadius;
+      _coreSphereShape.rBound = ballRadius;
+
+      for (let i = 0; i < outerEntries.length; i++) {
+        const e = outerEntries[i];
+        transformShapeToWorld(e.ls, pos, quat, e.ws);
+      }
+    }
+
+    // Query compound ball vs world item (returns deepest/closest contact across core + active attached shapes)
+    // skipFrame prevents newly attached items from causing instant same-frame chain pickups.
+    function queryBallVsWorldItem(item, margin, skipFrame, outBest) {
+      // Broadphase sphere check (outer radius used strictly for candidate filtering!)
+      const bdx = ball.position.x - item.boundCenter.x;
+      const bdy = ball.position.y - item.boundCenter.y;
+      const bdz = ball.position.z - item.boundCenter.z;
+      const broadLim = ballBroadRadius + item.boundRadius + margin;
+      if (bdx * bdx + bdy * bdy + bdz * bdz > broadLim * broadLim) return false;
+
+      const wShapes = item.worldShapes;
+      let hit = false;
+      let bestDepth = -Infinity;
+
+      // 1) Core sphere vs world item shapes
+      for (let j = 0; j < wShapes.length; j++) {
+        if (detectShapePair(_coreSphereShape, wShapes[j], margin, _contactOut)) {
+          if (!hit || _contactOut.depth > bestDepth) {
+            hit = true;
+            bestDepth = _contactOut.depth;
+            Object.assign(outBest, _contactOut);
+          }
+        }
+      }
+
+      // 2) Active attached outer shapes vs world item shapes
+      for (let i = 0; i < outerEntries.length; i++) {
+        const e = outerEntries[i];
+        if (skipFrame >= 0 && e.att.attachFrame === skipFrame) continue;
+        const wsA = e.ws;
+        for (let j = 0; j < wShapes.length; j++) {
+          if (detectShapePair(wsA, wShapes[j], margin, _contactOut)) {
+            if (!hit || _contactOut.depth > bestDepth) {
+              hit = true;
+              bestDepth = _contactOut.depth;
+              Object.assign(outBest, _contactOut);
             }
           }
         }
       }
 
-      return { localPoints, localSpheres, maxExtent };
+      return hit;
     }
 
-    function refreshSupportItems() {
-      supportItems = attachedItems
-        .slice()
-        .sort((a, b) => (b.radius - a.radius) || (b.maxExtent - a.maxExtent))
-        .slice(0, MAX_SUPPORT_ITEMS);
-    }
-
+    // Smart pruning: preserve outer silhouette & ground-support contributors first!
     function pruneAttachedObjects() {
       let pruned = false;
       while (attachedItems.length > MAX_ATTACHED) {
-        // Prioritize older & smaller objects (scan oldest half for smallest radius)
-        const scanCount = Math.max(12, Math.floor(attachedItems.length * 0.55));
         let victimIdx = 0;
         let victimScore = Infinity;
 
-        for (let i = 0; i < scanCount; i++) {
+        for (let i = 0; i < attachedItems.length; i++) {
           const item = attachedItems[i];
-          // Lower score = smaller and older -> pruned first
-          const score = item.radius * (1.0 + i * 0.03);
+          const outerMargin = Math.max(-0.5, item.maxLocalDist - ballRadius);
+          // Buried items (outerMargin <= 0.015) get pruned before protruding silhouette items!
+          const keepBonus = outerMargin > 0.015 ? (10.0 + outerMargin * 20.0) : 0.0;
+          const agePenalty = i * 0.008; // lower index = older -> lower score -> pruned first
+          const score = keepBonus + item.radius * 2.0 + agePenalty;
           if (score < victimScore) {
             victimScore = score;
             victimIdx = i;
@@ -1182,27 +1959,45 @@
         ball.remove(victim.group);
         pruned = true;
       }
-      if (pruned) refreshSupportItems();
+      if (pruned) rebuildOuterShapes();
     }
 
+    // Build initial world after compound shape engine scratch vars are initialized
+    populateInitialWorld();
+
     // ---------------------------------------------------------
-    // HUD Update
+    // HUD Update (shows 0.1 cm precision below 100 cm for instant growth feedback)
     // ---------------------------------------------------------
     const hudEl = document.getElementById('hud');
     const sizeValEl = document.getElementById('size-value');
-    let lastDisplayedCm = Math.round(INITIAL_RADIUS * 200);
+    let lastDisplayedTenths = Math.round(INITIAL_RADIUS * 2000);
     let hudPulseTimer = null;
 
-    function updateSizeHud() {
-      const cm = Math.round(ballRadius * 200); // 1 unit = 100 cm
-      if (cm !== lastDisplayedCm) {
-        lastDisplayedCm = cm;
-        sizeValEl.textContent = String(cm);
-        hudEl.classList.add('pulse');
-        if (hudPulseTimer) clearTimeout(hudPulseTimer);
-        hudPulseTimer = setTimeout(() => hudEl.classList.remove('pulse'), 140);
+    function renderDiameterText(tenths) {
+      if (tenths < 1000) {
+        const whole = Math.floor(tenths / 10);
+        const frac = tenths % 10;
+        sizeValEl.innerHTML = `${whole}<span class="size-dec">.${frac}</span>`;
+      } else {
+        sizeValEl.textContent = String(Math.round(tenths / 10));
       }
     }
+
+    function pulseHud() {
+      hudEl.classList.add('pulse');
+      if (hudPulseTimer) clearTimeout(hudPulseTimer);
+      hudPulseTimer = setTimeout(() => hudEl.classList.remove('pulse'), 155);
+    }
+
+    function updateSizeHud() {
+      const tenths = Math.round(ballRadius * 2000); // 1 unit = 100 cm = 1000 tenths
+      if (tenths !== lastDisplayedTenths) {
+        lastDisplayedTenths = tenths;
+        renderDiameterText(tenths);
+        pulseHud();
+      }
+    }
+    renderDiameterText(lastDisplayedTenths);
 
     // ---------------------------------------------------------
     // Input Handling:
@@ -1461,27 +2256,46 @@
     snapCamera();
 
     // ---------------------------------------------------------
-    // Main Simulation Loop (No Physics Engine — Lumpy Sphere + Quaternion)
+    // Main Simulation Loop (No Physics Engine — Compound Shapes + Quaternion)
     // ---------------------------------------------------------
     const moveDir = new THREE.Vector3();
     const camForward = new THREE.Vector3();
     const camRight = new THREE.Vector3();
     const rotAxis = new THREE.Vector3();
     const deltaQuat = new THREE.Quaternion();
-    const rotPoint = new THREE.Vector3();
 
-    let prevTime = performance.now();
+    let simFrame = 0;
+    let totalSubstepsLastFrame = 1;
+    let pickupCount = 0;
+    let bounceCount = 0;
+    let smoothedSupportRadius = INITIAL_RADIUS;
+    let lastHardFloorY = INITIAL_RADIUS;
+    let maxPenetrationRecorded = 0;
+    let lastBounceTimeMs = 0;
+    let lastBouncedItemId = -1;
+    let smoothedCamBallY = INITIAL_RADIUS;
+    let lastRadiusForOuter = INITIAL_RADIUS;
 
-    function animate(now) {
-      requestAnimationFrame(animate);
+    function computeCurrentMinAttachedY() {
+      let minY = Infinity;
+      for (let i = 0; i < outerEntries.length; i++) {
+        const y = shapeMinY(outerEntries[i].ws);
+        if (y < minY) minY = y;
+      }
+      return minY;
+    }
 
-      const dt = Math.min((now - prevTime) / 1000, 0.05);
-      prevTime = now;
+    function stepSimulation(rawDt, nowMs, forcedInput = null) {
+      const dt = Math.min(Math.max(rawDt, 0.0001), 0.05);
+      simFrame += 1;
 
       // 0) PC camera rotation (Q = look left, E = look right)
       let camKeyDir = 0;
       if (keys['KeyQ']) camKeyDir += 1;
       if (keys['KeyE']) camKeyDir -= 1;
+      if (forcedInput && forcedInput.camTurn) {
+        camKeyDir = forcedInput.camTurn;
+      }
       if (camKeyDir !== 0) {
         cameraYaw += camKeyDir * 1.9 * dt;
         cameraResetTargetYaw = null;
@@ -1489,7 +2303,7 @@
       }
 
       // 1) Read input ALWAYS relative to current cameraYaw
-      const input = readControlInput();
+      const input = forcedInput ? forcedInput : readControlInput();
       camForward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       camRight.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
 
@@ -1501,9 +2315,9 @@
       }
 
       // 2) Velocity with size-dependent inertia (heavier start & longer coast as ball grows)
-      const maxSpeed = 1.65 + ballRadius * 3.1;
+      const maxSpeed = 1.72 + ballRadius * 3.15;
       const sizeWeight = THREE.MathUtils.clamp((ballRadius - INITIAL_RADIUS) / 1.35, 0, 1);
-      const accelRate = THREE.MathUtils.lerp(7.6, 3.3, sizeWeight);
+      const accelRate = THREE.MathUtils.lerp(8.0, 3.3, sizeWeight);
       const coastDrag = THREE.MathUtils.lerp(4.4, 1.85, sizeWeight);
 
       if (input.mag > 0.04) {
@@ -1521,222 +2335,286 @@
         }
       }
 
-      // 3) Advance position & roll ball using Quaternion (NO Euler angles)
-      const stepX = ballVelocity.x * dt;
-      const stepZ = ballVelocity.z * dt;
-      const moveDist = Math.hypot(stepX, stepZ);
+      // 3) Substepped movement, contact-radius quaternion roll, floor constraint, & compound collisions
+      const totalMoveDist = Math.hypot(ballVelocity.x * dt, ballVelocity.z * dt);
+      const maxSubstepDist = Math.max(0.022, ballRadius * 0.22);
+      const substeps = Math.min(8, Math.max(1, Math.ceil(totalMoveDist / maxSubstepDist), Math.ceil(dt / 0.0167)));
+      totalSubstepsLastFrame = substeps;
+      const subDt = dt / substeps;
 
-      ball.position.x += stepX;
-      ball.position.z += stepZ;
+      let prevBump = currentBump;
+      let maxOuterDistThisFrame = ballRadius;
 
-      if (moveDist > 0.00001) {
-        // Rotation axis = cross(UP, normalized move direction)
-        rotAxis.set(stepX / moveDist, 0, stepZ / moveDist);
-        rotAxis.crossVectors(UP, rotAxis);
-        if (rotAxis.lengthSq() > 0.00001) {
-          rotAxis.normalize();
-          const angle = moveDist / Math.max(0.01, ballRadius);
-          deltaQuat.setFromAxisAngle(rotAxis, angle);
-          ball.quaternion.premultiply(deltaQuat);
-          ball.quaternion.normalize();
-        }
-      }
+      for (let sub = 0; sub < substeps; sub++) {
+        // 3a) Advance horizontal position
+        const stepX = ballVelocity.x * subDt;
+        const stepZ = ballVelocity.z * subDt;
+        const moveDist = Math.hypot(stepX, stepZ);
+        ball.position.x += stepX;
+        ball.position.z += stepZ;
 
-      // 4) Smoothly grow ball radius (scale INNER ballCore only, never ball group!)
-      if (ballRadius < targetRadius) {
-        const growBlend = 1 - Math.exp(-dt * 11.0);
-        ballRadius = THREE.MathUtils.lerp(ballRadius, targetRadius, growBlend);
-        if (Math.abs(targetRadius - ballRadius) < 0.0004) ballRadius = targetRadius;
-        ballCore.scale.setScalar(ballRadius);
-      }
-
-      // 4b) Lumpy ground-height calculation from top 18 largest attached items
-      let minRelY = -ballRadius;
-      let maxExtent = ballRadius;
-      for (let i = 0; i < supportItems.length; i++) {
-        const sup = supportItems[i];
-        if (sup.maxExtent > maxExtent) maxExtent = sup.maxExtent;
-
-        const pts = sup.localPoints;
-        for (let j = 0; j < pts.length; j++) {
-          const p = pts[j];
-          rotPoint.set(p.x, p.y, p.z).applyQuaternion(ball.quaternion);
-          if (rotPoint.y < minRelY) minRelY = rotPoint.y;
+        // 3b) Quaternion rolling scaled by effective ground contact radius (reduces skating/slipping!)
+        if (moveDist > 0.00001) {
+          rotAxis.set(stepX / moveDist, 0, stepZ / moveDist);
+          rotAxis.crossVectors(UP, rotAxis);
+          if (rotAxis.lengthSq() > 0.00001) {
+            rotAxis.normalize();
+            const effRollR = Math.max(ballRadius, smoothedSupportRadius);
+            const angle = moveDist / Math.max(0.01, effRollR);
+            deltaQuat.setFromAxisAngle(rotAxis, angle);
+            ball.quaternion.premultiply(deltaQuat);
+            ball.quaternion.normalize();
+          }
         }
 
-        const sphs = sup.localSpheres;
-        for (let j = 0; j < sphs.length; j++) {
-          const s = sphs[j];
-          rotPoint.set(s.x, s.y, s.z).applyQuaternion(ball.quaternion);
-          const lowY = rotPoint.y - s.r;
-          if (lowY < minRelY) minRelY = lowY;
+        // 3c) Smooth core radius growth + slight visual inset as shell forms
+        if (ballRadius < targetRadius) {
+          const growBlend = 1 - Math.exp(-subDt * 12.0);
+          ballRadius = THREE.MathUtils.lerp(ballRadius, targetRadius, growBlend);
+          if (Math.abs(targetRadius - ballRadius) < 0.0003) ballRadius = targetRadius;
+          if (Math.abs(ballRadius - lastRadiusForOuter) > 0.008) {
+            lastRadiusForOuter = ballRadius;
+            rebuildOuterShapes();
+          }
         }
-      }
+        const shellCoverage = THREE.MathUtils.clamp(attachedItems.length / 24, 0, 1);
+        ballCore.scale.setScalar(ballRadius * THREE.MathUtils.lerp(1.0, 0.88, shellCoverage));
 
-      const rawProtrusion = Math.max(0, maxExtent - ballRadius);
-      smoothedProtrusion = THREE.MathUtils.lerp(
-        smoothedProtrusion,
-        rawProtrusion,
-        1 - Math.exp(-dt * 4.2)
-      );
+        // 3d) Update world-space shapes of ALL protruding attached shapes
+        updateAllAttachedWorldShapes(ball.position, ball.quaternion);
 
-      const targetY = Math.min(ballRadius * 1.95, Math.max(ballRadius, -minRelY));
-      const prevBump = currentBump;
-      currentBump = Math.max(0, targetY - ballRadius);
-      const bumpDelta = currentBump - prevBump;
+        // 3e) Exact analytical floor non-penetration across ALL outer shapes (zero artificial low clamp!)
+        let minWorldY = ball.position.y - ballRadius;
+        let maxOuterDist = ballRadius;
+        for (let i = 0; i < outerEntries.length; i++) {
+          const e = outerEntries[i];
+          if (e.att.maxLocalDist > maxOuterDist) maxOuterDist = e.att.maxLocalDist;
+          const my = shapeMinY(e.ws);
+          if (my < minWorldY) minWorldY = my;
+        }
+        maxOuterDistThisFrame = maxOuterDist;
+
+        const minRelY = minWorldY - ball.position.y;
+        const hardFloorY = Math.min(ballRadius * 3.5, Math.max(ballRadius, -minRelY));
+        lastHardFloorY = hardFloorY;
+
+        // Smooth rolling radius for quaternion angle calculation
+        const targetRollR = Math.max(ballRadius, Math.min(ballRadius * 2.4, hardFloorY));
+        smoothedSupportRadius = THREE.MathUtils.lerp(
+          smoothedSupportRadius,
+          targetRollR,
+          1 - Math.exp(-subDt * 9.5)
+        );
+
+        const prevBallY = ball.position.y;
+        if (hardFloorY >= prevBallY) {
+          // Hard floor non-penetration: ride immediately up onto protruding tip
+          ball.position.y = hardFloorY;
+          ballVelY = Math.max(0, (hardFloorY - prevBallY) / Math.max(subDt, 0.001));
+        } else {
+          // Rolling past apex: gravity drop ("コトン")
+          const gravity = 10.5 + ballRadius * 4.5;
+          ballVelY -= gravity * subDt;
+          let nextY = prevBallY + ballVelY * subDt;
+          if (nextY <= hardFloorY) {
+            if (ballVelY < -0.65 && (prevBallY - hardFloorY) > 0.008) {
+              shakeAmount = Math.max(shakeAmount, Math.min(0.032, Math.abs(ballVelY) * 0.012));
+              playBumpSettleSound(Math.abs(ballVelY) / 3.0);
+            }
+            nextY = hardFloorY;
+            ballVelY = 0;
+          }
+          ball.position.y = nextY;
+        }
+
+        const dyFloor = ball.position.y - prevBallY;
+        if (Math.abs(dyFloor) > 1e-7) {
+          shiftAllAttachedWorldShapes(0, dyFloor, 0);
+        }
+
+        // Measure worst floor penetration (for diagnostics)
+        for (let i = 0; i < outerEntries.length; i++) {
+          const my = shapeMinY(outerEntries[i].ws);
+          if (my < 0 && -my > maxPenetrationRecorded) maxPenetrationRecorded = -my;
+        }
+
+        // 3f) Soft arena perimeter bounce (keeping world shapes synchronized!)
+        const maxPos = ARENA_RADIUS - ballRadius;
+        const posDist = Math.hypot(ball.position.x, ball.position.z);
+        if (posDist > maxPos) {
+          const nx = ball.position.x / posDist;
+          const nz = ball.position.z / posDist;
+          const pushX = nx * maxPos - ball.position.x;
+          const pushZ = nz * maxPos - ball.position.z;
+          ball.position.x += pushX;
+          ball.position.z += pushZ;
+          shiftAllAttachedWorldShapes(pushX, 0, pushZ);
+          const radialVel = ballVelocity.x * nx + ballVelocity.z * nz;
+          if (radialVel > 0) {
+            ballVelocity.x -= 1.38 * radialVel * nx;
+            ballVelocity.z -= 1.38 * radialVel * nz;
+            shakeAmount = Math.max(shakeAmount, 0.035);
+            playBounceSound();
+          }
+        }
+
+        // 3g) Unified compound obstacle bounce (2 position passes to avoid corner jitter/stale centers)
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < worldItems.length; i++) {
+            const item = worldItems[i];
+            if (item.attached || item.radius <= ballRadius) continue;
+
+            if (queryBallVsWorldItem(item, 0, -1, _bestContact) && _bestContact.depth > 0) {
+              // Use horizontal contact face normal (fallback to center-to-center if nearly vertical)
+              let nx = _bestContact.nx;
+              let nz = _bestContact.nz;
+              let nLen = Math.hypot(nx, nz);
+              if (nLen < 0.15) {
+                nx = ball.position.x - item.boundCenter.x;
+                nz = ball.position.z - item.boundCenter.z;
+                nLen = Math.hypot(nx, nz) || 1;
+              }
+              nx /= nLen;
+              nz /= nLen;
+
+              // Immediate pushback + synchronized worldShapes update (no stale center!)
+              const push = Math.min(_bestContact.depth + 0.001, Math.max(0.06, ballRadius * 0.48));
+              const pushX = nx * push;
+              const pushZ = nz * push;
+              ball.position.x += pushX;
+              ball.position.z += pushZ;
+              shiftAllAttachedWorldShapes(pushX, 0, pushZ);
+
+              // Controlled bounce (prevents excessive ping-pong or jitter)
+              if (pass === 0) {
+                const vn = ballVelocity.x * nx + ballVelocity.z * nz;
+                if (vn < 0) {
+                  const restitution = 0.36;
+                  const minKick = 0.24 + ballRadius * 0.42;
+                  const bounceSpeed = Math.min(maxSpeed * 0.72, Math.max(-vn * restitution, minKick));
+                  ballVelocity.x += (bounceSpeed - vn) * nx;
+                  ballVelocity.z += (bounceSpeed - vn) * nz;
+
+                  if (item.id !== lastBouncedItemId || (nowMs - lastBounceTimeMs) > 120) {
+                    bounceCount += 1;
+                    lastBouncedItemId = item.id;
+                    lastBounceTimeMs = nowMs;
+                    item.wobble = Math.min(0.11, 0.03 + (-vn) * 0.018);
+                    shakeAmount = Math.max(shakeAmount, 0.042);
+                    playBounceSound();
+                    if (navigator.vibrate) {
+                      try { navigator.vibrate(10); } catch (_) {}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 3h) Compound pickup check (stickable items <= current ballRadius; no same-frame chain pickup!)
+        for (let i = worldItems.length - 1; i >= 0; i--) {
+          const item = worldItems[i];
+          if (item.attached || item.radius > ballRadius) continue;
+
+          if (queryBallVsWorldItem(item, STICK_GAP_TOL, simFrame, _bestContact)) {
+            // Natural slight contact seating: no floating gap, no excessive burial
+            const targetEmbed = Math.min(0.018, item.radius * 0.16);
+            const maxOutPull = Math.max(0, _bestContact.depth - item.radius * 0.36);
+            const shift = THREE.MathUtils.clamp(
+              targetEmbed - _bestContact.depth,
+              -maxOutPull,
+              targetEmbed
+            );
+
+            item.group.rotation.z = 0;
+            item.group.position.x += _bestContact.nx * shift;
+            item.group.position.z += _bestContact.nz * shift;
+            const newItemY = item.group.position.y + _bestContact.ny * shift;
+            if (newItemY >= -item.radius * 0.08) {
+              item.group.position.y = newItemY;
+            }
+
+            // Preserve world position & orientation while parenting to ball via ball.attach()
+            const ox = item.group.position.x;
+            const oz = item.group.position.z;
+            item.attached = true;
+            ball.attach(item.group);
+
+            const attachedGeo = computeAttachedLocalShapes(item.group);
+            attachOrderCounter += 1;
+            pickupCount += 1;
+            attachedItems.push({
+              id: item.id,
+              group: item.group,
+              radius: item.radius,
+              order: attachOrderCounter,
+              attachFrame: simFrame,
+              localShapes: attachedGeo.localShapes,
+              worldShapes: attachedGeo.worldShapes,
+              maxLocalDist: attachedGeo.maxLocalDist,
+              outerMargin: attachedGeo.maxLocalDist - ballRadius
+            });
+            worldItems.splice(i, 1);
+
+            // Dynamic early-rewarding volume growth
+            const gFactor = getGrowthFactor(targetRadius);
+            const newVol = Math.pow(targetRadius, 3) + gFactor * Math.pow(item.radius, 3);
+            targetRadius = Math.min(MAX_BALL_RADIUS, Math.cbrt(newVol));
+
+            spawnPickupRing(ox, oz, item.radius);
+            playPickupSound(item.radius);
+            pulseHud();
+            shakeAmount = Math.max(shakeAmount, Math.min(0.055, item.radius * 0.045));
+            pruneAttachedObjects();
+            rebuildOuterShapes(simFrame);
+          }
+        }
+      } // end substeps
 
       // Subtle clunk-surge velocity modulation when climbing onto & cresting over protrusions
+      currentBump = Math.max(0, lastHardFloorY - ballRadius);
+      const bumpDelta = currentBump - prevBump;
       const speedBeforeBump = Math.hypot(ballVelocity.x, ballVelocity.z);
       if (speedBeforeBump > 0.05 && currentBump > 0.004) {
         const bumpRatio = THREE.MathUtils.clamp(currentBump / Math.max(0.05, ballRadius), 0, 0.9);
         const slopeRate = bumpDelta / Math.max(dt, 0.008);
         if (bumpDelta > 0.0005) {
-          // Slight slowdown when lifting up onto a bulky corner
-          const climbDrag = Math.min(0.22, slopeRate * 0.085 + bumpRatio * 0.045);
-          const factor = 1 - THREE.MathUtils.clamp(climbDrag * dt * 6.0, 0, 0.14);
+          const climbDrag = Math.min(0.20, slopeRate * 0.08 + bumpRatio * 0.04);
+          const factor = 1 - THREE.MathUtils.clamp(climbDrag * dt * 6.0, 0, 0.13);
           ballVelocity.x *= factor;
           ballVelocity.z *= factor;
         } else if (bumpDelta < -0.0005) {
-          // Gentle forward surge when dropping down past the apex
-          const surge = Math.min(0.18, (-slopeRate) * 0.065 + bumpRatio * 0.025);
-          const factor = 1 + THREE.MathUtils.clamp(surge * dt * 4.5, 0, 0.08);
+          const surge = Math.min(0.16, (-slopeRate) * 0.06 + bumpRatio * 0.025);
+          const factor = 1 + THREE.MathUtils.clamp(surge * dt * 4.5, 0, 0.075);
           ballVelocity.x *= factor;
           ballVelocity.z *= factor;
         }
       }
 
-      // Asymmetric vertical follow: crisp lift up, gravity-like soft drop ("コトン")
-      const currentY = ball.position.y;
-      if (targetY >= currentY) {
-        const riseBlend = 1 - Math.exp(-dt * 15.0);
-        const nextY = THREE.MathUtils.lerp(currentY, targetY, riseBlend);
-        ballVelY = Math.max(0, (nextY - currentY) / Math.max(dt, 0.001));
-        ball.position.y = nextY;
-      } else {
-        const gravity = 9.5 + ballRadius * 4.5;
-        ballVelY -= gravity * dt;
-        const gravityY = currentY + ballVelY * dt;
-        const fallLerp = THREE.MathUtils.lerp(currentY, targetY, 1 - Math.exp(-dt * 12.0));
-        let nextY = Math.min(gravityY, fallLerp);
-        if (nextY <= targetY) {
-          if (ballVelY < -0.7 && (currentY - targetY) > 0.01) {
-            shakeAmount = Math.max(shakeAmount, Math.min(0.032, Math.abs(ballVelY) * 0.012));
-            playBumpSettleSound(Math.abs(ballVelY) / 3.0);
-          }
-          nextY = targetY;
-          ballVelY = 0;
-        }
-        ball.position.y = nextY;
-      }
+      // Smooth camera protrusion tracking
+      const rawProtrusion = Math.max(0, maxOuterDistThisFrame - ballRadius);
+      smoothedProtrusion = THREE.MathUtils.lerp(
+        smoothedProtrusion,
+        rawProtrusion,
+        1 - Math.exp(-dt * 4.0)
+      );
 
-      updateSizeHud();
-
-      // 5) Soft arena perimeter bounce
-      const maxPos = ARENA_RADIUS - ballRadius;
-      const posDist = Math.hypot(ball.position.x, ball.position.z);
-      if (posDist > maxPos) {
-        const nx = ball.position.x / posDist;
-        const nz = ball.position.z / posDist;
-        ball.position.x = nx * maxPos;
-        ball.position.z = nz * maxPos;
-        const radialVel = ballVelocity.x * nx + ballVelocity.z * nz;
-        if (radialVel > 0) {
-          ballVelocity.x -= 1.45 * radialVel * nx;
-          ballVelocity.z -= 1.45 * radialVel * nz;
-          shakeAmount = Math.max(shakeAmount, 0.04);
-          playBounceSound();
-        }
-      }
-
-      // 6) Distance collision checks against unattached objects
-      const bx = ball.position.x;
-      const by = ball.position.y;
-      const bz = ball.position.z;
-
-      for (let i = worldItems.length - 1; i >= 0; i--) {
+      // Animate visual wobble on recently bumped world objects
+      for (let i = 0; i < worldItems.length; i++) {
         const item = worldItems[i];
-        const ox = item.group.position.x;
-        const oy = item.centerY;
-        const oz = item.group.position.z;
-
-        const dx = bx - ox;
-        const dy = by - oy;
-        const dz = bz - oz;
-
-        // Animate tiny bounce wobble on recently bumped large objects
         if (item.wobble > 0.001) {
           item.wobble *= Math.exp(-dt * 10);
-          const s = Math.sin(now * 0.045) * item.wobble;
-          item.group.rotation.z = s;
+          item.group.rotation.z = Math.sin(nowMs * 0.045) * item.wobble;
         } else if (item.group.rotation.z !== 0) {
           item.group.rotation.z = 0;
         }
-
-        if (item.radius <= ballRadius) {
-          // Slightly inward threshold so attached items seat firmly without floating
-          const distSq = dx * dx + dy * dy + dz * dz;
-          const stickDist = ballRadius + item.radius * 0.72;
-          if (distSq <= stickDist * stickDist) {
-            // Preserve world position & rotation while parenting to ball via ball.attach()
-            ball.attach(item.group);
-            const supGeo = computeSupportGeometryInBall(item.group);
-
-            attachOrderCounter += 1;
-            attachedItems.push({
-              group: item.group,
-              radius: item.radius,
-              order: attachOrderCounter,
-              localPoints: supGeo.localPoints,
-              localSpheres: supGeo.localSpheres,
-              maxExtent: supGeo.maxExtent
-            });
-            worldItems.splice(i, 1);
-
-            // Volume-based radius growth
-            const newVol = Math.pow(targetRadius, 3) + GROWTH_FACTOR * Math.pow(item.radius, 3);
-            targetRadius = Math.min(MAX_BALL_RADIUS, Math.cbrt(newVol));
-
-            spawnPickupRing(ox, oz, item.radius);
-            playPickupSound(item.radius);
-            shakeAmount = Math.max(shakeAmount, Math.min(0.06, item.radius * 0.05));
-            pruneAttachedObjects();
-            refreshSupportItems();
-          }
-        } else {
-          // Larger than current ball: light elastic bounce using horizontal separation
-          const hDist = Math.hypot(dx, dz);
-          const minDist = ballRadius + item.hitRadius;
-          if (hDist < minDist && hDist > 0.0001) {
-            const nx = dx / hDist;
-            const nz = dz / hDist;
-            const overlap = minDist - hDist;
-
-            // Push ball out cleanly so it never penetrates
-            ball.position.x += nx * (overlap + 0.002);
-            ball.position.z += nz * (overlap + 0.002);
-
-            const vn = ballVelocity.x * nx + ballVelocity.z * nz;
-            if (vn < 0) {
-              const restitution = 0.55;
-              const bounceSpeed = Math.max(-vn * restitution, 0.55 + ballRadius * 0.85);
-              ballVelocity.x += (bounceSpeed - vn) * nx;
-              ballVelocity.z += (bounceSpeed - vn) * nz;
-
-              item.wobble = Math.min(0.14, 0.04 + (-vn) * 0.025);
-              shakeAmount = Math.max(shakeAmount, 0.055);
-              playBounceSound();
-              if (navigator.vibrate) {
-                try { navigator.vibrate(10); } catch (_) {}
-              }
-            }
-          }
-        }
       }
 
-      // Replenish quietly if few items remain so player can keep rolling up to max cap
+      updateSizeHud();
       replenishIfNeeded();
 
-      // 7) Update pickup pulse rings
+      // Update pickup pulse rings
       for (let i = 0; i < fxPool.length; i++) {
         const fx = fxPool[i];
         if (!fx.active) continue;
@@ -1752,10 +2630,10 @@
         }
       }
 
-      // 8) Camera yaw control:
-      //    - Reset button smoothly restores camera behind lastHeadingYaw
-      //    - Manual camera drag / Q,E pause auto-follow briefly
-      //    - Gentle auto-follow ONLY while moving forward AND steering sideways
+      // Camera yaw control:
+      //  - Reset button smoothly restores camera behind lastHeadingYaw
+      //  - Manual camera drag / Q,E pause auto-follow briefly
+      //  - Gentle auto-follow ONLY while moving forward AND steering sideways
       const speed = Math.hypot(ballVelocity.x, ballVelocity.z);
       if (speed > 0.22) {
         lastHeadingYaw = Math.atan2(-ballVelocity.x, -ballVelocity.z);
@@ -1782,16 +2660,23 @@
         }
       }
 
+      // Smooth vertical camera follow so sharp bump lifts feel grounded, never jarring
+      smoothedCamBallY = THREE.MathUtils.lerp(
+        smoothedCamBallY,
+        ball.position.y,
+        1 - Math.exp(-dt * 7.5)
+      );
+      const camBumpOffset = Math.max(0, smoothedCamBallY - ballRadius);
       const { dist: camDist, height: camHeight } = computeCameraMetrics();
 
       desiredCamPos.set(
         ball.position.x + Math.sin(cameraYaw) * camDist,
-        camHeight + currentBump * 0.25,
+        camHeight + camBumpOffset * 0.42,
         ball.position.z + Math.cos(cameraYaw) * camDist
       );
       desiredCamTarget.set(
         ball.position.x - Math.sin(cameraYaw) * (ballRadius * 1.15),
-        ballRadius * 0.82 + currentBump * 0.35,
+        ballRadius * 0.82 + camBumpOffset * 0.55,
         ball.position.z - Math.cos(cameraYaw) * (ballRadius * 1.15)
       );
 
@@ -1809,7 +2694,7 @@
       }
       camera.lookAt(camTarget);
 
-      // 9) Scale fog & shadow frustum dynamically with ball size + protrusions
+      // Scale fog & shadow frustum dynamically with ball size + protrusions
       fog.near = Math.max(8, camDist * 2.6);
       fog.far = Math.max(26, camDist * 7.2);
 
@@ -1828,9 +2713,162 @@
         ball.position.z + 7 + ballRadius * 5
       );
       sunLight.target.position.set(ball.position.x, 0, ball.position.z);
+    }
 
+    let prevTime = performance.now();
+    let autoLoopPaused = false;
+    let manualSimNow = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+      if (!autoLoopPaused) {
+        stepSimulation(dt, now);
+      }
       renderer.render(scene, camera);
     }
+
+    // ---------------------------------------------------------
+    // Read-only Inspection & Deterministic Scenario Test Hook
+    // ---------------------------------------------------------
+    window.__KATAMARI_TEST__ = {
+      getState() {
+        updateAllAttachedWorldShapes(ball.position, ball.quaternion);
+        const minAttY = computeCurrentMinAttachedY();
+        const minCoreY = ball.position.y - ballRadius;
+        return {
+          ballPos: { x: ball.position.x, y: ball.position.y, z: ball.position.z },
+          ballRadius,
+          targetRadius,
+          diameterCm: ballRadius * 200,
+          targetDiameterCm: targetRadius * 200,
+          displayText: hudEl.innerText.replace(/\s+/g, ''),
+          ballQuat: { x: ball.quaternion.x, y: ball.quaternion.y, z: ball.quaternion.z, w: ball.quaternion.w },
+          ballVelocity: { x: ballVelocity.x, y: ballVelY, z: ballVelocity.z },
+          attachedCount: attachedItems.length,
+          attachedIds: attachedItems.map((a) => a.id),
+          worldCount: worldItems.length,
+          outerShapesCount: outerEntries.length,
+          broadRadius: ballBroadRadius,
+          hardFloorY: lastHardFloorY,
+          minWorldYOfAttached: Number.isFinite(minAttY) ? minAttY : null,
+          minWorldYOverall: Math.min(minCoreY, Number.isFinite(minAttY) ? minAttY : Infinity),
+          maxPenetrationRecorded,
+          smoothedSupportRadius,
+          pickupCount,
+          bounceCount,
+          cameraYaw,
+          lastHeadingYaw,
+          activeSubsteps: totalSubstepsLastFrame,
+          hintHidden: controlHintEl.classList.contains('hidden')
+        };
+      },
+      pauseLoop(paused) {
+        autoLoopPaused = !!paused;
+        if (!paused) prevTime = performance.now();
+      },
+      step(dt, input = null, frames = 1, render = true) {
+        for (let f = 0; f < frames; f++) {
+          manualSimNow += dt * 1000;
+          stepSimulation(dt, manualSimNow, input);
+        }
+        if (render) renderer.render(scene, camera);
+        return this.getState();
+      },
+      setupScenario({ ballPos, ballRadius: br, worldSpecs = [], attachedSpecs = [], cameraYaw: yaw = 0, pause = true }) {
+        autoLoopPaused = !!pause;
+        // Clear existing world & attached items cleanly
+        while (worldItems.length > 0) {
+          const w = worldItems.pop();
+          scene.remove(w.group);
+        }
+        while (attachedItems.length > 0) {
+          const a = attachedItems.pop();
+          ball.remove(a.group);
+        }
+        ballRadius = br ?? INITIAL_RADIUS;
+        targetRadius = ballRadius;
+        lastRadiusForOuter = ballRadius;
+        smoothedSupportRadius = ballRadius;
+        smoothedCamBallY = ballRadius;
+        smoothedProtrusion = 0;
+        lastHardFloorY = ballRadius;
+        currentBump = 0;
+        ballVelY = 0;
+        maxPenetrationRecorded = 0;
+        pickupCount = 0;
+        bounceCount = 0;
+        attachOrderCounter = 0;
+        lastBouncedItemId = -1;
+        lastDisplayedTenths = Math.round(ballRadius * 2000);
+        renderDiameterText(lastDisplayedTenths);
+        ballVelocity.set(0, 0, 0);
+        ball.quaternion.identity();
+        ball.position.set(ballPos?.x ?? 0, ballPos?.y ?? ballRadius, ballPos?.z ?? 0);
+        ballCore.scale.setScalar(ballRadius);
+        cameraYaw = yaw;
+        lastHeadingYaw = yaw;
+        cameraResetTargetYaw = null;
+        manualCamCooldown = 0;
+
+        // Add custom pre-attached objects directly to ball (preserving exact local offset!)
+        for (const spec of attachedSpecs) {
+          const item = createPrimitiveObject(spec.r, spec.tier ?? 1, spec.kind ?? 'block');
+          // Override dimensions cleanly if custom box requested for precise gap/tip testing
+          if (spec.boxSize) {
+            item.group.clear();
+            const [sx, sy, sz] = spec.boxSize;
+            addPart(item.group, unitBoxGeo, matPalette.accent, sx, sy, sz, 0, 0, 0);
+            item.group.rotation.set(spec.rx ?? 0, spec.ry ?? 0, spec.rz ?? 0);
+          } else {
+            item.group.rotation.set(spec.rx ?? 0, spec.ry ?? 0, spec.rz ?? 0);
+          }
+          item.group.position.set(spec.lx ?? 0, spec.ly ?? 0, spec.lz ?? 0);
+          item.attached = true;
+          ball.add(item.group);
+          const ag = computeAttachedLocalShapes(item.group);
+          attachedItems.push({
+            id: item.id,
+            group: item.group,
+            radius: item.radius,
+            order: ++attachOrderCounter,
+            attachFrame: -1,
+            localShapes: ag.localShapes,
+            worldShapes: ag.worldShapes,
+            maxLocalDist: ag.maxLocalDist,
+            outerMargin: ag.maxLocalDist - ballRadius
+          });
+        }
+
+        // Add world items
+        for (const spec of worldSpecs) {
+          const item = createPrimitiveObject(spec.r, spec.tier ?? 1, spec.kind ?? 'block');
+          if (spec.boxSize) {
+            item.group.clear();
+            const [sx, sy, sz] = spec.boxSize;
+            addPart(item.group, unitBoxGeo, spec.isObstacle ? matPalette.dark : matPalette.mid, sx, sy, sz, 0, sy * 0.5, 0);
+            item.centerY = sy * 0.5;
+            item.hitRadius = Math.max(sx, sz) * 0.5;
+          }
+          item.group.rotation.set(spec.rx ?? 0, spec.ry ?? 0, spec.rz ?? 0);
+          item.group.position.set(spec.x ?? 0, spec.y ?? 0, spec.z ?? 0);
+          scene.add(item.group);
+          syncWorldItemShapes(item);
+          worldItems.push(item);
+        }
+
+        rebuildOuterShapes();
+        updateAllAttachedWorldShapes(ball.position, ball.quaternion);
+        snapCamera();
+        renderer.render(scene, camera);
+        return this.getState();
+      },
+      triggerResetCamera() {
+        cameraResetTargetYaw = lastHeadingYaw;
+        manualCamCooldown = 0;
+      }
+    };
 
     requestAnimationFrame(animate);
   </script>
