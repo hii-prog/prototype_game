@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F2F2F0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23FCFCFA' stroke='%23222222' stroke-width='4'/%3E%3Crect x='4' y='26' width='56' height='12' rx='2' fill='%23FF5A1F'/%3E%3Ccircle cx='32' cy='15' r='4' fill='%23222222'/%3E%3C/svg%3E" />
+  <title>KATAMARI</title>
+  <style>
+    :root {
+      --bg: #F2F2F0;
+      --ink: #222222;
+      --accent: #FF5A1F;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Helvetica Neue", Helvetica, Inter, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top-center minimal Swiss diameter display */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      padding-top: max(18px, calc(env(safe-area-inset-top, 0px) + 12px));
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 10;
+      line-height: 1;
+      text-shadow: 0 0 16px rgba(242, 242, 240, 0.94), 0 0 5px rgba(242, 242, 240, 0.98);
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #hud.pulse {
+      transform: translateX(-50%) scale(1.08);
+    }
+
+    #size-value {
+      font-size: clamp(30px, 6.4vw, 44px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    #size-unit {
+      font-size: clamp(13px, 2.5vw, 16px);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    /* Minimal floating joystick guide (visible only while dragging) */
+    #joystick {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    #joystick.active {
+      opacity: 1;
+    }
+
+    #joy-ring {
+      position: fixed;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(34, 34, 34, 0.2);
+      transform: translate(-50%, -50%);
+    }
+
+    #joy-thumb {
+      position: fixed;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 10px rgba(255, 90, 31, 0.32);
+    }
+
+    #joy-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    #joy-line line {
+      stroke: rgba(34, 34, 34, 0.22);
+      stroke-width: 1.5;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud" aria-live="polite" aria-label="現在の直径">
+    <span id="size-value">30</span><span id="size-unit">cm</span>
+  </div>
+
+  <div id="joystick" aria-hidden="true">
+    <svg id="joy-line">
+      <line x1="0" y1="0" x2="0" y2="0" />
+    </svg>
+    <div id="joy-ring"></div>
+    <div id="joy-thumb"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ---------------------------------------------------------
+    // Swiss Minimal Palette & Constants
+    // ---------------------------------------------------------
+    const COLOR_BG = 0xF2F2F0;
+    const COLOR_INK = 0x222222;
+    const COLOR_ACCENT = 0xFF5A1F;
+
+    const INITIAL_RADIUS = 0.15;     // 0.30 m = 30 cm diameter
+    const MAX_ATTACHED = 120;        // Cap attached children for smooth mobile FPS
+    const INITIAL_OBJECT_COUNT = 96; // Within 80–100 initial objects
+    const RESPAWN_THRESHOLD = 28;    // Replenish quietly far from ball when low
+    const RESPAWN_BATCH = 18;
+    const ARENA_RADIUS = 18.0;
+    const GROWTH_FACTOR = 0.36;      // Volume-based growth ratio
+    const MAX_BALL_RADIUS = 2.5;     // 500 cm soft ceiling
+
+    const UP = new THREE.Vector3(0, 1, 0);
+
+    // ---------------------------------------------------------
+    // Renderer, Scene, Camera
+    // ---------------------------------------------------------
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(COLOR_BG, 1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(COLOR_BG);
+    const fog = new THREE.Fog(COLOR_BG, 10, 28);
+    scene.fog = fog;
+
+    const camera = new THREE.PerspectiveCamera(
+      48,
+      window.innerWidth / window.innerHeight,
+      0.05,
+      140
+    );
+
+    // ---------------------------------------------------------
+    // Lighting (Airy Swiss Gallery Setup)
+    // ---------------------------------------------------------
+    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xD7D7D2, 0.96);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xFFFFFF, 0.92);
+    sunLight.position.set(8, 15, 7);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 65;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.02;
+    sunLight.shadow.radius = 2.6;
+    const baseShadowExtent = 6.5;
+    let lastShadowExtent = baseShadowExtent;
+    sunLight.shadow.camera.left = -baseShadowExtent;
+    sunLight.shadow.camera.right = baseShadowExtent;
+    sunLight.shadow.camera.top = baseShadowExtent;
+    sunLight.shadow.camera.bottom = -baseShadowExtent;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    const rimLight = new THREE.DirectionalLight(0xECECE8, 0.28);
+    rimLight.position.set(-7, 6, -9);
+    scene.add(rimLight);
+
+    // ---------------------------------------------------------
+    // Procedural Canvas Textures (Zero External Assets)
+    // ---------------------------------------------------------
+    function createFloorTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#F2F2F0';
+      ctx.fillRect(0, 0, size, size);
+
+      // Minor Swiss grid
+      ctx.strokeStyle = '#E6E6E2';
+      ctx.lineWidth = 1;
+      const step = size / 4;
+      for (let i = 1; i < 4; i++) {
+        const p = Math.round(i * step) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, size);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, p);
+        ctx.lineTo(size, p);
+        ctx.stroke();
+      }
+
+      // Major architectural grid line (subtle and crisp)
+      ctx.strokeStyle = '#DADAD4';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0.5, 0);
+      ctx.lineTo(0.5, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0.5);
+      ctx.lineTo(size, 0.5);
+      ctx.stroke();
+
+      // Subtle registration crosshair ticks at major intersections
+      ctx.strokeStyle = '#C4C4BD';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(12, 0);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 12);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(36, 36);
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBallTexture() {
+      const w = 1024;
+      const h = 512;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+
+      // Matte off-white shell
+      ctx.fillStyle = '#FCFCFA';
+      ctx.fillRect(0, 0, w, h);
+
+      // Clean dark-gray meridian band so roll angle reads unmistakably
+      ctx.fillStyle = '#262626';
+      ctx.fillRect(w * 0.24, 0, w * 0.032, h);
+      ctx.fillRect(w * 0.74, 0, w * 0.032, h);
+
+      // Crisp Swiss orange equatorial stripe
+      ctx.fillStyle = '#FF5A1F';
+      ctx.fillRect(0, h * 0.43, w, h * 0.14);
+
+      // Thin parallel accent lines
+      ctx.fillStyle = '#262626';
+      ctx.fillRect(0, h * 0.39, w, h * 0.012);
+      ctx.fillRect(0, h * 0.598, w, h * 0.012);
+
+      // Minimal registration dots around hemispheres
+      ctx.fillStyle = '#262626';
+      const dotPositions = [0.125, 0.375, 0.625, 0.875];
+      for (const u of dotPositions) {
+        ctx.beginPath();
+        ctx.arc(w * u, h * 0.22, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#FF5A1F';
+      for (const u of dotPositions) {
+        ctx.beginPath();
+        ctx.arc(w * u, h * 0.78, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      return tex;
+    }
+
+    // ---------------------------------------------------------
+    // Ground Plane & Minimal Arena Markers
+    // ---------------------------------------------------------
+    const floorGeo = new THREE.PlaneGeometry(120, 120);
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: createFloorTexture(),
+      roughness: 0.96,
+      metalness: 0.0
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Subtle circular arena ring
+    const ringGeo = new THREE.RingGeometry(ARENA_RADIUS - 0.08, ARENA_RADIUS + 0.08, 96);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xD2D2CC,
+      side: THREE.DoubleSide
+    });
+    const arenaRing = new THREE.Mesh(ringGeo, ringMat);
+    arenaRing.rotation.x = -Math.PI / 2;
+    arenaRing.position.y = 0.004;
+    scene.add(arenaRing);
+
+    // Shared geometries & Swiss minimal materials for objects
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const unitCylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
+    const unitSphereGeo = new THREE.SphereGeometry(0.5, 16, 12);
+    const unitConeGeo = new THREE.ConeGeometry(0.5, 1, 12);
+    const unitPyrGeo = new THREE.ConeGeometry(0.62, 1, 4);
+
+    const matPalette = {
+      white: new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.72, metalness: 0.02 }),
+      light: new THREE.MeshStandardMaterial({ color: 0xE1E1DC, roughness: 0.78, metalness: 0.02 }),
+      mid: new THREE.MeshStandardMaterial({ color: 0xB8B8B2, roughness: 0.80, metalness: 0.03 }),
+      stone: new THREE.MeshStandardMaterial({ color: 0x8C8C86, roughness: 0.82, metalness: 0.03 }),
+      dark: new THREE.MeshStandardMaterial({ color: 0x3A3A3A, roughness: 0.76, metalness: 0.06 }),
+      ink: new THREE.MeshStandardMaterial({ color: COLOR_INK, roughness: 0.70, metalness: 0.08 }),
+      accent: new THREE.MeshStandardMaterial({ color: COLOR_ACCENT, roughness: 0.58, metalness: 0.04 })
+    };
+
+    // Minimal boundary pylons around arena circumference (visual boundary cues)
+    const pylonCount = 16;
+    for (let i = 0; i < pylonCount; i++) {
+      const a = (i / pylonCount) * Math.PI * 2;
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(unitCylGeo, i % 4 === 0 ? matPalette.ink : matPalette.mid);
+      base.scale.set(0.14, 0.55, 0.14);
+      base.position.y = 0.275;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      g.add(base);
+
+      if (i % 4 === 0) {
+        const cap = new THREE.Mesh(unitSphereGeo, matPalette.accent);
+        cap.scale.setScalar(0.18);
+        cap.position.y = 0.60;
+        cap.castShadow = true;
+        g.add(cap);
+      }
+
+      g.position.set(
+        Math.cos(a) * (ARENA_RADIUS + 0.35),
+        0,
+        Math.sin(a) * (ARENA_RADIUS + 0.35)
+      );
+      scene.add(g);
+    }
+
+    // ---------------------------------------------------------
+    // Katamari Ball (Group with scale (1,1,1) for clean attach)
+    // ---------------------------------------------------------
+    const ball = new THREE.Group();
+    ball.position.set(0, INITIAL_RADIUS, 0);
+    scene.add(ball);
+
+    const ballCoreGeo = new THREE.SphereGeometry(1, 32, 24);
+    const ballCoreMat = new THREE.MeshStandardMaterial({
+      map: createBallTexture(),
+      roughness: 0.55,
+      metalness: 0.04
+    });
+    const ballCore = new THREE.Mesh(ballCoreGeo, ballCoreMat);
+    ballCore.scale.setScalar(INITIAL_RADIUS);
+    ballCore.castShadow = true;
+    ballCore.receiveShadow = true;
+    ball.add(ballCore);
+
+    // Ball state (single sphere collision model)
+    let ballRadius = INITIAL_RADIUS;
+    let targetRadius = INITIAL_RADIUS;
+    const ballVelocity = new THREE.Vector3(0, 0, 0);
+    let attachOrderCounter = 0;
+
+    // ---------------------------------------------------------
+    // Expanding Swiss Ring Effect on Pickup (pooled)
+    // ---------------------------------------------------------
+    const fxRingGeo = new THREE.RingGeometry(0.86, 1.0, 28);
+    const fxPool = [];
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.MeshBasicMaterial({
+        color: COLOR_ACCENT,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(fxRingGeo, m);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.visible = false;
+      scene.add(mesh);
+      fxPool.push({ mesh, mat: m, active: false, t: 0, duration: 0.34, startScale: 0.1, endScale: 0.5 });
+    }
+
+    function spawnPickupRing(x, z, radius) {
+      const slot = fxPool.find((p) => !p.active) || fxPool[0];
+      slot.active = true;
+      slot.t = 0;
+      slot.startScale = Math.max(0.08, radius * 0.9);
+      slot.endScale = Math.max(0.24, radius * 2.7);
+      slot.mesh.position.set(x, 0.012, z);
+      slot.mesh.scale.setScalar(slot.startScale);
+      slot.mat.opacity = 0.55;
+      slot.mesh.visible = true;
+    }
+
+    // ---------------------------------------------------------
+    // Subtle Procedural Web Audio (unlocked on first gesture)
+    // ---------------------------------------------------------
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function playPickupSound(objRadius) {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        // Pitch drops softly as items get bigger
+        const norm = THREE.MathUtils.clamp((objRadius - 0.06) / 0.95, 0, 1);
+        const baseFreq = THREE.MathUtils.lerp(660, 190, norm);
+        osc.type = norm > 0.55 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(baseFreq * 0.85, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.065);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } catch (_) {}
+    }
+
+    let lastBounceSoundTime = 0;
+    function playBounceSound() {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const nowMs = performance.now();
+      if (nowMs - lastBounceSoundTime < 120) return;
+      lastBounceSoundTime = nowMs;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } catch (_) {}
+    }
+
+    // ---------------------------------------------------------
+    // Low-Poly Primitive Object Builders (Boxes, Cylinders, Spheres, Cones)
+    // All groups are grounded so local y = 0 sits cleanly on the floor.
+    // ---------------------------------------------------------
+    function addPart(group, geo, mat, sx, sy, sz, px, py, pz, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(geo, mat);
+      m.scale.set(sx, sy, sz);
+      m.position.set(px, py, pz);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      group.add(m);
+      return m;
+    }
+
+    const neutralKeys = ['white', 'light', 'mid', 'stone', 'dark'];
+    function pickNeutral() {
+      return matPalette[neutralKeys[Math.floor(Math.random() * neutralKeys.length)]];
+    }
+    function pickLightOrMid() {
+      const pool = ['white', 'light', 'mid'];
+      return matPalette[pool[Math.floor(Math.random() * pool.length)]];
+    }
+    function pickDarkOrStone() {
+      const pool = ['stone', 'dark', 'ink'];
+      return matPalette[pool[Math.floor(Math.random() * pool.length)]];
+    }
+
+    function createPrimitiveObject(radius, tier, forcedKind = null) {
+      const group = new THREE.Group();
+      const s = radius * 2; // Nominal overall diameter scale
+      const isAccent = Math.random() < 0.30;
+      const bodyMat = isAccent ? matPalette.accent : pickNeutral();
+      const altMat = bodyMat === matPalette.accent ? matPalette.white : (Math.random() < 0.25 ? matPalette.accent : pickDarkOrStone());
+
+      const tierKinds = {
+        1: ['block', 'cone', 'can', 'domino', 'peg', 'cubeDot'],
+        2: ['trafficCone', 'stool', 'dumbbell', 'lamp', 'stackedBlock', 'can'],
+        3: ['car', 'bollard', 'pine', 'bench', 'signpost', 'lamp'],
+        4: ['arch', 'monolith', 'house', 'sculpture', 'pine', 'car'],
+        5: ['tower', 'house', 'sculpture', 'monolith']
+      };
+      const pool = tierKinds[tier] || tierKinds[2];
+      const kind = forcedKind || pool[Math.floor(Math.random() * pool.length)];
+
+      let centerY = radius * 0.9;
+      let hitRadius = radius * 0.9;
+
+      switch (kind) {
+        case 'block': {
+          const w = s * (0.78 + Math.random() * 0.30);
+          const h = s * (0.68 + Math.random() * 0.35);
+          const d = s * (0.78 + Math.random() * 0.30);
+          addPart(group, unitBoxGeo, bodyMat, w, h, d, 0, h * 0.5, 0);
+          centerY = h * 0.5;
+          hitRadius = Math.max(w, d) * 0.48;
+          break;
+        }
+        case 'cubeDot': {
+          const c = s * 0.9;
+          addPart(group, unitBoxGeo, pickLightOrMid(), c, c, c, 0, c * 0.5, 0);
+          addPart(group, unitSphereGeo, matPalette.accent, c * 0.38, c * 0.38, c * 0.38, 0, c * 1.0, 0);
+          centerY = c * 0.52;
+          hitRadius = c * 0.5;
+          break;
+        }
+        case 'cone': {
+          const rBase = s * 0.9;
+          const h = s * 1.15;
+          const mat = Math.random() < 0.45 ? matPalette.accent : pickDarkOrStone();
+          addPart(group, unitConeGeo, mat, rBase, h, rBase, 0, h * 0.5, 0);
+          centerY = h * 0.42;
+          hitRadius = rBase * 0.46;
+          break;
+        }
+        case 'can': {
+          const d = s * 0.68;
+          const h = s * 1.15;
+          addPart(group, unitCylGeo, bodyMat, d, h, d, 0, h * 0.5, 0);
+          addPart(group, unitCylGeo, altMat, d * 0.46, h * 0.14, d * 0.46, 0, h + h * 0.07, 0);
+          centerY = h * 0.5;
+          hitRadius = d * 0.52;
+          break;
+        }
+        case 'domino': {
+          const w = s * 0.62;
+          const h = s * 1.25;
+          const d = s * 0.28;
+          addPart(group, unitBoxGeo, matPalette.ink, w, h, d, 0, h * 0.5, 0);
+          addPart(group, unitBoxGeo, matPalette.accent, w * 0.55, h * 0.12, d * 1.15, 0, h * 0.72, 0);
+          centerY = h * 0.5;
+          hitRadius = w * 0.5;
+          break;
+        }
+        case 'peg': {
+          const d = s * 0.72;
+          const h = s * 0.72;
+          addPart(group, unitCylGeo, pickLightOrMid(), d * 0.65, h, d * 0.65, 0, h * 0.5, 0);
+          addPart(group, unitSphereGeo, Math.random() < 0.5 ? matPalette.accent : matPalette.ink, d * 0.88, d * 0.88, d * 0.88, 0, h * 0.88, 0);
+          centerY = h * 0.55;
+          hitRadius = d * 0.48;
+          break;
+        }
+        case 'trafficCone': {
+          const bw = s * 0.96;
+          const bh = s * 0.14;
+          const ch = s * 1.25;
+          addPart(group, unitBoxGeo, matPalette.ink, bw, bh, bw, 0, bh * 0.5, 0);
+          addPart(group, unitConeGeo, matPalette.accent, bw * 0.72, ch, bw * 0.72, 0, bh + ch * 0.5, 0);
+          addPart(group, unitCylGeo, matPalette.white, bw * 0.44, ch * 0.16, bw * 0.44, 0, bh + ch * 0.44, 0);
+          centerY = (bh + ch) * 0.42;
+          hitRadius = bw * 0.46;
+          break;
+        }
+        case 'stool': {
+          const w = s * 0.95;
+          const h = s * 0.82;
+          const leg = w * 0.14;
+          addPart(group, unitBoxGeo, bodyMat, w, h * 0.18, w * 0.82, 0, h * 0.91, 0);
+          const ox = w * 0.34;
+          const oz = w * 0.28;
+          addPart(group, unitCylGeo, matPalette.ink, leg, h * 0.82, leg, -ox, h * 0.41, -oz);
+          addPart(group, unitCylGeo, matPalette.ink, leg, h * 0.82, leg, ox, h * 0.41, -oz);
+          addPart(group, unitCylGeo, matPalette.ink, leg, h * 0.82, leg, -ox, h * 0.41, oz);
+          addPart(group, unitCylGeo, matPalette.ink, leg, h * 0.82, leg, ox, h * 0.41, oz);
+          centerY = h * 0.5;
+          hitRadius = w * 0.48;
+          break;
+        }
+        case 'dumbbell': {
+          const l = s * 1.15;
+          const r = s * 0.34;
+          addPart(group, unitCylGeo, matPalette.ink, r * 0.38, l * 0.76, r * 0.38, 0, r * 0.5, 0, 0, 0, Math.PI / 2);
+          addPart(group, unitSphereGeo, bodyMat, r, r, r, -l * 0.38, r * 0.5, 0);
+          addPart(group, unitSphereGeo, bodyMat, r, r, r, l * 0.38, r * 0.5, 0);
+          centerY = r * 0.5;
+          hitRadius = l * 0.40;
+          break;
+        }
+        case 'lamp': {
+          const h = s * 1.2;
+          const baseW = s * 0.62;
+          addPart(group, unitCylGeo, matPalette.ink, baseW, h * 0.08, baseW, 0, h * 0.04, 0);
+          addPart(group, unitCylGeo, matPalette.mid, baseW * 0.16, h * 0.7, baseW * 0.16, 0, h * 0.4, 0);
+          addPart(group, unitConeGeo, Math.random() < 0.45 ? matPalette.accent : matPalette.white, s * 0.9, h * 0.42, s * 0.9, 0, h * 0.86, 0);
+          centerY = h * 0.55;
+          hitRadius = s * 0.4;
+          break;
+        }
+        case 'stackedBlock': {
+          const b1 = s * 0.95;
+          const h1 = s * 0.48;
+          addPart(group, unitBoxGeo, pickLightOrMid(), b1, h1, b1, 0, h1 * 0.5, 0);
+          addPart(group, unitBoxGeo, bodyMat, b1 * 0.65, h1 * 0.9, b1 * 0.65, b1 * 0.08, h1 + h1 * 0.45, -b1 * 0.05);
+          centerY = h1 * 0.9;
+          hitRadius = b1 * 0.5;
+          break;
+        }
+        case 'car': {
+          const len = s * 1.38;
+          const wid = s * 0.74;
+          const chH = s * 0.32;
+          const cabH = s * 0.30;
+          const wh = s * 0.24;
+          addPart(group, unitBoxGeo, bodyMat, wid, chH, len, 0, wh * 0.55 + chH * 0.5, 0);
+          addPart(group, unitBoxGeo, altMat, wid * 0.82, cabH, len * 0.52, 0, wh * 0.55 + chH + cabH * 0.46, -len * 0.05);
+          const wx = wid * 0.48;
+          const wz = len * 0.31;
+          addPart(group, unitCylGeo, matPalette.ink, wh, wh * 0.45, wh, -wx, wh * 0.5, wz, 0, 0, Math.PI / 2);
+          addPart(group, unitCylGeo, matPalette.ink, wh, wh * 0.45, wh, wx, wh * 0.5, wz, 0, 0, Math.PI / 2);
+          addPart(group, unitCylGeo, matPalette.ink, wh, wh * 0.45, wh, -wx, wh * 0.5, -wz, 0, 0, Math.PI / 2);
+          addPart(group, unitCylGeo, matPalette.ink, wh, wh * 0.45, wh, wx, wh * 0.5, -wz, 0, 0, Math.PI / 2);
+          centerY = wh * 0.5 + chH * 0.6;
+          hitRadius = Math.max(wid, len * 0.8) * 0.48;
+          break;
+        }
+        case 'bollard': {
+          const d = s * 0.36;
+          const h = s * 1.38;
+          addPart(group, unitCylGeo, matPalette.ink, d * 1.25, h * 0.08, d * 1.25, 0, h * 0.04, 0);
+          addPart(group, unitCylGeo, pickLightOrMid(), d, h * 0.86, d, 0, h * 0.49, 0);
+          addPart(group, unitSphereGeo, matPalette.accent, d * 1.08, d * 1.08, d * 1.08, 0, h * 0.94, 0);
+          centerY = h * 0.5;
+          hitRadius = d * 0.72;
+          break;
+        }
+        case 'pine': {
+          const h = s * 1.55;
+          addPart(group, unitCylGeo, matPalette.dark, s * 0.18, h * 0.34, s * 0.18, 0, h * 0.17, 0);
+          const treeMat = Math.random() < 0.28 ? matPalette.accent : (Math.random() < 0.5 ? matPalette.stone : matPalette.dark);
+          addPart(group, unitConeGeo, treeMat, s * 0.92, h * 0.44, s * 0.92, 0, h * 0.46, 0);
+          addPart(group, unitConeGeo, treeMat, s * 0.68, h * 0.38, s * 0.68, 0, h * 0.70, 0);
+          addPart(group, unitConeGeo, treeMat, s * 0.44, h * 0.30, s * 0.44, 0, h * 0.90, 0);
+          centerY = h * 0.48;
+          hitRadius = s * 0.38;
+          break;
+        }
+        case 'bench': {
+          const len = s * 1.4;
+          const wid = s * 0.5;
+          const h = s * 0.52;
+          addPart(group, unitBoxGeo, bodyMat, len, h * 0.18, wid, 0, h * 0.66, 0);
+          addPart(group, unitBoxGeo, matPalette.ink, len * 0.08, h * 0.64, wid * 0.85, -len * 0.38, h * 0.32, 0);
+          addPart(group, unitBoxGeo, matPalette.ink, len * 0.08, h * 0.64, wid * 0.85, len * 0.38, h * 0.32, 0);
+          addPart(group, unitBoxGeo, altMat, len, h * 0.30, wid * 0.14, 0, h * 0.98, -wid * 0.43);
+          centerY = h * 0.55;
+          hitRadius = len * 0.36;
+          break;
+        }
+        case 'signpost': {
+          const h = s * 1.55;
+          addPart(group, unitCylGeo, matPalette.ink, s * 0.12, h, s * 0.12, 0, h * 0.5, 0);
+          addPart(group, unitBoxGeo, matPalette.white, s * 0.88, s * 0.42, s * 0.10, 0, h * 0.88, 0);
+          addPart(group, unitBoxGeo, matPalette.accent, s * 0.24, s * 0.42, s * 0.12, -s * 0.32, h * 0.88, 0);
+          centerY = h * 0.55;
+          hitRadius = s * 0.34;
+          break;
+        }
+        case 'arch': {
+          const w = s * 1.2;
+          const h = s * 1.15;
+          const t = s * 0.28;
+          addPart(group, unitBoxGeo, matPalette.white, t, h * 0.82, t * 1.3, -w * 0.38, h * 0.41, 0);
+          addPart(group, unitBoxGeo, matPalette.white, t, h * 0.82, t * 1.3, w * 0.38, h * 0.41, 0);
+          addPart(group, unitBoxGeo, Math.random() < 0.5 ? matPalette.accent : matPalette.ink, w * 1.05, t * 0.95, t * 1.45, 0, h * 0.88, 0);
+          centerY = h * 0.5;
+          hitRadius = w * 0.46;
+          break;
+        }
+        case 'monolith': {
+          const w = s * 0.95;
+          const h = s * 1.42;
+          addPart(group, unitBoxGeo, matPalette.light, w, h * 0.34, w * 0.88, 0, h * 0.17, 0);
+          addPart(group, unitBoxGeo, matPalette.stone, w * 0.72, h * 0.36, w * 0.68, 0, h * 0.52, 0);
+          addPart(group, unitBoxGeo, matPalette.ink, w * 0.48, h * 0.28, w * 0.46, 0, h * 0.84, 0);
+          addPart(group, unitSphereGeo, matPalette.accent, w * 0.32, w * 0.32, w * 0.32, 0, h * 1.06, 0);
+          centerY = h * 0.48;
+          hitRadius = w * 0.48;
+          break;
+        }
+        case 'house': {
+          const w = s * 1.05;
+          const d = s * 0.96;
+          const bodyH = s * 0.72;
+          const roofH = s * 0.56;
+          addPart(group, unitBoxGeo, matPalette.white, w, bodyH, d, 0, bodyH * 0.5, 0);
+          addPart(group, unitPyrGeo, Math.random() < 0.55 ? matPalette.accent : matPalette.ink, w * 1.02, roofH, d * 1.02, 0, bodyH + roofH * 0.5, 0, 0, Math.PI / 4, 0);
+          addPart(group, unitBoxGeo, matPalette.mid, w * 0.16, roofH * 0.68, w * 0.16, w * 0.24, bodyH + roofH * 0.58, -d * 0.18);
+          centerY = bodyH * 0.62;
+          hitRadius = Math.max(w, d) * 0.5;
+          break;
+        }
+        case 'sculpture': {
+          const baseW = s * 0.76;
+          const plinthH = s * 0.46;
+          const ballD = s * 0.92;
+          addPart(group, unitCylGeo, matPalette.ink, baseW, plinthH, baseW, 0, plinthH * 0.5, 0);
+          addPart(group, unitSphereGeo, matPalette.accent, ballD, ballD, ballD, 0, plinthH + ballD * 0.44, 0);
+          centerY = plinthH + ballD * 0.35;
+          hitRadius = ballD * 0.46;
+          break;
+        }
+        case 'tower': {
+          const w = s * 0.74;
+          const h = s * 1.75;
+          addPart(group, unitBoxGeo, matPalette.white, w, h * 0.66, w, 0, h * 0.33, 0);
+          addPart(group, unitBoxGeo, matPalette.ink, w * 0.86, h * 0.14, w * 0.86, 0, h * 0.73, 0);
+          addPart(group, unitConeGeo, matPalette.accent, w * 0.94, h * 0.32, w * 0.94, 0, h * 0.96, 0);
+          centerY = h * 0.48;
+          hitRadius = w * 0.56;
+          break;
+        }
+        default: {
+          addPart(group, unitBoxGeo, bodyMat, s, s, s, 0, s * 0.5, 0);
+          centerY = s * 0.5;
+          hitRadius = s * 0.5;
+        }
+      }
+
+      group.rotation.y = Math.random() * Math.PI * 2;
+      return {
+        group,
+        radius,
+        hitRadius,
+        centerY,
+        tier,
+        wobble: 0,
+        baseRotZ: 0,
+        baseRotX: 0
+      };
+    }
+
+    // ---------------------------------------------------------
+    // World Object Lists & Placement (96 Initial Objects)
+    // ---------------------------------------------------------
+    const worldItems = [];
+    const attachedItems = []; // { group, radius, order }
+
+    function canPlaceAt(x, z, r, existing) {
+      if (Math.hypot(x, z) > ARENA_RADIUS - Math.max(0.8, r * 1.2)) return false;
+      for (let i = 0; i < existing.length; i++) {
+        const o = existing[i];
+        const minSep = (r + o.hitRadius) * 1.18 + 0.18;
+        const dx = x - o.group.position.x;
+        const dz = z - o.group.position.z;
+        if (dx * dx + dz * dz < minSep * minSep) return false;
+      }
+      return true;
+    }
+
+    function placeRandomItem(radius, tier, minDistFromOrigin, maxDistFromOrigin, forcedKind = null, avoidBall = false) {
+      const item = createPrimitiveObject(radius, tier, forcedKind);
+      for (let tries = 0; tries < 50; tries++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = THREE.MathUtils.lerp(minDistFromOrigin, maxDistFromOrigin, Math.sqrt(Math.random()));
+        const x = Math.cos(ang) * dist;
+        const z = Math.sin(ang) * dist;
+
+        if (avoidBall) {
+          const dx = x - ball.position.x;
+          const dz = z - ball.position.z;
+          if (Math.hypot(dx, dz) < Math.max(6.5, ballRadius * 6)) continue;
+        }
+
+        if (canPlaceAt(x, z, item.hitRadius, worldItems)) {
+          item.group.position.set(x, 0, z);
+          scene.add(item.group);
+          worldItems.push(item);
+          return item;
+        }
+      }
+      // Fallback placement if crowded
+      const ang = Math.random() * Math.PI * 2;
+      const dist = (minDistFromOrigin + maxDistFromOrigin) * 0.5;
+      item.group.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+      scene.add(item.group);
+      worldItems.push(item);
+      return item;
+    }
+
+    function populateInitialWorld() {
+      // Clear sightline right in front of the starting ball for instant gratification
+      const introLine = [
+        { x: 0.0, z: -1.15, r: 0.075, kind: 'cone' },
+        { x: -0.35, z: -2.0, r: 0.09, kind: 'cubeDot' },
+        { x: 0.36, z: -2.75, r: 0.105, kind: 'block' },
+        { x: -0.15, z: -3.55, r: 0.115, kind: 'can' },
+        { x: 0.18, z: -4.45, r: 0.125, kind: 'peg' }
+      ];
+      for (const spec of introLine) {
+        const item = createPrimitiveObject(spec.r, 1, spec.kind);
+        item.group.position.set(spec.x, 0, spec.z);
+        scene.add(item.group);
+        worldItems.push(item);
+      }
+
+      // Remaining Tier 1 (27 more -> 32 total, diameter 13–27 cm, pickable from start)
+      for (let i = 0; i < 27; i++) {
+        const r = THREE.MathUtils.lerp(0.065, 0.135, Math.random());
+        placeRandomItem(r, 1, 1.0, 8.2);
+      }
+
+      // Tier 2 (26 items, diameter 31–47 cm)
+      for (let i = 0; i < 26; i++) {
+        const r = THREE.MathUtils.lerp(0.155, 0.235, Math.random());
+        placeRandomItem(r, 2, 2.5, 11.4);
+      }
+
+      // Tier 3 (20 items, diameter 52–82 cm)
+      for (let i = 0; i < 20; i++) {
+        const r = THREE.MathUtils.lerp(0.26, 0.41, Math.random());
+        placeRandomItem(r, 3, 4.2, 13.6);
+      }
+
+      // Tier 4 (14 items, diameter 90–140 cm)
+      for (let i = 0; i < 14; i++) {
+        const r = THREE.MathUtils.lerp(0.45, 0.70, Math.random());
+        placeRandomItem(r, 4, 6.2, 15.0);
+      }
+
+      // Tier 5 (4 iconic Swiss skyline landmarks, diameter 160–204 cm)
+      // Total: 32 + 26 + 20 + 14 + 4 = 96 objects
+      const landmarks = [
+        { ang: -Math.PI * 0.65, dist: 11.0, r: 0.84, kind: 'tower' },
+        { ang: -Math.PI * 0.28, dist: 11.8, r: 0.90, kind: 'sculpture' },
+        { ang: Math.PI * 0.32, dist: 12.2, r: 0.96, kind: 'house' },
+        { ang: Math.PI * 0.78, dist: 11.4, r: 1.02, kind: 'monolith' }
+      ];
+      for (const lm of landmarks) {
+        const item = createPrimitiveObject(lm.r, 5, lm.kind);
+        item.group.position.set(Math.cos(lm.ang) * lm.dist, 0, Math.sin(lm.ang) * lm.dist);
+        scene.add(item.group);
+        worldItems.push(item);
+      }
+    }
+
+    function replenishIfNeeded() {
+      if (worldItems.length >= RESPAWN_THRESHOLD) return;
+      for (let i = 0; i < RESPAWN_BATCH; i++) {
+        // Mix of stickable and slightly larger next-tier items scaled to current ballRadius
+        const factor = THREE.MathUtils.lerp(0.32, 1.18, Math.random());
+        const r = THREE.MathUtils.clamp(ballRadius * factor, 0.08, 1.35);
+        const tier = r < 0.14 ? 1 : r < 0.25 ? 2 : r < 0.44 ? 3 : r < 0.74 ? 4 : 5;
+        placeRandomItem(r, tier, 3.5, ARENA_RADIUS - 1.5, null, true);
+      }
+    }
+
+    populateInitialWorld();
+
+    // ---------------------------------------------------------
+    // Attached Objects Capping (remove oldest small objects > 120)
+    // ---------------------------------------------------------
+    function pruneAttachedObjects() {
+      while (attachedItems.length > MAX_ATTACHED) {
+        // Prioritize older & smaller objects (scan oldest half for smallest radius)
+        const scanCount = Math.max(12, Math.floor(attachedItems.length * 0.55));
+        let victimIdx = 0;
+        let victimScore = Infinity;
+
+        for (let i = 0; i < scanCount; i++) {
+          const item = attachedItems[i];
+          // Lower score = smaller and older -> pruned first
+          const score = item.radius * (1.0 + i * 0.03);
+          if (score < victimScore) {
+            victimScore = score;
+            victimIdx = i;
+          }
+        }
+
+        const [victim] = attachedItems.splice(victimIdx, 1);
+        ball.remove(victim.group);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // HUD Update
+    // ---------------------------------------------------------
+    const hudEl = document.getElementById('hud');
+    const sizeValEl = document.getElementById('size-value');
+    let lastDisplayedCm = Math.round(INITIAL_RADIUS * 200);
+    let hudPulseTimer = null;
+
+    function updateSizeHud() {
+      const cm = Math.round(ballRadius * 200); // 1 unit = 100 cm
+      if (cm !== lastDisplayedCm) {
+        lastDisplayedCm = cm;
+        sizeValEl.textContent = String(cm);
+        hudEl.classList.add('pulse');
+        if (hudPulseTimer) clearTimeout(hudPulseTimer);
+        hudPulseTimer = setTimeout(() => hudEl.classList.remove('pulse'), 140);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Input Handling: iPhone Touch/Drag Joystick + PC WASD/Arrows
+    // ---------------------------------------------------------
+    const joyEl = document.getElementById('joystick');
+    const joyRing = document.getElementById('joy-ring');
+    const joyThumb = document.getElementById('joy-thumb');
+    const joyLine = document.querySelector('#joy-line line');
+
+    const JOY_MAX_RADIUS = 48;
+    let activePointerId = null;
+    const joyOrigin = { x: 0, y: 0 };
+    const joyInput = { x: 0, y: 0 };
+
+    function updateJoystickVisual(currX, currY) {
+      joyRing.style.left = `${joyOrigin.x}px`;
+      joyRing.style.top = `${joyOrigin.y}px`;
+      joyThumb.style.left = `${currX}px`;
+      joyThumb.style.top = `${currY}px`;
+      joyLine.setAttribute('x1', joyOrigin.x);
+      joyLine.setAttribute('y1', joyOrigin.y);
+      joyLine.setAttribute('x2', currX);
+      joyLine.setAttribute('y2', currY);
+    }
+
+    function onPointerDown(e) {
+      if (activePointerId !== null) return;
+      unlockAudio();
+      activePointerId = e.pointerId;
+      joyOrigin.x = e.clientX;
+      joyOrigin.y = e.clientY;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      updateJoystickVisual(e.clientX, e.clientY);
+      joyEl.classList.add('active');
+    }
+
+    function onPointerMove(e) {
+      if (e.pointerId !== activePointerId) return;
+      let dx = e.clientX - joyOrigin.x;
+      let dy = e.clientY - joyOrigin.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Floating joystick: smoothly trail anchor when dragged far past ring
+      if (dist > JOY_MAX_RADIUS) {
+        const pull = dist - JOY_MAX_RADIUS;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        joyOrigin.x += nx * pull;
+        joyOrigin.y += ny * pull;
+        dx = nx * JOY_MAX_RADIUS;
+        dy = ny * JOY_MAX_RADIUS;
+      }
+
+      joyInput.x = dx / JOY_MAX_RADIUS;
+      joyInput.y = dy / JOY_MAX_RADIUS;
+      updateJoystickVisual(joyOrigin.x + dx, joyOrigin.y + dy);
+    }
+
+    function onPointerUp(e) {
+      if (e.pointerId !== activePointerId) return;
+      activePointerId = null;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joyEl.classList.remove('active');
+    }
+
+    const dom = renderer.domElement;
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+
+    // Extra Safari gesture guards
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+    // Keyboard state (WASD + Arrow Keys)
+    const keys = Object.create(null);
+    window.addEventListener('keydown', (e) => {
+      unlockAudio();
+      keys[e.code] = true;
+      if (
+        e.code === 'ArrowUp' ||
+        e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight' ||
+        e.code === 'Space'
+      ) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    function readControlInput() {
+      let ix = joyInput.x;
+      let iy = joyInput.y;
+
+      let kx = 0;
+      let ky = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) ky -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) ky += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) kx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) kx += 1;
+
+      if (kx !== 0 || ky !== 0) {
+        const len = Math.hypot(kx, ky);
+        ix = kx / len;
+        iy = ky / len;
+      }
+
+      const mag = Math.hypot(ix, iy);
+      if (mag > 1) {
+        ix /= mag;
+        iy /= mag;
+      }
+      return { x: ix, y: iy, mag: Math.min(1, mag) };
+    }
+
+    // ---------------------------------------------------------
+    // Responsive Camera Follow (Portrait & Landscape Safe)
+    // ---------------------------------------------------------
+    let cameraYaw = 0;
+    let shakeAmount = 0;
+    const camPos = new THREE.Vector3();
+    const camTarget = new THREE.Vector3();
+    const desiredCamPos = new THREE.Vector3();
+    const desiredCamTarget = new THREE.Vector3();
+
+    let aspectZoom = 1.0;
+
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / Math.max(1, h);
+      const isPortrait = aspect < 1;
+
+      camera.aspect = aspect;
+      camera.fov = isPortrait ? Math.min(62, 48 / Math.pow(aspect, 0.28)) : 48;
+      aspectZoom = isPortrait ? THREE.MathUtils.clamp(0.76 / aspect * 0.88, 1.15, 1.65) : 1.0;
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+    }
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+    handleResize();
+
+    // Initialize camera behind starting ball immediately
+    function snapCamera() {
+      const dist = (0.72 + ballRadius * 5.2) * aspectZoom;
+      const height = (0.48 + ballRadius * 2.75) * (aspectZoom > 1 ? 1.08 : 1.0);
+      camPos.set(
+        ball.position.x + Math.sin(cameraYaw) * dist,
+        height,
+        ball.position.z + Math.cos(cameraYaw) * dist
+      );
+      camTarget.set(
+        ball.position.x - Math.sin(cameraYaw) * (ballRadius * 1.1),
+        ballRadius * 0.85,
+        ball.position.z - Math.cos(cameraYaw) * (ballRadius * 1.1)
+      );
+      camera.position.copy(camPos);
+      camera.lookAt(camTarget);
+    }
+    snapCamera();
+
+    // ---------------------------------------------------------
+    // Main Simulation Loop (No Physics Engine — Pure Sphere + Quaternion)
+    // ---------------------------------------------------------
+    const moveDir = new THREE.Vector3();
+    const camForward = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const rotAxis = new THREE.Vector3();
+    const deltaQuat = new THREE.Quaternion();
+
+    let prevTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      // 1) Read camera-relative input
+      const input = readControlInput();
+      camForward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+      camRight.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+
+      moveDir.set(0, 0, 0);
+      if (input.mag > 0.04) {
+        moveDir.addScaledVector(camRight, input.x);
+        moveDir.addScaledVector(camForward, -input.y);
+        if (moveDir.lengthSq() > 0) moveDir.normalize();
+      }
+
+      // 2) Speed & inertia scale gently with ball radius so game always feels brisk
+      const maxSpeed = 1.65 + ballRadius * 3.1;
+
+      if (input.mag > 0.04) {
+        const desiredVx = moveDir.x * maxSpeed * input.mag;
+        const desiredVz = moveDir.z * maxSpeed * input.mag;
+        const blend = 1 - Math.exp(-dt * 7.2);
+        ballVelocity.x = THREE.MathUtils.lerp(ballVelocity.x, desiredVx, blend);
+        ballVelocity.z = THREE.MathUtils.lerp(ballVelocity.z, desiredVz, blend);
+      } else {
+        const drag = Math.exp(-dt * 3.8);
+        ballVelocity.x *= drag;
+        ballVelocity.z *= drag;
+        if (ballVelocity.lengthSq() < 0.0001) {
+          ballVelocity.set(0, 0, 0);
+        }
+      }
+
+      // 3) Advance position & roll ball using Quaternion (NO Euler angles)
+      const stepX = ballVelocity.x * dt;
+      const stepZ = ballVelocity.z * dt;
+      const moveDist = Math.hypot(stepX, stepZ);
+
+      ball.position.x += stepX;
+      ball.position.z += stepZ;
+
+      if (moveDist > 0.00001) {
+        // Rotation axis = cross(UP, normalized move direction)
+        rotAxis.set(stepX / moveDist, 0, stepZ / moveDist);
+        rotAxis.crossVectors(UP, rotAxis);
+        if (rotAxis.lengthSq() > 0.00001) {
+          rotAxis.normalize();
+          const angle = moveDist / Math.max(0.01, ballRadius);
+          deltaQuat.setFromAxisAngle(rotAxis, angle);
+          ball.quaternion.premultiply(deltaQuat);
+          ball.quaternion.normalize();
+        }
+      }
+
+      // 4) Smoothly grow ball radius (scale INNER ballCore only, never ball group!)
+      if (ballRadius < targetRadius) {
+        const growBlend = 1 - Math.exp(-dt * 11.0);
+        ballRadius = THREE.MathUtils.lerp(ballRadius, targetRadius, growBlend);
+        if (Math.abs(targetRadius - ballRadius) < 0.0004) ballRadius = targetRadius;
+        ballCore.scale.setScalar(ballRadius);
+      }
+      ball.position.y = ballRadius;
+      updateSizeHud();
+
+      // 5) Soft arena perimeter bounce
+      const maxPos = ARENA_RADIUS - ballRadius;
+      const posDist = Math.hypot(ball.position.x, ball.position.z);
+      if (posDist > maxPos) {
+        const nx = ball.position.x / posDist;
+        const nz = ball.position.z / posDist;
+        ball.position.x = nx * maxPos;
+        ball.position.z = nz * maxPos;
+        const radialVel = ballVelocity.x * nx + ballVelocity.z * nz;
+        if (radialVel > 0) {
+          ballVelocity.x -= 1.45 * radialVel * nx;
+          ballVelocity.z -= 1.45 * radialVel * nz;
+          shakeAmount = Math.max(shakeAmount, 0.04);
+          playBounceSound();
+        }
+      }
+
+      // 6) Distance collision checks against unattached objects
+      const bx = ball.position.x;
+      const by = ball.position.y;
+      const bz = ball.position.z;
+
+      for (let i = worldItems.length - 1; i >= 0; i--) {
+        const item = worldItems[i];
+        const ox = item.group.position.x;
+        const oy = item.centerY;
+        const oz = item.group.position.z;
+
+        const dx = bx - ox;
+        const dy = by - oy;
+        const dz = bz - oz;
+
+        // Animate tiny bounce wobble on recently bumped large objects
+        if (item.wobble > 0.001) {
+          item.wobble *= Math.exp(-dt * 10);
+          const s = Math.sin(now * 0.045) * item.wobble;
+          item.group.rotation.z = s;
+        } else if (item.group.rotation.z !== 0) {
+          item.group.rotation.z = 0;
+        }
+
+        if (item.radius <= ballRadius) {
+          // Stickable! Pure 3D sphere distance test
+          const distSq = dx * dx + dy * dy + dz * dz;
+          const stickDist = ballRadius + item.radius * 0.88;
+          if (distSq <= stickDist * stickDist) {
+            // Preserve world position & rotation while parenting to ball via ball.attach()
+            ball.attach(item.group);
+
+            attachOrderCounter += 1;
+            attachedItems.push({
+              group: item.group,
+              radius: item.radius,
+              order: attachOrderCounter
+            });
+            worldItems.splice(i, 1);
+
+            // Volume-based radius growth
+            const newVol = Math.pow(targetRadius, 3) + GROWTH_FACTOR * Math.pow(item.radius, 3);
+            targetRadius = Math.min(MAX_BALL_RADIUS, Math.cbrt(newVol));
+
+            spawnPickupRing(ox, oz, item.radius);
+            playPickupSound(item.radius);
+            shakeAmount = Math.max(shakeAmount, Math.min(0.06, item.radius * 0.05));
+            pruneAttachedObjects();
+          }
+        } else {
+          // Larger than current ball: light elastic bounce using horizontal separation
+          const hDist = Math.hypot(dx, dz);
+          const minDist = ballRadius + item.hitRadius;
+          if (hDist < minDist && hDist > 0.0001) {
+            const nx = dx / hDist;
+            const nz = dz / hDist;
+            const overlap = minDist - hDist;
+
+            // Push ball out cleanly so it never penetrates
+            ball.position.x += nx * (overlap + 0.002);
+            ball.position.z += nz * (overlap + 0.002);
+
+            const vn = ballVelocity.x * nx + ballVelocity.z * nz;
+            if (vn < 0) {
+              const restitution = 0.55;
+              const bounceSpeed = Math.max(-vn * restitution, 0.55 + ballRadius * 0.85);
+              ballVelocity.x += (bounceSpeed - vn) * nx;
+              ballVelocity.z += (bounceSpeed - vn) * nz;
+
+              item.wobble = Math.min(0.14, 0.04 + (-vn) * 0.025);
+              shakeAmount = Math.max(shakeAmount, 0.055);
+              playBounceSound();
+              if (navigator.vibrate) {
+                try { navigator.vibrate(10); } catch (_) {}
+              }
+            }
+          }
+        }
+      }
+
+      // Replenish quietly if few items remain so player can keep rolling up to max cap
+      replenishIfNeeded();
+
+      // 7) Update pickup pulse rings
+      for (let i = 0; i < fxPool.length; i++) {
+        const fx = fxPool[i];
+        if (!fx.active) continue;
+        fx.t += dt;
+        const p = fx.t / fx.duration;
+        if (p >= 1) {
+          fx.active = false;
+          fx.mesh.visible = false;
+        } else {
+          const ease = 1 - Math.pow(1 - p, 3);
+          fx.mesh.scale.setScalar(THREE.MathUtils.lerp(fx.startScale, fx.endScale, ease));
+          fx.mat.opacity = 0.5 * (1 - p);
+        }
+      }
+
+      // 8) Smooth camera follow (orbits gently behind movement direction, pulls back with radius)
+      const speed = Math.hypot(ballVelocity.x, ballVelocity.z);
+      if (speed > 0.12) {
+        const targetYaw = Math.atan2(-ballVelocity.x, -ballVelocity.z);
+        const diff = Math.atan2(Math.sin(targetYaw - cameraYaw), Math.cos(targetYaw - cameraYaw));
+        // Gentle turn when going sideways/forward, slower pivot when reversing straight back
+        const turnScale = Math.cos(diff) < -0.65 ? 0.55 : 1.0;
+        const yawRate = Math.min(2.1, 0.65 + speed * 0.45) * turnScale;
+        cameraYaw += THREE.MathUtils.clamp(diff, -yawRate * dt, yawRate * dt);
+      }
+
+      const camDist = (0.72 + ballRadius * 5.2) * aspectZoom;
+      const camHeight = (0.48 + ballRadius * 2.75) * (aspectZoom > 1 ? 1.08 : 1.0);
+
+      desiredCamPos.set(
+        ball.position.x + Math.sin(cameraYaw) * camDist,
+        camHeight,
+        ball.position.z + Math.cos(cameraYaw) * camDist
+      );
+      desiredCamTarget.set(
+        ball.position.x - Math.sin(cameraYaw) * (ballRadius * 1.1),
+        ballRadius * 0.85,
+        ball.position.z - Math.cos(cameraYaw) * (ballRadius * 1.1)
+      );
+
+      const camLerp = 1 - Math.exp(-dt * 7.5);
+      camPos.lerp(desiredCamPos, camLerp);
+      camTarget.lerp(desiredCamTarget, camLerp);
+
+      camera.position.copy(camPos);
+      if (shakeAmount > 0.001) {
+        camera.position.x += (Math.random() - 0.5) * shakeAmount;
+        camera.position.y += (Math.random() - 0.5) * shakeAmount * 0.7;
+        shakeAmount *= Math.exp(-dt * 16);
+      } else {
+        shakeAmount = 0;
+      }
+      camera.lookAt(camTarget);
+
+      // 9) Scale fog & shadow frustum dynamically with ball size
+      fog.near = Math.max(8, camDist * 2.6);
+      fog.far = Math.max(26, camDist * 7.2);
+
+      const shadowExtent = baseShadowExtent + ballRadius * 5.5;
+      if (Math.abs(shadowExtent - lastShadowExtent) > 0.05) {
+        lastShadowExtent = shadowExtent;
+        sunLight.shadow.camera.left = -shadowExtent;
+        sunLight.shadow.camera.right = shadowExtent;
+        sunLight.shadow.camera.top = shadowExtent;
+        sunLight.shadow.camera.bottom = -shadowExtent;
+        sunLight.shadow.camera.updateProjectionMatrix();
+      }
+      sunLight.position.set(
+        ball.position.x + 8 + ballRadius * 6,
+        14 + ballRadius * 9,
+        ball.position.z + 7 + ballRadius * 5
+      );
+      sunLight.target.position.set(ball.position.x, 0, ball.position.z);
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
