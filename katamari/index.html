@@ -133,6 +133,108 @@
       stroke: rgba(34, 34, 34, 0.22);
       stroke-width: 1.5;
     }
+
+    /* Minimal top-right camera reset button */
+    #reset-cam-btn {
+      position: fixed;
+      top: 0;
+      right: 0;
+      margin-top: max(18px, calc(env(safe-area-inset-top, 0px) + 12px));
+      margin-right: max(14px, calc(env(safe-area-inset-right, 0px) + 10px));
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 34, 34, 0.16);
+      background: rgba(242, 242, 240, 0.82);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 12;
+      touch-action: manipulation;
+      transition: transform 100ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    #reset-cam-btn svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    #reset-cam-btn:active {
+      transform: scale(0.94);
+      border-color: rgba(255, 90, 31, 0.55);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    /* Minimal upper-half camera drag indicator */
+    #cam-guide {
+      position: fixed;
+      pointer-events: none;
+      z-index: 5;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+
+    #cam-guide.active {
+      opacity: 1;
+    }
+
+    #cam-guide-bar {
+      width: 56px;
+      height: 1.5px;
+      background: rgba(34, 34, 34, 0.24);
+      position: relative;
+    }
+
+    #cam-guide-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Minimal first-time control hint (fades out on first interaction) */
+    #control-hint {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(242, 242, 240, 0.7);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: rgba(34, 34, 34, 0.58);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 8;
+      opacity: 1;
+      transition: opacity 420ms ease;
+    }
+
+    #control-hint.hidden {
+      opacity: 0;
+    }
+
+    #control-hint .hint-sep {
+      color: rgba(255, 90, 31, 0.65);
+    }
   </style>
   <script type="importmap">
     {
@@ -147,12 +249,30 @@
     <span id="size-value">30</span><span id="size-unit">cm</span>
   </div>
 
+  <button id="reset-cam-btn" type="button" aria-label="カメラを正面にリセット">
+    <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+      <path d="M4 12a8 8 0 1 0 2.3-5.66L4 8.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M4 4v4.6h4.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>正面</span>
+  </button>
+
   <div id="joystick" aria-hidden="true">
     <svg id="joy-line">
       <line x1="0" y1="0" x2="0" y2="0" />
     </svg>
     <div id="joy-ring"></div>
     <div id="joy-thumb"></div>
+  </div>
+
+  <div id="cam-guide" aria-hidden="true">
+    <div id="cam-guide-bar"><div id="cam-guide-dot"></div></div>
+  </div>
+
+  <div id="control-hint" aria-hidden="true">
+    <span>上ドラッグ：視点</span>
+    <span class="hint-sep">／</span>
+    <span>下ドラッグ：移動</span>
   </div>
 
   <script type="module">
@@ -528,6 +648,29 @@
         gain.connect(audioCtx.destination);
         osc.start(now);
         osc.stop(now + 0.1);
+      } catch (_) {}
+    }
+
+    let lastSettleSoundTime = 0;
+    function playBumpSettleSound(intensity) {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const nowMs = performance.now();
+      if (nowMs - lastSettleSoundTime < 220) return;
+      lastSettleSoundTime = nowMs;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(95, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.06);
+        const peak = 0.018 + 0.025 * Math.min(1, Math.max(0, intensity));
+        gain.gain.setValueAtTime(peak, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
       } catch (_) {}
     }
 
@@ -941,9 +1084,84 @@
     populateInitialWorld();
 
     // ---------------------------------------------------------
-    // Attached Objects Capping (remove oldest small objects > 120)
+    // Attached Objects Capping & Lumpy Support Geometry
     // ---------------------------------------------------------
+    const MAX_SUPPORT_ITEMS = 18;
+    let supportItems = [];
+    const _supportVec = new THREE.Vector3();
+
+    // Sample extreme points/spheres in ball-local space once at attach time
+    // (zero allocation per frame; exact for spheres, boxes, cylinders, cones, pyramids).
+    function computeSupportGeometryInBall(itemGroup) {
+      itemGroup.updateMatrix();
+      const localPoints = [];
+      const localSpheres = [];
+      let maxExtent = 0;
+
+      const pushPoint = (lx, ly, lz, childMat) => {
+        _supportVec.set(lx, ly, lz).applyMatrix4(childMat).applyMatrix4(itemGroup.matrix);
+        const d = _supportVec.length();
+        if (d > maxExtent) maxExtent = d;
+        localPoints.push({ x: _supportVec.x, y: _supportVec.y, z: _supportVec.z });
+      };
+
+      for (let i = 0; i < itemGroup.children.length; i++) {
+        const child = itemGroup.children[i];
+        if (!child.isMesh || !child.geometry) continue;
+        child.updateMatrix();
+
+        if (child.geometry === unitSphereGeo) {
+          _supportVec.set(0, 0, 0).applyMatrix4(child.matrix).applyMatrix4(itemGroup.matrix);
+          const r = 0.5 * Math.max(
+            Math.abs(child.scale.x),
+            Math.abs(child.scale.y),
+            Math.abs(child.scale.z)
+          );
+          const d = _supportVec.length() + r;
+          if (d > maxExtent) maxExtent = d;
+          localSpheres.push({ x: _supportVec.x, y: _supportVec.y, z: _supportVec.z, r });
+        } else if (child.geometry === unitConeGeo || child.geometry === unitPyrGeo) {
+          const rad = child.geometry === unitPyrGeo ? 0.62 : 0.5;
+          // Apex + 4 base cardinal points
+          pushPoint(0, 0.5, 0, child.matrix);
+          pushPoint(rad, -0.5, 0, child.matrix);
+          pushPoint(-rad, -0.5, 0, child.matrix);
+          pushPoint(0, -0.5, rad, child.matrix);
+          pushPoint(0, -0.5, -rad, child.matrix);
+        } else if (child.geometry === unitCylGeo) {
+          // 4 top + 4 bottom cardinal points
+          pushPoint(0.5, 0.5, 0, child.matrix);
+          pushPoint(-0.5, 0.5, 0, child.matrix);
+          pushPoint(0, 0.5, 0.5, child.matrix);
+          pushPoint(0, 0.5, -0.5, child.matrix);
+          pushPoint(0.5, -0.5, 0, child.matrix);
+          pushPoint(-0.5, -0.5, 0, child.matrix);
+          pushPoint(0, -0.5, 0.5, child.matrix);
+          pushPoint(0, -0.5, -0.5, child.matrix);
+        } else {
+          // Box: 8 exact corners
+          for (let sx = -0.5; sx <= 0.5; sx += 1) {
+            for (let sy = -0.5; sy <= 0.5; sy += 1) {
+              for (let sz = -0.5; sz <= 0.5; sz += 1) {
+                pushPoint(sx, sy, sz, child.matrix);
+              }
+            }
+          }
+        }
+      }
+
+      return { localPoints, localSpheres, maxExtent };
+    }
+
+    function refreshSupportItems() {
+      supportItems = attachedItems
+        .slice()
+        .sort((a, b) => (b.radius - a.radius) || (b.maxExtent - a.maxExtent))
+        .slice(0, MAX_SUPPORT_ITEMS);
+    }
+
     function pruneAttachedObjects() {
+      let pruned = false;
       while (attachedItems.length > MAX_ATTACHED) {
         // Prioritize older & smaller objects (scan oldest half for smallest radius)
         const scanCount = Math.max(12, Math.floor(attachedItems.length * 0.55));
@@ -962,7 +1180,9 @@
 
         const [victim] = attachedItems.splice(victimIdx, 1);
         ball.remove(victim.group);
+        pruned = true;
       }
+      if (pruned) refreshSupportItems();
     }
 
     // ---------------------------------------------------------
@@ -985,17 +1205,37 @@
     }
 
     // ---------------------------------------------------------
-    // Input Handling: iPhone Touch/Drag Joystick + PC WASD/Arrows
+    // Input Handling:
+    //   - Lower half touch/drag: movement (floating joystick)
+    //   - Upper half touch/drag: manual camera yaw rotation
+    //   - PC: WASD / Arrows (move), Q / E (camera left/right)
     // ---------------------------------------------------------
     const joyEl = document.getElementById('joystick');
     const joyRing = document.getElementById('joy-ring');
     const joyThumb = document.getElementById('joy-thumb');
     const joyLine = document.querySelector('#joy-line line');
+    const camGuideEl = document.getElementById('cam-guide');
+    const resetCamBtn = document.getElementById('reset-cam-btn');
+    const controlHintEl = document.getElementById('control-hint');
+
+    let hintDismissed = false;
+    function dismissHint() {
+      if (hintDismissed) return;
+      hintDismissed = true;
+      controlHintEl.classList.add('hidden');
+    }
 
     const JOY_MAX_RADIUS = 48;
-    let activePointerId = null;
+    let movePointerId = null;
+    let camPointerId = null;
+    let camLastX = 0;
     const joyOrigin = { x: 0, y: 0 };
     const joyInput = { x: 0, y: 0 };
+
+    let cameraYaw = 0;
+    let lastHeadingYaw = 0;
+    let cameraResetTargetYaw = null;
+    let manualCamCooldown = 0;
 
     function updateJoystickVisual(currX, currY) {
       joyRing.style.left = `${joyOrigin.x}px`;
@@ -1008,46 +1248,82 @@
       joyLine.setAttribute('y2', currY);
     }
 
+    function updateCamGuide(x, y) {
+      camGuideEl.style.left = `${x}px`;
+      camGuideEl.style.top = `${y}px`;
+    }
+
     function onPointerDown(e) {
-      if (activePointerId !== null) return;
       unlockAudio();
-      activePointerId = e.pointerId;
-      joyOrigin.x = e.clientX;
-      joyOrigin.y = e.clientY;
-      joyInput.x = 0;
-      joyInput.y = 0;
-      updateJoystickVisual(e.clientX, e.clientY);
-      joyEl.classList.add('active');
+      dismissHint();
+
+      const isUpperHalf = e.clientY < window.innerHeight * 0.5;
+      if (isUpperHalf) {
+        if (camPointerId !== null) return;
+        camPointerId = e.pointerId;
+        camLastX = e.clientX;
+        cameraResetTargetYaw = null;
+        manualCamCooldown = 1.25;
+        updateCamGuide(e.clientX, e.clientY);
+        camGuideEl.classList.add('active');
+      } else {
+        if (movePointerId !== null) return;
+        movePointerId = e.pointerId;
+        joyOrigin.x = e.clientX;
+        joyOrigin.y = e.clientY;
+        joyInput.x = 0;
+        joyInput.y = 0;
+        updateJoystickVisual(e.clientX, e.clientY);
+        joyEl.classList.add('active');
+      }
     }
 
     function onPointerMove(e) {
-      if (e.pointerId !== activePointerId) return;
-      let dx = e.clientX - joyOrigin.x;
-      let dy = e.clientY - joyOrigin.y;
-      const dist = Math.hypot(dx, dy);
-
-      // Floating joystick: smoothly trail anchor when dragged far past ring
-      if (dist > JOY_MAX_RADIUS) {
-        const pull = dist - JOY_MAX_RADIUS;
-        const nx = dx / dist;
-        const ny = dy / dist;
-        joyOrigin.x += nx * pull;
-        joyOrigin.y += ny * pull;
-        dx = nx * JOY_MAX_RADIUS;
-        dy = ny * JOY_MAX_RADIUS;
+      if (e.pointerId === camPointerId) {
+        const dx = e.clientX - camLastX;
+        camLastX = e.clientX;
+        const sens = Math.min(0.0095, 3.1 / Math.max(320, window.innerWidth));
+        // Drag right -> look right (decrease yaw), drag left -> look left (increase yaw)
+        cameraYaw -= dx * sens;
+        cameraResetTargetYaw = null;
+        manualCamCooldown = 1.25;
+        updateCamGuide(e.clientX, e.clientY);
+        return;
       }
 
-      joyInput.x = dx / JOY_MAX_RADIUS;
-      joyInput.y = dy / JOY_MAX_RADIUS;
-      updateJoystickVisual(joyOrigin.x + dx, joyOrigin.y + dy);
+      if (e.pointerId === movePointerId) {
+        let dx = e.clientX - joyOrigin.x;
+        let dy = e.clientY - joyOrigin.y;
+        const dist = Math.hypot(dx, dy);
+
+        // Floating joystick: smoothly trail anchor when dragged far past ring
+        if (dist > JOY_MAX_RADIUS) {
+          const pull = dist - JOY_MAX_RADIUS;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          joyOrigin.x += nx * pull;
+          joyOrigin.y += ny * pull;
+          dx = nx * JOY_MAX_RADIUS;
+          dy = ny * JOY_MAX_RADIUS;
+        }
+
+        joyInput.x = dx / JOY_MAX_RADIUS;
+        joyInput.y = dy / JOY_MAX_RADIUS;
+        updateJoystickVisual(joyOrigin.x + dx, joyOrigin.y + dy);
+      }
     }
 
     function onPointerUp(e) {
-      if (e.pointerId !== activePointerId) return;
-      activePointerId = null;
-      joyInput.x = 0;
-      joyInput.y = 0;
-      joyEl.classList.remove('active');
+      if (e.pointerId === camPointerId) {
+        camPointerId = null;
+        camGuideEl.classList.remove('active');
+      }
+      if (e.pointerId === movePointerId) {
+        movePointerId = null;
+        joyInput.x = 0;
+        joyInput.y = 0;
+        joyEl.classList.remove('active');
+      }
     }
 
     const dom = renderer.domElement;
@@ -1056,15 +1332,36 @@
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
 
+    // Top-right "正面リセット" button (smoothly returns camera behind last movement heading)
+    resetCamBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    resetCamBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      unlockAudio();
+      dismissHint();
+      cameraResetTargetYaw = lastHeadingYaw;
+      manualCamCooldown = 0;
+    });
+
     // Extra Safari gesture guards
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
-    // Keyboard state (WASD + Arrow Keys)
+    // Keyboard state (WASD + Arrow Keys + Q/E camera)
     const keys = Object.create(null);
     window.addEventListener('keydown', (e) => {
       unlockAudio();
       keys[e.code] = true;
+      if (
+        e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' ||
+        e.code === 'KeyQ' || e.code === 'KeyE' ||
+        e.code === 'ArrowUp' || e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' || e.code === 'ArrowRight' ||
+        e.code === 'Space'
+      ) {
+        dismissHint();
+      }
       if (
         e.code === 'ArrowUp' ||
         e.code === 'ArrowDown' ||
@@ -1107,8 +1404,11 @@
     // ---------------------------------------------------------
     // Responsive Camera Follow (Portrait & Landscape Safe)
     // ---------------------------------------------------------
-    let cameraYaw = 0;
     let shakeAmount = 0;
+    let ballVelY = 0;
+    let currentBump = 0;
+    let smoothedProtrusion = 0;
+
     const camPos = new THREE.Vector3();
     const camTarget = new THREE.Vector3();
     const desiredCamPos = new THREE.Vector3();
@@ -1135,10 +1435,16 @@
     window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
     handleResize();
 
+    function computeCameraMetrics() {
+      const effectiveRadius = ballRadius + smoothedProtrusion * 0.65;
+      const dist = (0.86 + effectiveRadius * 5.6) * aspectZoom;
+      const height = (0.58 + effectiveRadius * 3.15) * (aspectZoom > 1 ? 1.10 : 1.0);
+      return { dist, height };
+    }
+
     // Initialize camera behind starting ball immediately
     function snapCamera() {
-      const dist = (0.72 + ballRadius * 5.2) * aspectZoom;
-      const height = (0.48 + ballRadius * 2.75) * (aspectZoom > 1 ? 1.08 : 1.0);
+      const { dist, height } = computeCameraMetrics();
       camPos.set(
         ball.position.x + Math.sin(cameraYaw) * dist,
         height,
@@ -1146,7 +1452,7 @@
       );
       camTarget.set(
         ball.position.x - Math.sin(cameraYaw) * (ballRadius * 1.1),
-        ballRadius * 0.85,
+        ballRadius * 0.82,
         ball.position.z - Math.cos(cameraYaw) * (ballRadius * 1.1)
       );
       camera.position.copy(camPos);
@@ -1155,13 +1461,14 @@
     snapCamera();
 
     // ---------------------------------------------------------
-    // Main Simulation Loop (No Physics Engine — Pure Sphere + Quaternion)
+    // Main Simulation Loop (No Physics Engine — Lumpy Sphere + Quaternion)
     // ---------------------------------------------------------
     const moveDir = new THREE.Vector3();
     const camForward = new THREE.Vector3();
     const camRight = new THREE.Vector3();
     const rotAxis = new THREE.Vector3();
     const deltaQuat = new THREE.Quaternion();
+    const rotPoint = new THREE.Vector3();
 
     let prevTime = performance.now();
 
@@ -1171,7 +1478,17 @@
       const dt = Math.min((now - prevTime) / 1000, 0.05);
       prevTime = now;
 
-      // 1) Read camera-relative input
+      // 0) PC camera rotation (Q = look left, E = look right)
+      let camKeyDir = 0;
+      if (keys['KeyQ']) camKeyDir += 1;
+      if (keys['KeyE']) camKeyDir -= 1;
+      if (camKeyDir !== 0) {
+        cameraYaw += camKeyDir * 1.9 * dt;
+        cameraResetTargetYaw = null;
+        manualCamCooldown = 1.25;
+      }
+
+      // 1) Read input ALWAYS relative to current cameraYaw
       const input = readControlInput();
       camForward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       camRight.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
@@ -1183,17 +1500,20 @@
         if (moveDir.lengthSq() > 0) moveDir.normalize();
       }
 
-      // 2) Speed & inertia scale gently with ball radius so game always feels brisk
+      // 2) Velocity with size-dependent inertia (heavier start & longer coast as ball grows)
       const maxSpeed = 1.65 + ballRadius * 3.1;
+      const sizeWeight = THREE.MathUtils.clamp((ballRadius - INITIAL_RADIUS) / 1.35, 0, 1);
+      const accelRate = THREE.MathUtils.lerp(7.6, 3.3, sizeWeight);
+      const coastDrag = THREE.MathUtils.lerp(4.4, 1.85, sizeWeight);
 
       if (input.mag > 0.04) {
         const desiredVx = moveDir.x * maxSpeed * input.mag;
         const desiredVz = moveDir.z * maxSpeed * input.mag;
-        const blend = 1 - Math.exp(-dt * 7.2);
+        const blend = 1 - Math.exp(-dt * accelRate);
         ballVelocity.x = THREE.MathUtils.lerp(ballVelocity.x, desiredVx, blend);
         ballVelocity.z = THREE.MathUtils.lerp(ballVelocity.z, desiredVz, blend);
       } else {
-        const drag = Math.exp(-dt * 3.8);
+        const drag = Math.exp(-dt * coastDrag);
         ballVelocity.x *= drag;
         ballVelocity.z *= drag;
         if (ballVelocity.lengthSq() < 0.0001) {
@@ -1229,7 +1549,86 @@
         if (Math.abs(targetRadius - ballRadius) < 0.0004) ballRadius = targetRadius;
         ballCore.scale.setScalar(ballRadius);
       }
-      ball.position.y = ballRadius;
+
+      // 4b) Lumpy ground-height calculation from top 18 largest attached items
+      let minRelY = -ballRadius;
+      let maxExtent = ballRadius;
+      for (let i = 0; i < supportItems.length; i++) {
+        const sup = supportItems[i];
+        if (sup.maxExtent > maxExtent) maxExtent = sup.maxExtent;
+
+        const pts = sup.localPoints;
+        for (let j = 0; j < pts.length; j++) {
+          const p = pts[j];
+          rotPoint.set(p.x, p.y, p.z).applyQuaternion(ball.quaternion);
+          if (rotPoint.y < minRelY) minRelY = rotPoint.y;
+        }
+
+        const sphs = sup.localSpheres;
+        for (let j = 0; j < sphs.length; j++) {
+          const s = sphs[j];
+          rotPoint.set(s.x, s.y, s.z).applyQuaternion(ball.quaternion);
+          const lowY = rotPoint.y - s.r;
+          if (lowY < minRelY) minRelY = lowY;
+        }
+      }
+
+      const rawProtrusion = Math.max(0, maxExtent - ballRadius);
+      smoothedProtrusion = THREE.MathUtils.lerp(
+        smoothedProtrusion,
+        rawProtrusion,
+        1 - Math.exp(-dt * 4.2)
+      );
+
+      const targetY = Math.min(ballRadius * 1.95, Math.max(ballRadius, -minRelY));
+      const prevBump = currentBump;
+      currentBump = Math.max(0, targetY - ballRadius);
+      const bumpDelta = currentBump - prevBump;
+
+      // Subtle clunk-surge velocity modulation when climbing onto & cresting over protrusions
+      const speedBeforeBump = Math.hypot(ballVelocity.x, ballVelocity.z);
+      if (speedBeforeBump > 0.05 && currentBump > 0.004) {
+        const bumpRatio = THREE.MathUtils.clamp(currentBump / Math.max(0.05, ballRadius), 0, 0.9);
+        const slopeRate = bumpDelta / Math.max(dt, 0.008);
+        if (bumpDelta > 0.0005) {
+          // Slight slowdown when lifting up onto a bulky corner
+          const climbDrag = Math.min(0.22, slopeRate * 0.085 + bumpRatio * 0.045);
+          const factor = 1 - THREE.MathUtils.clamp(climbDrag * dt * 6.0, 0, 0.14);
+          ballVelocity.x *= factor;
+          ballVelocity.z *= factor;
+        } else if (bumpDelta < -0.0005) {
+          // Gentle forward surge when dropping down past the apex
+          const surge = Math.min(0.18, (-slopeRate) * 0.065 + bumpRatio * 0.025);
+          const factor = 1 + THREE.MathUtils.clamp(surge * dt * 4.5, 0, 0.08);
+          ballVelocity.x *= factor;
+          ballVelocity.z *= factor;
+        }
+      }
+
+      // Asymmetric vertical follow: crisp lift up, gravity-like soft drop ("コトン")
+      const currentY = ball.position.y;
+      if (targetY >= currentY) {
+        const riseBlend = 1 - Math.exp(-dt * 15.0);
+        const nextY = THREE.MathUtils.lerp(currentY, targetY, riseBlend);
+        ballVelY = Math.max(0, (nextY - currentY) / Math.max(dt, 0.001));
+        ball.position.y = nextY;
+      } else {
+        const gravity = 9.5 + ballRadius * 4.5;
+        ballVelY -= gravity * dt;
+        const gravityY = currentY + ballVelY * dt;
+        const fallLerp = THREE.MathUtils.lerp(currentY, targetY, 1 - Math.exp(-dt * 12.0));
+        let nextY = Math.min(gravityY, fallLerp);
+        if (nextY <= targetY) {
+          if (ballVelY < -0.7 && (currentY - targetY) > 0.01) {
+            shakeAmount = Math.max(shakeAmount, Math.min(0.032, Math.abs(ballVelY) * 0.012));
+            playBumpSettleSound(Math.abs(ballVelY) / 3.0);
+          }
+          nextY = targetY;
+          ballVelY = 0;
+        }
+        ball.position.y = nextY;
+      }
+
       updateSizeHud();
 
       // 5) Soft arena perimeter bounce
@@ -1274,18 +1673,22 @@
         }
 
         if (item.radius <= ballRadius) {
-          // Stickable! Pure 3D sphere distance test
+          // Slightly inward threshold so attached items seat firmly without floating
           const distSq = dx * dx + dy * dy + dz * dz;
-          const stickDist = ballRadius + item.radius * 0.88;
+          const stickDist = ballRadius + item.radius * 0.72;
           if (distSq <= stickDist * stickDist) {
             // Preserve world position & rotation while parenting to ball via ball.attach()
             ball.attach(item.group);
+            const supGeo = computeSupportGeometryInBall(item.group);
 
             attachOrderCounter += 1;
             attachedItems.push({
               group: item.group,
               radius: item.radius,
-              order: attachOrderCounter
+              order: attachOrderCounter,
+              localPoints: supGeo.localPoints,
+              localSpheres: supGeo.localSpheres,
+              maxExtent: supGeo.maxExtent
             });
             worldItems.splice(i, 1);
 
@@ -1297,6 +1700,7 @@
             playPickupSound(item.radius);
             shakeAmount = Math.max(shakeAmount, Math.min(0.06, item.radius * 0.05));
             pruneAttachedObjects();
+            refreshSupportItems();
           }
         } else {
           // Larger than current ball: light elastic bounce using horizontal separation
@@ -1348,32 +1752,50 @@
         }
       }
 
-      // 8) Smooth camera follow (orbits gently behind movement direction, pulls back with radius)
+      // 8) Camera yaw control:
+      //    - Reset button smoothly restores camera behind lastHeadingYaw
+      //    - Manual camera drag / Q,E pause auto-follow briefly
+      //    - Gentle auto-follow ONLY while moving forward AND steering sideways
       const speed = Math.hypot(ballVelocity.x, ballVelocity.z);
-      if (speed > 0.12) {
-        const targetYaw = Math.atan2(-ballVelocity.x, -ballVelocity.z);
-        const diff = Math.atan2(Math.sin(targetYaw - cameraYaw), Math.cos(targetYaw - cameraYaw));
-        // Gentle turn when going sideways/forward, slower pivot when reversing straight back
-        const turnScale = Math.cos(diff) < -0.65 ? 0.55 : 1.0;
-        const yawRate = Math.min(2.1, 0.65 + speed * 0.45) * turnScale;
-        cameraYaw += THREE.MathUtils.clamp(diff, -yawRate * dt, yawRate * dt);
+      if (speed > 0.22) {
+        lastHeadingYaw = Math.atan2(-ballVelocity.x, -ballVelocity.z);
       }
 
-      const camDist = (0.72 + ballRadius * 5.2) * aspectZoom;
-      const camHeight = (0.48 + ballRadius * 2.75) * (aspectZoom > 1 ? 1.08 : 1.0);
+      if (cameraResetTargetYaw !== null) {
+        const diff = Math.atan2(
+          Math.sin(cameraResetTargetYaw - cameraYaw),
+          Math.cos(cameraResetTargetYaw - cameraYaw)
+        );
+        const resetBlend = 1 - Math.exp(-dt * 8.5);
+        cameraYaw += diff * resetBlend;
+        if (Math.abs(diff) < 0.005) {
+          cameraYaw = cameraResetTargetYaw;
+          cameraResetTargetYaw = null;
+        }
+      } else if (manualCamCooldown > 0) {
+        manualCamCooldown = Math.max(0, manualCamCooldown - dt);
+      } else {
+        const forwardInput = -input.y;
+        if (forwardInput > 0.25 && Math.abs(input.x) > 0.12 && speed > 0.18) {
+          const followStrength = THREE.MathUtils.clamp((forwardInput - 0.25) / 0.75, 0, 1);
+          cameraYaw -= input.x * followStrength * 0.78 * dt;
+        }
+      }
+
+      const { dist: camDist, height: camHeight } = computeCameraMetrics();
 
       desiredCamPos.set(
         ball.position.x + Math.sin(cameraYaw) * camDist,
-        camHeight,
+        camHeight + currentBump * 0.25,
         ball.position.z + Math.cos(cameraYaw) * camDist
       );
       desiredCamTarget.set(
-        ball.position.x - Math.sin(cameraYaw) * (ballRadius * 1.1),
-        ballRadius * 0.85,
-        ball.position.z - Math.cos(cameraYaw) * (ballRadius * 1.1)
+        ball.position.x - Math.sin(cameraYaw) * (ballRadius * 1.15),
+        ballRadius * 0.82 + currentBump * 0.35,
+        ball.position.z - Math.cos(cameraYaw) * (ballRadius * 1.15)
       );
 
-      const camLerp = 1 - Math.exp(-dt * 7.5);
+      const camLerp = 1 - Math.exp(-dt * 7.2);
       camPos.lerp(desiredCamPos, camLerp);
       camTarget.lerp(desiredCamTarget, camLerp);
 
@@ -1387,11 +1809,11 @@
       }
       camera.lookAt(camTarget);
 
-      // 9) Scale fog & shadow frustum dynamically with ball size
+      // 9) Scale fog & shadow frustum dynamically with ball size + protrusions
       fog.near = Math.max(8, camDist * 2.6);
       fog.far = Math.max(26, camDist * 7.2);
 
-      const shadowExtent = baseShadowExtent + ballRadius * 5.5;
+      const shadowExtent = baseShadowExtent + (ballRadius + smoothedProtrusion * 0.5) * 5.5;
       if (Math.abs(shadowExtent - lastShadowExtent) > 0.05) {
         lastShadowExtent = shadowExtent;
         sunLight.shadow.camera.left = -shadowExtent;
